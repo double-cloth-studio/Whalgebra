@@ -6543,6 +6543,33 @@
                 }
 
                 /**
+                 * 在平移后的坐标中拟合直线并计算 R²，避免大偏移放大拟合与残差的传播误差。
+                 *
+                 * @private
+                 * @param {Array<ComplexNumber|string|number>} listA - 非空自变量样本；以首项为原点。
+                 * @param {Array<ComplexNumber|string|number>} listB - 与自变量逐项对应的原始因变量。
+                 * @param {ComplexNumber|null} ssTot - 因变量的总平方和；`null` 时按原始因变量计算。
+                 * @returns {{parameter:Array<ComplexNumber|'error'>,R2:ComplexNumber|'error'}} 原坐标下按常数项、一次项
+                 *   排列的系数及决定系数；拟合失败时保留 `_getRegressionInfo` 生成的错误占位。
+                 */
+                static _getLinearRegressionInfo(listA, listB, ssTot) {
+                    const origin = listA[0];
+                    const offsets = this._changeInner(listA, (x) => MathPlus.minus(x, origin));
+                    const result = this._getRegressionInfo(offsets, listB, 1, listB,
+                        (t, [a, b]) => MathPlus.plus(a, MathPlus.times(b, t)),
+                        ssTot
+                    );
+                    if (result.parameter[0] === 'error') {
+                        return result;
+                    }
+
+                    // 将 t = x - origin 代入；R² 保留平移坐标中的残差结果。
+                    const [a, b] = result.parameter.map((value) => Public.zeroCorrect(value));
+                    result.parameter = [MathPlus.minus(a, MathPlus.times(b, origin)), b];
+                    return result;
+                }
+
+                /**
                  * 在平移和缩放后的坐标中拟合二次曲线并计算 R²，最后将系数换回原坐标。
                  *
                  * @private
@@ -6728,10 +6755,7 @@
                     // 与标准差及相关系数使用同一套零离差判定。
                     const ssTotB = this._sumSquaredDeviations(listB, averageAndSumB.average);
 
-                    result.linear = this._getRegressionInfo(listA, listB, 1, listB,
-                        (x, coefficient) => MathPlus.plus(MathPlus.times(coefficient[1], x), coefficient[0]),
-                        ssTotB
-                    );
+                    result.linear = this._getLinearRegressionInfo(listA, listB, ssTotB);
 
                     result.square = this._getQuadraticRegressionInfo(listA, listB, ssTotB);
                     result.bestModel = this._findBestModel(result, 'square');

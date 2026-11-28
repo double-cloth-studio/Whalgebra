@@ -3198,6 +3198,878 @@
       "expected": {
         "error": "[StatisticsTools] Input data cannot be empty."
       }
+    },
+    {
+      "description": [
+        "[statistics:linear-offset] 36 位精度下 10^18 大偏移：两点完全线性",
+        "平移后两点为 (0,0)、(1,1)，斜率为 1、截距为 -10^k，r=1、R2=1；同分时保留 linear。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "coeffs": [
+        [
+          "10^18",
+          "10^18+1"
+        ],
+        [
+          "0",
+          "1"
+        ]
+      ],
+      "expected": {
+        "n": "2",
+        "averageA": "1.0000000000000000005E+18",
+        "averageB": "0.5",
+        "sumA": "2.000000000000000001E+18",
+        "sumB": "1",
+        "sum2A": "2.000000000000000002E+36",
+        "sum2B": "1",
+        "populationStandardDeviationA": "0.5",
+        "populationStandardDeviationB": "0.5",
+        "sampleStandardDeviationA": "0.7071067811865475244",
+        "sampleStandardDeviationB": "0.7071067811865475244",
+        "maxA": "1.000000000000000001E+18",
+        "maxB": "1",
+        "minA": "1E+18",
+        "minB": "0",
+        "dotAB": "1.000000000000000001E+18",
+        "dotA2B": "1.000000000000000002E+36",
+        "totalCovariance": "0.25",
+        "sampleCovariance": "0.5",
+        "r": "1",
+        "bestModel": "linear",
+        "linear": {
+          "parameter": [
+            "-1E+18",
+            "1"
+          ],
+          "R2": "1",
+          "regressionEquation": "[x]-1E+18",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": [
+            "error",
+            "error",
+            "error"
+          ],
+          "R2": "error",
+          "regressionEquation": "error",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": [
+            "-4.1446531673892823743E+19",
+            "1.0000000000000000345E+18"
+          ],
+          "R2": "0",
+          "regressionEquation": "(1.0000000000000000345E+18)ln([x])-4.1446531673892823743E+19",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": [
+            "1.0000000000000000006E+18",
+            "-1.0000000000000000006E+36"
+          ],
+          "R2": "1",
+          "regressionEquation": "(-1.0000000000000000006E+36)/[x]+(1.0000000000000000006E+18)",
+          "model": "reciprocal"
+        }
+      }
+    },
+    {
+      "description": [
+        "[statistics:linear-offset] 36 位精度下 10^18 大偏移：负偏移及负斜率",
+        "平移后两点为 (0,1)、(1,0)，斜率为 -1、截距为 1-10^k，r=-1、R2=1。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "coeffs": [
+        [
+          "-10^18",
+          "-10^18+1"
+        ],
+        [
+          "1",
+          "0"
+        ]
+      ],
+      "expected": {
+        "n": "2",
+        "averageA": "-9.999999999999999995E+17",
+        "averageB": "0.5",
+        "sumA": "-1.999999999999999999E+18",
+        "sumB": "1",
+        "sum2A": "1.999999999999999998E+36",
+        "sum2B": "1",
+        "populationStandardDeviationA": "0.5",
+        "populationStandardDeviationB": "0.5",
+        "sampleStandardDeviationA": "0.7071067811865475244",
+        "sampleStandardDeviationB": "0.7071067811865475244",
+        "maxA": "-9.99999999999999999E+17",
+        "maxB": "1",
+        "minA": "-1E+18",
+        "minB": "0",
+        "dotAB": "-1E+18",
+        "dotA2B": "1E+36",
+        "totalCovariance": "-0.25",
+        "sampleCovariance": "-0.5",
+        "r": "-1",
+        "bestModel": "linear",
+        "linear": {
+          "parameter": [
+            "-9.99999999999999999E+17",
+            "-1"
+          ],
+          "R2": "1",
+          "regressionEquation": "-[x]-9.99999999999999999E+17",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": [
+            "error",
+            "error",
+            "error"
+          ],
+          "R2": "error",
+          "regressionEquation": "error",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": [
+            "1.0000000000000000072E+18",
+            "1.0000000000000000062E+36"
+          ],
+          "R2": "0",
+          "regressionEquation": "(1.0000000000000000062E+36)/[x]+(1.0000000000000000072E+18)",
+          "model": "reciprocal"
+        }
+      }
+    },
+    {
+      "description": [
+        "[statistics:linear-offset] 36 位精度下 10^18 大偏移：非完全线性的真实残差",
+        "平移后线性最小二乘解为 y=t+1/3，SS_res=2/3、SS_tot=8/3，因此 R2=3/4；二次模型精确插值并胜出。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "coeffs": [
+        [
+          "10^18",
+          "10^18+1",
+          "10^18+2"
+        ],
+        [
+          "0",
+          "2",
+          "2"
+        ]
+      ],
+      "expected": {
+        "n": "3",
+        "averageA": "1.000000000000000001E+18",
+        "averageB": "1.3333333333333333333",
+        "sumA": "3.000000000000000003E+18",
+        "sumB": "4",
+        "sum2A": "3.000000000000000006E+36",
+        "sum2B": "8",
+        "populationStandardDeviationA": "0.81649658092772603273",
+        "populationStandardDeviationB": "0.94280904158206336587",
+        "sampleStandardDeviationA": "1",
+        "sampleStandardDeviationB": "1.154700538379251529",
+        "maxA": "1.000000000000000002E+18",
+        "maxB": "2",
+        "minA": "1E+18",
+        "minB": "0",
+        "dotAB": "4.000000000000000006E+18",
+        "dotA2B": "4.000000000000000012E+36",
+        "totalCovariance": "0.66666666666666666667",
+        "sampleCovariance": "1",
+        "r": "0.86602540378443864676",
+        "bestModel": "square",
+        "linear": {
+          "parameter": [
+            "-9.9999999999999999967E+17",
+            "1"
+          ],
+          "R2": "0.75",
+          "regressionEquation": "[x]-9.9999999999999999967E+17",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": [
+            "-1.000000000000000003E+36",
+            "2.000000000000000003E+18",
+            "-1"
+          ],
+          "R2": "1",
+          "regressionEquation": "-[x]^2+(2.000000000000000003E+18)[x]-1.000000000000000003E+36",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": [
+            "-4.1446531673892813859E+19",
+            "9.9999999999999979606E+17"
+          ],
+          "R2": "0",
+          "regressionEquation": "(9.9999999999999979606E+17)ln([x])-4.1446531673892813859E+19",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": [
+            "1.0000000000000000049E+18",
+            "-1.0000000000000000045E+36"
+          ],
+          "R2": "0",
+          "regressionEquation": "(-1.0000000000000000045E+36)/[x]+(1.0000000000000000049E+18)",
+          "model": "reciprocal"
+        }
+      }
+    },
+    {
+      "description": [
+        "[statistics:linear-offset] 36 位精度下 10^18 大偏移：真实零斜率及零决定系数",
+        "平移后 x 与 y 的离差积和为零，最小二乘直线为 y=0；SS_res=SS_tot=6，R2=0，二次模型胜出。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "coeffs": [
+        [
+          "10^18",
+          "10^18+1",
+          "10^18+2"
+        ],
+        [
+          "1",
+          "-2",
+          "1"
+        ]
+      ],
+      "expected": {
+        "n": "3",
+        "averageA": "1.000000000000000001E+18",
+        "averageB": "0",
+        "sumA": "3.000000000000000003E+18",
+        "sumB": "0",
+        "sum2A": "3.000000000000000006E+36",
+        "sum2B": "6",
+        "populationStandardDeviationA": "0.81649658092772603273",
+        "populationStandardDeviationB": "1.4142135623730950488",
+        "sampleStandardDeviationA": "1",
+        "sampleStandardDeviationB": "1.7320508075688772935",
+        "maxA": "1.000000000000000002E+18",
+        "maxB": "1",
+        "minA": "1E+18",
+        "minB": "-2",
+        "dotAB": "0",
+        "dotA2B": "0",
+        "totalCovariance": "0",
+        "sampleCovariance": "0",
+        "r": "0",
+        "bestModel": "square",
+        "linear": {
+          "parameter": [
+            "0",
+            "0"
+          ],
+          "R2": "0",
+          "regressionEquation": "0",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": [
+            "3.000000000000000006E+36",
+            "-6.000000000000000006E+18",
+            "3"
+          ],
+          "R2": "1",
+          "regressionEquation": "3[x]^2-(6.000000000000000006E+18)[x]+(3.000000000000000006E+36)",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": [
+            "0",
+            "0"
+          ],
+          "R2": "0",
+          "regressionEquation": "0",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": [
+            "0",
+            "0"
+          ],
+          "R2": "0",
+          "regressionEquation": "0",
+          "model": "reciprocal"
+        }
+      }
+    },
+    {
+      "description": [
+        "[statistics:linear-offset] 220 位精度下 10^120 大偏移：两点完全线性",
+        "平移后两点为 (0,0)、(1,1)，斜率为 1、截距为 -10^k，r=1、R2=1；同分时保留 linear。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "coeffs": [
+        [
+          "10^120",
+          "10^120+1"
+        ],
+        [
+          "0",
+          "1"
+        ]
+      ],
+      "expected": {
+        "n": "2",
+        "averageA": "1E+120",
+        "averageB": "0.5",
+        "sumA": "2E+120",
+        "sumB": "1",
+        "sum2A": "2E+240",
+        "sum2B": "1",
+        "populationStandardDeviationA": "0.5",
+        "populationStandardDeviationB": "0.5",
+        "sampleStandardDeviationA": "0.7071067811865475244",
+        "sampleStandardDeviationB": "0.7071067811865475244",
+        "maxA": "1E+120",
+        "maxB": "1",
+        "minA": "1E+120",
+        "minB": "0",
+        "dotAB": "1E+120",
+        "dotA2B": "1E+240",
+        "totalCovariance": "0.25",
+        "sampleCovariance": "0.5",
+        "r": "1",
+        "bestModel": "linear",
+        "linear": {
+          "parameter": [
+            "-1E+120",
+            "1"
+          ],
+          "R2": "1",
+          "regressionEquation": "[x]-1E+120",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": [
+            "error",
+            "error",
+            "error"
+          ],
+          "R2": "error",
+          "regressionEquation": "error",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": [
+            "-2.7631021115928548208E+122",
+            "1E+120"
+          ],
+          "R2": "0",
+          "regressionEquation": "(1E+120)ln([x])-2.7631021115928548208E+122",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": [
+            "1E+120",
+            "-1E+240"
+          ],
+          "R2": "0",
+          "regressionEquation": "(-1E+240)/[x]+(1E+120)",
+          "model": "reciprocal"
+        }
+      }
+    },
+    {
+      "description": [
+        "[statistics:linear-offset] 220 位精度下 10^120 大偏移：负偏移及负斜率",
+        "平移后两点为 (0,1)、(1,0)，斜率为 -1、截距为 1-10^k，r=-1、R2=1。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "coeffs": [
+        [
+          "-10^120",
+          "-10^120+1"
+        ],
+        [
+          "1",
+          "0"
+        ]
+      ],
+      "expected": {
+        "n": "2",
+        "averageA": "-1E+120",
+        "averageB": "0.5",
+        "sumA": "-2E+120",
+        "sumB": "1",
+        "sum2A": "2E+240",
+        "sum2B": "1",
+        "populationStandardDeviationA": "0.5",
+        "populationStandardDeviationB": "0.5",
+        "sampleStandardDeviationA": "0.7071067811865475244",
+        "sampleStandardDeviationB": "0.7071067811865475244",
+        "maxA": "-1E+120",
+        "maxB": "1",
+        "minA": "-1E+120",
+        "minB": "0",
+        "dotAB": "-1E+120",
+        "dotA2B": "1E+240",
+        "totalCovariance": "-0.25",
+        "sampleCovariance": "-0.5",
+        "r": "-1",
+        "bestModel": "linear",
+        "linear": {
+          "parameter": [
+            "-1E+120",
+            "-1"
+          ],
+          "R2": "1",
+          "regressionEquation": "-[x]-1E+120",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": [
+            "error",
+            "error",
+            "error"
+          ],
+          "R2": "error",
+          "regressionEquation": "error",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": [
+            "1E+120",
+            "1E+240"
+          ],
+          "R2": "0",
+          "regressionEquation": "(1E+240)/[x]+(1E+120)",
+          "model": "reciprocal"
+        }
+      }
+    },
+    {
+      "description": [
+        "[statistics:linear-offset] 220 位精度下 10^120 大偏移：非完全线性的真实残差",
+        "平移后线性最小二乘解为 y=t+1/3，SS_res=2/3、SS_tot=8/3，因此 R2=3/4；二次模型精确插值并胜出。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "coeffs": [
+        [
+          "10^120",
+          "10^120+1",
+          "10^120+2"
+        ],
+        [
+          "0",
+          "2",
+          "2"
+        ]
+      ],
+      "expected": {
+        "n": "3",
+        "averageA": "1E+120",
+        "averageB": "1.3333333333333333333",
+        "sumA": "3E+120",
+        "sumB": "4",
+        "sum2A": "3E+240",
+        "sum2B": "8",
+        "populationStandardDeviationA": "0.81649658092772603273",
+        "populationStandardDeviationB": "0.94280904158206336587",
+        "sampleStandardDeviationA": "1",
+        "sampleStandardDeviationB": "1.154700538379251529",
+        "maxA": "1E+120",
+        "maxB": "2",
+        "minA": "1E+120",
+        "minB": "0",
+        "dotAB": "4E+120",
+        "dotA2B": "4E+240",
+        "totalCovariance": "0.66666666666666666667",
+        "sampleCovariance": "1",
+        "r": "0.86602540378443864676",
+        "bestModel": "square",
+        "linear": {
+          "parameter": [
+            "-1E+120",
+            "1"
+          ],
+          "R2": "0.75",
+          "regressionEquation": "[x]-1E+120",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": [
+            "-1E+240",
+            "2E+120",
+            "-1"
+          ],
+          "R2": "1",
+          "regressionEquation": "-[x]^2+(2E+120)[x]-1E+240",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": [
+            "-2.7631021115928548208E+122",
+            "1E+120"
+          ],
+          "R2": "0",
+          "regressionEquation": "(1E+120)ln([x])-2.7631021115928548208E+122",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": [
+            "1E+120",
+            "-1E+240"
+          ],
+          "R2": "0",
+          "regressionEquation": "(-1E+240)/[x]+(1E+120)",
+          "model": "reciprocal"
+        }
+      }
+    },
+    {
+      "description": [
+        "[statistics:linear-offset] 220 位精度下 10^120 大偏移：真实零斜率及零决定系数",
+        "平移后 x 与 y 的离差积和为零，最小二乘直线为 y=0；SS_res=SS_tot=6，R2=0，二次模型胜出。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "coeffs": [
+        [
+          "10^120",
+          "10^120+1",
+          "10^120+2"
+        ],
+        [
+          "1",
+          "-2",
+          "1"
+        ]
+      ],
+      "expected": {
+        "n": "3",
+        "averageA": "1E+120",
+        "averageB": "0",
+        "sumA": "3E+120",
+        "sumB": "0",
+        "sum2A": "3E+240",
+        "sum2B": "6",
+        "populationStandardDeviationA": "0.81649658092772603273",
+        "populationStandardDeviationB": "1.4142135623730950488",
+        "sampleStandardDeviationA": "1",
+        "sampleStandardDeviationB": "1.7320508075688772935",
+        "maxA": "1E+120",
+        "maxB": "1",
+        "minA": "1E+120",
+        "minB": "-2",
+        "dotAB": "0",
+        "dotA2B": "0",
+        "totalCovariance": "0",
+        "sampleCovariance": "0",
+        "r": "0",
+        "bestModel": "square",
+        "linear": {
+          "parameter": [
+            "0",
+            "0"
+          ],
+          "R2": "0",
+          "regressionEquation": "0",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": [
+            "3E+240",
+            "-6E+120",
+            "3"
+          ],
+          "R2": "1",
+          "regressionEquation": "3[x]^2-(6E+120)[x]+(3E+240)",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": [
+            "0",
+            "0"
+          ],
+          "R2": "0",
+          "regressionEquation": "0",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": [
+            "0",
+            "0"
+          ],
+          "R2": "0",
+          "regressionEquation": "0",
+          "model": "reciprocal"
+        }
+      }
     }
   ]
 }
