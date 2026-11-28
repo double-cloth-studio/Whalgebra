@@ -6118,6 +6118,24 @@
                 }
 
                 /**
+                 * 计算离差平方和，在平方前统一清理均值舍入产生的离差底噪。
+                 *
+                 * @private
+                 * @param {Array<ComplexNumber|string|number>} list - 非空数值样本。
+                 * @param {ComplexNumber|null} [average=null] - 同一列表的预计算均值；省略时重新计算。
+                 * @returns {ComplexNumber} 离差平方和；真实的精确小量仍参与计算。
+                 */
+                static _sumSquaredDeviations(list, average = null) {
+                    average = average === null ? this._averageAndSum(list).average : average;
+                    let sum = new ComplexNumber(0);
+                    for (let i = 0; i < list.length; i++) {
+                        const diff = Public.zeroCorrect(MathPlus.minus(list[i], average));
+                        sum = MathPlus.plus(sum, MathPlus.times(diff, diff));
+                    }
+                    return sum;
+                }
+
+                /**
                  * 计算列表的总体方差和样本方差。
                  * 总体方差为 `Σ(xᵢ-x̄)²/n`，样本方差使用无偏估计 `Σ(xᵢ-x̄)²/(n-1)`。
                  *
@@ -6135,11 +6153,7 @@
                         return [new ComplexNumber(0), 'error'];
                     }
                     const average = (averageAndSum === null ? StatisticsTools._averageAndSum(list) : averageAndSum).average;
-                    let sum = new ComplexNumber(0);
-                    for (let i = 0; i < n; i++) {
-                        const mid = MathPlus.minus(list[i], average);
-                        sum = MathPlus.plus(MathPlus.times(mid, mid), sum);
-                    }
+                    const sum = this._sumSquaredDeviations(list, average);
                     return [MathPlus.divide(sum, n), MathPlus.divide(sum, n - 1)];
                 }
 
@@ -6431,24 +6445,10 @@
                  */
                 static _calcR2(listA, listB, func, ssTot = null) {
                     const n = listA.length;
-                    let noSsTot = ssTot === null;
-                    let denominator = noSsTot ? new ComplexNumber(0) : ssTot;
+                    const denominator = ssTot === null ? this._sumSquaredDeviations(listB) : ssTot;
                     let numerator = new ComplexNumber(0);
-                    let averageB;
-
-                    if (noSsTot) {
-                        averageB = StatisticsTools._averageAndSum(listB).average;
-                    }
 
                     for (let i = 0; i < n; i++) {
-                        if (noSsTot) {
-                            const addDenominator = MathPlus.minus(listB[i], averageB);
-                            denominator = MathPlus.plus(
-                                denominator,
-                                MathPlus.times(addDenominator, addDenominator)
-                            );
-                        }
-
                         const addNumerator = MathPlus.minus(listB[i], func(listA[i]));
                         numerator = MathPlus.plus(
                             numerator,
@@ -6725,12 +6725,8 @@
                         return result;
                     }
 
-                    // 计算 ssTotB
-                    let ssTotB = new ComplexNumber(0);
-                    for (let i = 0; i < listB.length; i++) {
-                        const diff = MathPlus.minus(listB[i], averageAndSumB.average);
-                        ssTotB = MathPlus.plus(ssTotB, MathPlus.times(diff, diff));
-                    }
+                    // 与标准差及相关系数使用同一套零离差判定。
+                    const ssTotB = this._sumSquaredDeviations(listB, averageAndSumB.average);
 
                     result.linear = this._getRegressionInfo(listA, listB, 1, listB,
                         (x, coefficient) => MathPlus.plus(MathPlus.times(coefficient[1], x), coefficient[0]),

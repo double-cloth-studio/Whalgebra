@@ -2523,6 +2523,672 @@
     },
     {
       "description": [
+        "[statistics:zero-deviation] 36 位精度下相同 1/3 因变量的舍入离差必须归零，r 和全部回归 R2 均不可定义"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 16,
+        "globalPrintMode": "algebra"
+      },
+      "coeffs": [
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        [
+          "1/3",
+          "1/3",
+          "1/3",
+          "1/3"
+        ]
+      ],
+      "expected": {
+        "n": "4",
+        "averageA": "2.5",
+        "averageB": "0.3333333333333333",
+        "sumA": "10",
+        "sumB": "1.333333333333333",
+        "sum2A": "30",
+        "sum2B": "0.4444444444444444",
+        "populationStandardDeviationA": "1.118033988749895",
+        "populationStandardDeviationB": "0",
+        "sampleStandardDeviationA": "1.290994448735806",
+        "sampleStandardDeviationB": "0",
+        "maxA": "4",
+        "maxB": "0.3333333333333333",
+        "minA": "1",
+        "minB": "0.3333333333333333",
+        "dotAB": "3.333333333333333",
+        "dotA2B": "10",
+        "totalCovariance": "0",
+        "sampleCovariance": "0",
+        "r": "error",
+        "bestModel": "linear",
+        "linear": {
+          "parameter": [
+            "0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "0.3333333333333333",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": [
+            "0.3333333333333333",
+            "0",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "0.3333333333333333",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": [
+            "0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "0.3333333333333333",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": [
+            "0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "0.3333333333333333",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": [
+            "0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "0.3333333333333333",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": [
+            "0.3333333333333333",
+            "1"
+          ],
+          "R2": "error",
+          "regressionEquation": "0.3333333333333333",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": [
+            "0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "0.3333333333333333",
+          "model": "reciprocal"
+        }
+      }
+    },
+    {
+      "description": [
+        "[statistics:zero-deviation] 36 位精度下真实的极小离差保留，线性关系的 r 和 R2 仍为 1"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 16,
+        "globalPrintMode": "algebra"
+      },
+      "coeffs": [
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        [
+          "1E-100",
+          "2E-100",
+          "3E-100",
+          "4E-100"
+        ]
+      ],
+      "expected": {
+        "n": "4",
+        "averageA": "2.5",
+        "averageB": "2.5E-100",
+        "sumA": "10",
+        "sumB": "1E-99",
+        "sum2A": "30",
+        "sum2B": "3E-199",
+        "populationStandardDeviationA": "1.118033988749895",
+        "populationStandardDeviationB": "1.118033988749895E-100",
+        "sampleStandardDeviationA": "1.290994448735806",
+        "sampleStandardDeviationB": "1.290994448735806E-100",
+        "maxA": "4",
+        "maxB": "4E-100",
+        "minA": "1",
+        "minB": "1E-100",
+        "dotAB": "3E-99",
+        "dotA2B": "1E-98",
+        "totalCovariance": "1.25E-100",
+        "sampleCovariance": "1.666666666666667E-100",
+        "r": "1",
+        "bestModel": "linear",
+        "linear": {
+          "parameter": [
+            "0",
+            "1E-100"
+          ],
+          "R2": "1",
+          "regressionEquation": "(1E-100)[x]",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": [
+            "0",
+            "1E-100",
+            "0"
+          ],
+          "R2": "1",
+          "regressionEquation": "(1E-100)[x]",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": [
+            "8.276097583763753E-101",
+            "2.104923743775007E-100"
+          ],
+          "R2": "0.9607604883077161",
+          "regressionEquation": "(2.104923743775007E-100)ln([x])+(8.276097583763753E-101)",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": [
+            "1E-100",
+            "1"
+          ],
+          "R2": "1",
+          "regressionEquation": "(1E-100)[x]",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": [
+            "7.071067811865475E-101",
+            "0.4564348191467836"
+          ],
+          "R2": "0.9460287838728495",
+          "regressionEquation": "(7.071067811865475E-101)exp(0.4564348191467836[x])",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": [
+            "7.071067811865475E-101",
+            "1.578436529997654"
+          ],
+          "R2": "0.9460287838728495",
+          "regressionEquation": "(7.071067811865475E-101)*1.578436529997654^[x]",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": [
+            "4.358974358974359E-100",
+            "-3.569230769230769E-100"
+          ],
+          "R2": "0.8625641025641026",
+          "regressionEquation": "(-3.569230769230769E-100)/[x]+(4.358974358974359E-100)",
+          "model": "reciprocal"
+        }
+      }
+    },
+    {
+      "description": [
+        "[statistics:zero-deviation] 220 位精度下相同 1/3 因变量的舍入离差必须归零，r 和全部回归 R2 均不可定义"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 16,
+        "globalPrintMode": "algebra"
+      },
+      "coeffs": [
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        [
+          "1/3",
+          "1/3",
+          "1/3",
+          "1/3"
+        ]
+      ],
+      "expected": {
+        "n": "4",
+        "averageA": "2.5",
+        "averageB": "0.3333333333333333",
+        "sumA": "10",
+        "sumB": "1.333333333333333",
+        "sum2A": "30",
+        "sum2B": "0.4444444444444444",
+        "populationStandardDeviationA": "1.118033988749895",
+        "populationStandardDeviationB": "0",
+        "sampleStandardDeviationA": "1.290994448735806",
+        "sampleStandardDeviationB": "0",
+        "maxA": "4",
+        "maxB": "0.3333333333333333",
+        "minA": "1",
+        "minB": "0.3333333333333333",
+        "dotAB": "3.333333333333333",
+        "dotA2B": "10",
+        "totalCovariance": "0",
+        "sampleCovariance": "0",
+        "r": "error",
+        "bestModel": "linear",
+        "linear": {
+          "parameter": [
+            "0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "0.3333333333333333",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": [
+            "0.3333333333333333",
+            "0",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "0.3333333333333333",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": [
+            "0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "0.3333333333333333",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": [
+            "0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "0.3333333333333333",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": [
+            "0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "0.3333333333333333",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": [
+            "0.3333333333333333",
+            "1"
+          ],
+          "R2": "error",
+          "regressionEquation": "0.3333333333333333",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": [
+            "0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "0.3333333333333333",
+          "model": "reciprocal"
+        }
+      }
+    },
+    {
+      "description": [
+        "[statistics:zero-deviation] 220 位精度下真实的极小离差保留，线性关系的 r 和 R2 仍为 1"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 16,
+        "globalPrintMode": "algebra"
+      },
+      "coeffs": [
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        [
+          "1E-100",
+          "2E-100",
+          "3E-100",
+          "4E-100"
+        ]
+      ],
+      "expected": {
+        "n": "4",
+        "averageA": "2.5",
+        "averageB": "2.5E-100",
+        "sumA": "10",
+        "sumB": "1E-99",
+        "sum2A": "30",
+        "sum2B": "3E-199",
+        "populationStandardDeviationA": "1.118033988749895",
+        "populationStandardDeviationB": "1.118033988749895E-100",
+        "sampleStandardDeviationA": "1.290994448735806",
+        "sampleStandardDeviationB": "1.290994448735806E-100",
+        "maxA": "4",
+        "maxB": "4E-100",
+        "minA": "1",
+        "minB": "1E-100",
+        "dotAB": "3E-99",
+        "dotA2B": "1E-98",
+        "totalCovariance": "1.25E-100",
+        "sampleCovariance": "1.666666666666667E-100",
+        "r": "1",
+        "bestModel": "linear",
+        "linear": {
+          "parameter": [
+            "0",
+            "1E-100"
+          ],
+          "R2": "1",
+          "regressionEquation": "(1E-100)[x]",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": [
+            "0",
+            "1E-100",
+            "0"
+          ],
+          "R2": "1",
+          "regressionEquation": "(1E-100)[x]",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": [
+            "8.276097583763753E-101",
+            "2.104923743775007E-100"
+          ],
+          "R2": "0.9607604883077161",
+          "regressionEquation": "(2.104923743775007E-100)ln([x])+(8.276097583763753E-101)",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": [
+            "1E-100",
+            "1"
+          ],
+          "R2": "1",
+          "regressionEquation": "(1E-100)[x]",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": [
+            "7.071067811865475E-101",
+            "0.4564348191467836"
+          ],
+          "R2": "0.9460287838728495",
+          "regressionEquation": "(7.071067811865475E-101)exp(0.4564348191467836[x])",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": [
+            "7.071067811865475E-101",
+            "1.578436529997654"
+          ],
+          "R2": "0.9460287838728495",
+          "regressionEquation": "(7.071067811865475E-101)*1.578436529997654^[x]",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": [
+            "4.358974358974359E-100",
+            "-3.569230769230769E-100"
+          ],
+          "R2": "0.8625641025641026",
+          "regressionEquation": "(-3.569230769230769E-100)/[x]+(4.358974358974359E-100)",
+          "model": "reciprocal"
+        }
+      }
+    },
+    {
+      "description": [
+        "[statistics:zero-deviation] 等值负分数因变量导致零离差时 r 和全部回归 R2 均不可定义"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 16,
+        "globalPrintMode": "algebra"
+      },
+      "coeffs": [
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        [
+          "-1/3",
+          "-2/6",
+          "1/(-3)",
+          "-1/3"
+        ]
+      ],
+      "expected": {
+        "n": "4",
+        "averageA": "2.5",
+        "averageB": "-0.3333333333333333",
+        "sumA": "10",
+        "sumB": "-1.333333333333333",
+        "sum2A": "30",
+        "sum2B": "0.4444444444444444",
+        "populationStandardDeviationA": "1.118033988749895",
+        "populationStandardDeviationB": "0",
+        "sampleStandardDeviationA": "1.290994448735806",
+        "sampleStandardDeviationB": "0",
+        "maxA": "4",
+        "maxB": "-0.3333333333333333",
+        "minA": "1",
+        "minB": "-0.3333333333333333",
+        "dotAB": "-3.333333333333333",
+        "dotA2B": "-10",
+        "totalCovariance": "0",
+        "sampleCovariance": "0",
+        "r": "error",
+        "bestModel": "linear",
+        "linear": {
+          "parameter": [
+            "-0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "-0.3333333333333333",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": [
+            "-0.3333333333333333",
+            "0",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "-0.3333333333333333",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": [
+            "-0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "-0.3333333333333333",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": [
+            "-0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "-0.3333333333333333",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": [
+            "-0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "-0.3333333333333333",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": [
+            "-0.3333333333333333",
+            "1"
+          ],
+          "R2": "error",
+          "regressionEquation": "-0.3333333333333333",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": [
+            "-0.3333333333333333",
+            "0"
+          ],
+          "R2": "error",
+          "regressionEquation": "-0.3333333333333333",
+          "model": "reciprocal"
+        }
+      }
+    },
+    {
+      "description": [
+        "[statistics:zero-deviation] 相同分数自变量导致零离差时 r 和全部回归 R2 均不可定义"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 16,
+        "globalPrintMode": "algebra"
+      },
+      "coeffs": [
+        [
+          "1/3",
+          "1/3",
+          "1/3",
+          "1/3"
+        ],
+        [
+          1,
+          2,
+          3,
+          4
+        ]
+      ],
+      "expected": {
+        "n": "4",
+        "averageA": "0.3333333333333333",
+        "averageB": "2.5",
+        "sumA": "1.333333333333333",
+        "sumB": "10",
+        "sum2A": "0.4444444444444444",
+        "sum2B": "30",
+        "populationStandardDeviationA": "0",
+        "populationStandardDeviationB": "1.118033988749895",
+        "sampleStandardDeviationA": "0",
+        "sampleStandardDeviationB": "1.290994448735806",
+        "maxA": "0.3333333333333333",
+        "maxB": "4",
+        "minA": "0.3333333333333333",
+        "minB": "1",
+        "dotAB": "3.333333333333333",
+        "dotA2B": "1.111111111111111",
+        "totalCovariance": "0",
+        "sampleCovariance": "0",
+        "r": "error",
+        "bestModel": "linear",
+        "linear": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "R2": "error",
+          "regressionEquation": "error",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": [
+            "error",
+            "error",
+            "error"
+          ],
+          "R2": "error",
+          "regressionEquation": "error",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "R2": "error",
+          "regressionEquation": "error",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "R2": "error",
+          "regressionEquation": "error",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "R2": "error",
+          "regressionEquation": "error",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": [
+            "error",
+            "error"
+          ],
+          "R2": "error",
+          "regressionEquation": "error",
+          "model": "reciprocal"
+        }
+      }
+    },
+    {
+      "description": [
         "[statistics:error:empty] 空数据应在统计和回归之前拒绝"
       ],
       "coeffs": [
