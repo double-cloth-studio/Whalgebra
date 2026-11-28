@@ -313,6 +313,218 @@
       "expected": {
         "error": "[RadicalFunctionTools] n can only be a positive integer."
       }
+    },
+    {
+      "description": [
+        "[input-type-regression] 根指数 1E40+[i] 应在整数修正前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        "1E40+[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 根指数 1-(1E-40)[i] 应在整数修正前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        "1-(1E-40)[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 根指数 (1E-40)[i] 应在整数修正前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        "(1E-40)[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 量级悬殊根指数在非零被开方数下同样拒绝（36 位计算精度）"
+      ],
+      "coeffs": [
+        16,
+        "1E40+[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 极小虚部根指数在非零被开方数下同样拒绝（36 位计算精度）"
+      ],
+      "coeffs": [
+        16,
+        "2+(1E-40)[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 根指数 1E240+[i] 应在整数修正前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        "1E240+[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 根指数 1-(1E-240)[i] 应在整数修正前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        "1-(1E-240)[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 根指数 (1E-240)[i] 应在整数修正前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        "(1E-240)[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 量级悬殊根指数在非零被开方数下同样拒绝（220 位计算精度）"
+      ],
+      "coeffs": [
+        16,
+        "1E240+[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 极小虚部根指数在非零被开方数下同样拒绝（220 位计算精度）"
+      ],
+      "coeffs": [
+        16,
+        "2+(1E-240)[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 合法复数被开方数的小虚部参与通式计算，输出阶段才归整（36 位计算精度）"
+      ],
+      "coeffs": [
+        "1E40+[i]",
+        1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "z": "1E+40",
+        "n": "1",
+        "formula": "(1E+40)[toPolar](6.28318530718[k]+(1E-40))",
+        "kRange": [
+          "0",
+          "0"
+        ],
+        "overflow": false,
+        "numericalResults": [
+          "1E+40"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 合法复数被开方数的小虚部参与通式计算，输出阶段才归整（220 位计算精度）"
+      ],
+      "coeffs": [
+        "1E240+[i]",
+        1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "z": "1E+240",
+        "n": "1",
+        "formula": "(1E+240)[toPolar](6.28318530718[k]+(1E-240))",
+        "kRange": [
+          "0",
+          "0"
+        ],
+        "overflow": false,
+        "numericalResults": [
+          "1E+240"
+        ]
+      }
     }
   ]
 }

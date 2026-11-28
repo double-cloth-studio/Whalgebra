@@ -2253,6 +2253,576 @@
           "-1"
         ]
       }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 a=1E40+[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        "1E40+[i]",
+        0,
+        0,
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 b=1E40+[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        "1E40+[i]",
+        0,
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 c=1E40+[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        "1E40+[i]",
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 d=1E40+[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        0,
+        "1E40+[i]",
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 e=1E40+[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        0,
+        1,
+        "1E40+[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 a=1-(1E-40)[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        "1-(1E-40)[i]",
+        0,
+        0,
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 b=1-(1E-40)[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        "1-(1E-40)[i]",
+        0,
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 c=1-(1E-40)[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        "1-(1E-40)[i]",
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 d=1-(1E-40)[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        0,
+        "1-(1E-40)[i]",
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 e=1-(1E-40)[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        0,
+        1,
+        "1-(1E-40)[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 a=(1E-40)[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        "(1E-40)[i]",
+        0,
+        0,
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 b=(1E-40)[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        "(1E-40)[i]",
+        0,
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 c=(1E-40)[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        "(1E-40)[i]",
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 d=(1E-40)[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        0,
+        "(1E-40)[i]",
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 e=(1E-40)[i] 必须在显示归整前拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        0,
+        1,
+        "(1E-40)[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 a=1E240+[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        "1E240+[i]",
+        0,
+        0,
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 b=1E240+[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        "1E240+[i]",
+        0,
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 c=1E240+[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        "1E240+[i]",
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 d=1E240+[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        0,
+        "1E240+[i]",
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 e=1E240+[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        0,
+        1,
+        "1E240+[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 a=1-(1E-240)[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        "1-(1E-240)[i]",
+        0,
+        0,
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 b=1-(1E-240)[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        "1-(1E-240)[i]",
+        0,
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 c=1-(1E-240)[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        "1-(1E-240)[i]",
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 d=1-(1E-240)[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        0,
+        "1-(1E-240)[i]",
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 e=1-(1E-240)[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        0,
+        1,
+        "1-(1E-240)[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 a=(1E-240)[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        "(1E-240)[i]",
+        0,
+        0,
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 b=(1E-240)[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        "(1E-240)[i]",
+        0,
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 c=(1E-240)[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        "(1E-240)[i]",
+        1,
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 d=(1E-240)[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        0,
+        "(1E-240)[i]",
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 系数 e=(1E-240)[i] 必须在显示归整前拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        0,
+        1,
+        "(1E-240)[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[PowerFunctionTools] Complex number appear in the input."
+      }
     }
   ]
 }

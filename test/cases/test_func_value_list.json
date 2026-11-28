@@ -6470,6 +6470,414 @@
           "1"
         ]
       }
+    },
+    {
+      "description": [
+        "[input-type-regression] 起点=1E40+[i] 应优先拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        "1E40+[i]",
+        1,
+        2
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 步长=1E40+[i] 应优先拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        0,
+        "1E40+[i]",
+        2
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 终点=1E40+[i] 应优先拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        0,
+        1,
+        "1E40+[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 起点=1-(1E-40)[i] 应优先拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        "1-(1E-40)[i]",
+        1,
+        2
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 步长=1-(1E-40)[i] 应优先拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        0,
+        "1-(1E-40)[i]",
+        2
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 终点=1-(1E-40)[i] 应优先拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        0,
+        1,
+        "1-(1E-40)[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 起点=(1E-40)[i] 应优先拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        "(1E-40)[i]",
+        1,
+        2
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 步长=(1E-40)[i] 应优先拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        0,
+        "(1E-40)[i]",
+        2
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 终点=(1E-40)[i] 应优先拒绝复数（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        0,
+        1,
+        "(1E-40)[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 虚部精确抵消或显式提取实部后允许实数输入（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        "1+[i]-[i]",
+        "re(1+(1E-40)[i])",
+        "im(1E40+3[i])"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "1",
+          "2",
+          "3"
+        ],
+        "f": [
+          "1",
+          "2",
+          "3"
+        ],
+        "g": [
+          "2",
+          "3",
+          "4"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 起点=1E240+[i] 应优先拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        "1E240+[i]",
+        1,
+        2
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 步长=1E240+[i] 应优先拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        0,
+        "1E240+[i]",
+        2
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 终点=1E240+[i] 应优先拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        0,
+        1,
+        "1E240+[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 起点=1-(1E-240)[i] 应优先拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        "1-(1E-240)[i]",
+        1,
+        2
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 步长=1-(1E-240)[i] 应优先拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        0,
+        "1-(1E-240)[i]",
+        2
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 终点=1-(1E-240)[i] 应优先拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        0,
+        1,
+        "1-(1E-240)[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 起点=(1E-240)[i] 应优先拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        "(1E-240)[i]",
+        1,
+        2
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 步长=(1E-240)[i] 应优先拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        0,
+        "(1E-240)[i]",
+        2
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 终点=(1E-240)[i] 应优先拒绝复数（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        0,
+        1,
+        "(1E-240)[i]"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[FuncValueListTools] Complex number appear in the input."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] 虚部精确抵消或显式提取实部后允许实数输入（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "[x]+1",
+        "1+[i]-[i]",
+        "re(1+(1E-240)[i])",
+        "im(1E40+3[i])"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "1",
+          "2",
+          "3"
+        ],
+        "f": [
+          "1",
+          "2",
+          "3"
+        ],
+        "g": [
+          "2",
+          "3",
+          "4"
+        ]
+      }
     }
   ]
 }

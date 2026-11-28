@@ -1177,7 +1177,7 @@
     },
     {
       "description": [
-        "[statistics:error:complex-input-a] A 列表出现复数时报错；覆盖 listA 经过 zeroCorrect 后不是实数时的输入校验错误分支。；用于确认错误消息指向 inputA。"
+        "[statistics:error:complex-input-a] A 列表出现复数时报错；覆盖 listA 原始计算结果不是实数时的输入校验错误分支。；用于确认错误消息指向 inputA。"
       ],
       "coeffs": [
         [
@@ -1195,7 +1195,7 @@
     },
     {
       "description": [
-        "[statistics:error:complex-input-b] B 列表出现复数时报错；覆盖 listB 经过 zeroCorrect 后不是实数时的输入校验错误分支。；用于确认错误消息指向 inputB。"
+        "[statistics:error:complex-input-b] B 列表出现复数时报错；覆盖 listB 原始计算结果不是实数时的输入校验错误分支。；用于确认错误消息指向 inputB。"
       ],
       "coeffs": [
         [
@@ -4069,6 +4069,270 @@
           "regressionEquation": "0",
           "model": "reciprocal"
         }
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] A 列后续样本 1E40+[i] 的非零虚部不得被清零（36 位计算精度）"
+      ],
+      "coeffs": [
+        [
+          1,
+          "1E40+[i]"
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[StatisticsTools] Complex number appear in the inputA."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] B 列后续样本 1E40+[i] 的非零虚部不得被清零（36 位计算精度）"
+      ],
+      "coeffs": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          "1E40+[i]"
+        ]
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[StatisticsTools] Complex number appear in the inputB."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] A 列后续样本 1-(1E-40)[i] 的非零虚部不得被清零（36 位计算精度）"
+      ],
+      "coeffs": [
+        [
+          1,
+          "1-(1E-40)[i]"
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[StatisticsTools] Complex number appear in the inputA."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] B 列后续样本 1-(1E-40)[i] 的非零虚部不得被清零（36 位计算精度）"
+      ],
+      "coeffs": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          "1-(1E-40)[i]"
+        ]
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[StatisticsTools] Complex number appear in the inputB."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] A 列后续样本 (1E-40)[i] 的非零虚部不得被清零（36 位计算精度）"
+      ],
+      "coeffs": [
+        [
+          1,
+          "(1E-40)[i]"
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[StatisticsTools] Complex number appear in the inputA."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] B 列后续样本 (1E-40)[i] 的非零虚部不得被清零（36 位计算精度）"
+      ],
+      "coeffs": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          "(1E-40)[i]"
+        ]
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[StatisticsTools] Complex number appear in the inputB."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] A 列后续样本 1E240+[i] 的非零虚部不得被清零（220 位计算精度）"
+      ],
+      "coeffs": [
+        [
+          1,
+          "1E240+[i]"
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[StatisticsTools] Complex number appear in the inputA."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] B 列后续样本 1E240+[i] 的非零虚部不得被清零（220 位计算精度）"
+      ],
+      "coeffs": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          "1E240+[i]"
+        ]
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[StatisticsTools] Complex number appear in the inputB."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] A 列后续样本 1-(1E-240)[i] 的非零虚部不得被清零（220 位计算精度）"
+      ],
+      "coeffs": [
+        [
+          1,
+          "1-(1E-240)[i]"
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[StatisticsTools] Complex number appear in the inputA."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] B 列后续样本 1-(1E-240)[i] 的非零虚部不得被清零（220 位计算精度）"
+      ],
+      "coeffs": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          "1-(1E-240)[i]"
+        ]
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[StatisticsTools] Complex number appear in the inputB."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] A 列后续样本 (1E-240)[i] 的非零虚部不得被清零（220 位计算精度）"
+      ],
+      "coeffs": [
+        [
+          1,
+          "(1E-240)[i]"
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[StatisticsTools] Complex number appear in the inputA."
+      }
+    },
+    {
+      "description": [
+        "[input-type-regression] B 列后续样本 (1E-240)[i] 的非零虚部不得被清零（220 位计算精度）"
+      ],
+      "coeffs": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          "(1E-240)[i]"
+        ]
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "error": "[StatisticsTools] Complex number appear in the inputB."
       }
     }
   ]

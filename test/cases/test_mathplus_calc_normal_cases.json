@@ -5605,5 +5605,61 @@
       "expr": "log(2,8/2)*-log(2,2[cdot](2))"
     },
     "referenceExpr": "log(2,8/2)*-log(2,2*2)"
+  },
+  {
+    "description": [
+      "[input-type-regression] 表达式求值保留精确非零虚部（36 位计算精度）"
+    ],
+    "coeffs": [
+      "im(1E40+[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1",
+      "expr": "im(1E40+[i])"
+    }
+  },
+  {
+    "description": [
+      "[input-type-regression] 表达式求值保留精确非零虚部（36 位计算精度）"
+    ],
+    "coeffs": [
+      "im(1-(1E-40)[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-1E-40",
+      "expr": "im(1-(1E-40)[cdot][i])"
+    }
+  },
+  {
+    "description": [
+      "[input-type-regression] 表达式求值保留精确非零虚部（220 位计算精度）"
+    ],
+    "coeffs": [
+      "im(1E240+[i])",
+      220,
+      12
+    ],
+    "expected": {
+      "result": "1",
+      "expr": "im(1E240+[i])"
+    }
+  },
+  {
+    "description": [
+      "[input-type-regression] 表达式求值保留精确非零虚部（220 位计算精度）"
+    ],
+    "coeffs": [
+      "im(1-(1E-240)[i])",
+      220,
+      12
+    ],
+    "expected": {
+      "result": "-1E-240",
+      "expr": "im(1-(1E-240)[cdot][i])"
+    }
   }
 ]
