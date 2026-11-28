@@ -2,7 +2,7 @@
 <html dir="ltr" lang="zh-CN">
 
 <head>
-    <!-- Whalgebra Version: v3.1.4 | Updated: 2026-11-26 -->
+    <!-- Whalgebra Version: v3.1.4 | Updated: 2026-11-29 -->
     <meta charset="UTF-8"/>
     <meta content="width=device-width, initial-scale=1.0, user-scalable=yes" name="viewport"/>
     <title>Whalgebra</title>
@@ -7879,6 +7879,7 @@
                     const resultF = [];
                     const resultG = [];
                     const maxCount = CalcConfig.VALUE_LIST_MAX_SHOW_RESULTS;
+                    const range = MathPlus.minus(end, start);
 
                     // 缺失、空白或无法编译的函数体统一留空，逐点格式化时写入错误标记。
                     const compileBody = (body) => {
@@ -7910,21 +7911,24 @@
                     };
 
                     let k = 0;
+                    let offset = new ComplexNumber(0, {acc});
                     let currentX = start;
-                    while (!MathPlus.minus(currentX, end).re.isPositive() && k < maxCount) {
+                    // 按相对起点的位移判断边界，避免微小步长与起点相加后舍入回终点。
+                    while (!MathPlus.minus(offset, range).re.isPositive() && k < maxCount) {
                         varList.push(Public.idealizationToString(currentX, formatOptions));
                         resultF.push(formatValue(compiledF, contextF, currentX));
                         resultG.push(formatValue(compiledG, contextG, currentX));
 
                         k++;
                         // 用 start + k * step 替代连续累加，消除长区间误差漂移。
-                        currentX = MathPlus.plus(start, MathPlus.times(step, new BigNumber(k, {acc})));
+                        offset = MathPlus.times(step, new BigNumber(k, {acc}));
+                        currentX = MathPlus.plus(start, offset);
                         if (onStep?.()) {
                             yield;
                         }
                     }
 
-                    if (k === maxCount && !MathPlus.minus(currentX, end).re.isPositive()) {
+                    if (k === maxCount && !MathPlus.minus(offset, range).re.isPositive()) {
                         varList.push('[print_content_omit]');
                         resultF.push('[not_applicable]');
                         resultG.push('[not_applicable]');

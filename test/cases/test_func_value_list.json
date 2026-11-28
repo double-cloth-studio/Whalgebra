@@ -6878,6 +6878,288 @@
           "4"
         ]
       }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] 单点区间 1，步长 1E-40，只返回一行且无省略标记（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        1,
+        "1E-40",
+        1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "1"
+        ],
+        "f": [
+          "1"
+        ],
+        "g": [
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] 单点区间 -1，步长 1E-40，只返回一行且无省略标记（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        -1,
+        "1E-40",
+        -1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "-1"
+        ],
+        "f": [
+          "-1"
+        ],
+        "g": [
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] 单点区间 0，步长 1E-40，只返回一行且无省略标记（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        0,
+        "1E-40",
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "0"
+        ],
+        "f": [
+          "0"
+        ],
+        "g": [
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] 单点区间 1E40，步长 1E-40，只返回一行且无省略标记（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        "1E40",
+        "1E-40",
+        "1E40"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "1E+40"
+        ],
+        "f": [
+          "1E+40"
+        ],
+        "g": [
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] 单点区间 1，步长 1E-240，只返回一行且无省略标记（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        1,
+        "1E-240",
+        1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "1"
+        ],
+        "f": [
+          "1"
+        ],
+        "g": [
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] 单点区间 -1，步长 1E-240，只返回一行且无省略标记（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        -1,
+        "1E-240",
+        -1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "-1"
+        ],
+        "f": [
+          "-1"
+        ],
+        "g": [
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] 单点区间 0，步长 1E-240，只返回一行且无省略标记（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        0,
+        "1E-240",
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "0"
+        ],
+        "f": [
+          "0"
+        ],
+        "g": [
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] 单点区间 1E240，步长 1E-240，只返回一行且无省略标记（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        "1E240",
+        "1E-240",
+        "1E240"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "1E+240"
+        ],
+        "f": [
+          "1E+240"
+        ],
+        "g": [
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] 10000 到 10001 按 0.49 采样，排除位移越界但舍入后仍等于终点的点（5 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        10000,
+        "0.49",
+        10001
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 5,
+        "outputAccuracy": 5
+      },
+      "expected": {
+        "varList": [
+          "10000",
+          "10000",
+          "10001"
+        ],
+        "f": [
+          "10000",
+          "10000",
+          "10001"
+        ],
+        "g": [
+          "1",
+          "1",
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] -10001 到 -10000 按 0.49 采样，排除位移越界但舍入后仍等于终点的点（5 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        -10001,
+        "0.49",
+        -10000
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 5,
+        "outputAccuracy": 5
+      },
+      "expected": {
+        "varList": [
+          "-10001",
+          "-10001",
+          "-10000"
+        ],
+        "f": [
+          "-10001",
+          "-10001",
+          "-10000"
+        ],
+        "g": [
+          "1",
+          "1",
+          "1"
+        ]
+      }
     }
   ]
 }
