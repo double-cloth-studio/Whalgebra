@@ -525,6 +525,334 @@
           "1E+240"
         ]
       }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 精确小于 1 的根次不能因降精变成整数而被接受（36 位）"
+      ],
+      "coeffs": [
+        2,
+        "1-1E-35"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 24
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 精确大于 1 的根次不能因降精变成整数而被接受（36 位）"
+      ],
+      "coeffs": [
+        2,
+        "1+1E-35"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 24
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 精确小于 2 的根次不能因降精变成整数而被接受（36 位）"
+      ],
+      "coeffs": [
+        16,
+        "2-1E-35"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 24
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 精确大于 2 的根次不能因降精变成整数而被接受（36 位）"
+      ],
+      "coeffs": [
+        16,
+        "2+1E-35"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 24
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 零被开方数仍拒绝精确非整数根次不能因降精变成整数而被接受（36 位）"
+      ],
+      "coeffs": [
+        0,
+        "1-1E-35"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 24
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 偏差远大于已有噪声的小于 1 的根次不能因降精变成整数而被接受（36 位）"
+      ],
+      "coeffs": [
+        2,
+        "1-1E-33+1E-144"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 24
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 偏差远大于已有噪声的大于 1 的根次不能因降精变成整数而被接受（36 位）"
+      ],
+      "coeffs": [
+        2,
+        "1+1E-33+1E-144"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 24
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 1/3*3 的实际舍入误差可修正为 1（36 位）"
+      ],
+      "coeffs": [
+        0,
+        "1/3*3"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 24
+      },
+      "expected": {
+        "z": "0",
+        "n": "1",
+        "formula": "0",
+        "kRange": [
+          "0",
+          "0"
+        ],
+        "numericalResults": [
+          "0"
+        ],
+        "overflow": false
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 1/3*6 的实际舍入误差可修正为 2（36 位）"
+      ],
+      "coeffs": [
+        0,
+        "1/3*6"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 24
+      },
+      "expected": {
+        "z": "0",
+        "n": "2",
+        "formula": "0",
+        "kRange": [
+          "0",
+          "0"
+        ],
+        "numericalResults": [
+          "0"
+        ],
+        "overflow": false
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 精确小于 1 的根次不能因降精变成整数而被接受（220 位）"
+      ],
+      "coeffs": [
+        2,
+        "1-1E-219"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 120
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 精确大于 1 的根次不能因降精变成整数而被接受（220 位）"
+      ],
+      "coeffs": [
+        2,
+        "1+1E-219"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 120
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 精确小于 2 的根次不能因降精变成整数而被接受（220 位）"
+      ],
+      "coeffs": [
+        16,
+        "2-1E-219"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 120
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 精确大于 2 的根次不能因降精变成整数而被接受（220 位）"
+      ],
+      "coeffs": [
+        16,
+        "2+1E-219"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 120
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 零被开方数仍拒绝精确非整数根次不能因降精变成整数而被接受（220 位）"
+      ],
+      "coeffs": [
+        0,
+        "1-1E-219"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 120
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 偏差远大于已有噪声的小于 1 的根次不能因降精变成整数而被接受（220 位）"
+      ],
+      "coeffs": [
+        2,
+        "1-1E-217+1E-880"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 120
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 偏差远大于已有噪声的大于 1 的根次不能因降精变成整数而被接受（220 位）"
+      ],
+      "coeffs": [
+        2,
+        "1+1E-217+1E-880"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 120
+      },
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 1/3*3 的实际舍入误差可修正为 1（220 位）"
+      ],
+      "coeffs": [
+        0,
+        "1/3*3"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 120
+      },
+      "expected": {
+        "z": "0",
+        "n": "1",
+        "formula": "0",
+        "kRange": [
+          "0",
+          "0"
+        ],
+        "numericalResults": [
+          "0"
+        ],
+        "overflow": false
+      }
+    },
+    {
+      "description": [
+        "[radical:integer-noise] 1/3*6 的实际舍入误差可修正为 2（220 位）"
+      ],
+      "coeffs": [
+        0,
+        "1/3*6"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 120
+      },
+      "expected": {
+        "z": "0",
+        "n": "2",
+        "formula": "0",
+        "kRange": [
+          "0",
+          "0"
+        ],
+        "numericalResults": [
+          "0"
+        ],
+        "overflow": false
+      }
     }
   ]
 }

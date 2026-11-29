@@ -2,6 +2,61 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {createCalcCoreWindow} from "./helpers/calc_core.js";
 
+test("整数修正必须由输入原有的噪声解释偏差", async () => {
+    const {BigNumber, ComplexNumber, MathPlus, Public} = await createCalcCoreWindow();
+
+    for (const acc of [36, 220]) {
+        for (const sign of ["", "-"]) {
+            for (const direction of ["+", "-"]) {
+                const [exact] = MathPlus.calc(`${sign}(1${direction}1E-${acc - 1})`, {acc});
+                assert.equal(exact.re.noiseMag, -Infinity);
+                assert.equal(Public.integerCorrect(exact), exact);
+
+                const insufficient = new ComplexNumber(exact, {noiseMag: -acc - 20});
+                assert.equal(Public.integerCorrect(insufficient), insufficient);
+
+                const noisy = new ComplexNumber(exact, {noiseMag: -acc});
+                Object.freeze(noisy.re);
+                Object.freeze(noisy.im);
+                Object.freeze(noisy);
+                const corrected = Public.integerCorrect(noisy);
+                assert.equal(corrected.toString(), `${sign}1`);
+                assert.equal(corrected.acc, acc);
+                assert.equal(noisy.re.toString(), exact.re.toString());
+                assert.equal(noisy.re.noiseMag, -acc);
+            }
+        }
+
+        const [rounded] = MathPlus.calc("1/3*3", {acc});
+        assert.equal(Public.integerCorrect(rounded).toString(), "1");
+        const ordinaryDecimal = new ComplexNumber(new BigNumber("1.25", {acc, noiseMag: -acc}));
+        assert.equal(Public.integerCorrect(ordinaryDecimal), ordinaryDecimal);
+        const nonreal = new ComplexNumber([rounded.re, new BigNumber("1E-1000", {acc})]);
+        assert.equal(Public.integerCorrect(nonreal), nonreal);
+    }
+});
+
+test("参考尺度不能将精确残差或远高于噪声的残差判零", async () => {
+    const {BigNumber, ComplexNumber, Public} = await createCalcCoreWindow();
+
+    for (const acc of [36, 220]) {
+        const scale = new BigNumber(4, {acc});
+        for (const sign of ["", "-"]) {
+            const value = `${sign}4E-${acc - 2}`;
+            for (const noiseMag of [-Infinity, -acc - 20]) {
+                const residual = new ComplexNumber(value, {acc, noiseMag});
+                assert.equal(Public.zeroCorrect(residual, scale), residual);
+            }
+            const noisy = new ComplexNumber(value, {acc, noiseMag: -acc});
+            assert.equal(Public.zeroCorrect(noisy, scale).isZero(), true);
+        }
+
+        // 输出格式化保留现有的小分量省略规则。
+        const displayValue = new ComplexNumber([scale, new BigNumber(`1E-${acc + 10}`, {acc})]);
+        assert.equal(Public.zeroCorrect(displayValue).onlyReal, true);
+    }
+});
+
 test("复数构造的各类实数输入均读取实部噪声", async () => {
     const {BigNumber, ComplexNumber, MathPlus} = await createCalcCoreWindow();
     const acc = 36;

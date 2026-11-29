@@ -2823,6 +2823,558 @@
       "expected": {
         "error": "[PowerFunctionTools] Complex number appear in the input."
       }
+    },
+    {
+      "description": [
+        "[power:discriminant-noise] 精确正判别式不能按参考尺度判零（36 位）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        1,
+        -2,
+        "1-1E-34"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 24
+      },
+      "expected": {
+        "equation": "[x]^2-2[x]+1",
+        "range": [
+          "-1E-34",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "1",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "1"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "1",
+            "-1E-34"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "roots": [
+          "0.99999999999999999",
+          "1.00000000000000001"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:discriminant-noise] 已有噪声远小于正判别式不能按参考尺度判零（36 位）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        1,
+        -2,
+        "1-1E-34+1E-144"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 24
+      },
+      "expected": {
+        "equation": "[x]^2-2[x]+1",
+        "range": [
+          "-1E-34",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "1",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "1"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "1",
+            "-1E-34"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "roots": [
+          "0.99999999999999999",
+          "1.00000000000000001"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:discriminant-noise] 精确负判别式不能按参考尺度判零（36 位）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        1,
+        -2,
+        "1+1E-34"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 24
+      },
+      "expected": {
+        "equation": "[x]^2-2[x]+1",
+        "range": [
+          "1E-34",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "1",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "1"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "1",
+            "1E-34"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "roots": [
+          "1+1E-17*[i]",
+          "1-1E-17*[i]"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:discriminant-noise] 已有噪声远小于负判别式不能按参考尺度判零（36 位）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        1,
+        -2,
+        "1+1E-34+1E-144"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 24
+      },
+      "expected": {
+        "equation": "[x]^2-2[x]+1",
+        "range": [
+          "1E-34",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "1",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "1"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "1",
+            "1E-34"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "roots": [
+          "1+1E-17*[i]",
+          "1-1E-17*[i]"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:discriminant-noise] 精确正判别式不能按参考尺度判零（220 位）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        1,
+        -2,
+        "1-1E-218"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 120
+      },
+      "expected": {
+        "equation": "[x]^2-2[x]+1",
+        "range": [
+          "-1E-218",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "1",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "1"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "1",
+            "-1E-218"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "roots": [
+          "0.9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+          "1.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:discriminant-noise] 已有噪声远小于正判别式不能按参考尺度判零（220 位）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        1,
+        -2,
+        "1-1E-218+1E-880"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 120
+      },
+      "expected": {
+        "equation": "[x]^2-2[x]+1",
+        "range": [
+          "-1E-218",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "1",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "1"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "1",
+            "-1E-218"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "roots": [
+          "0.9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+          "1.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:discriminant-noise] 精确负判别式不能按参考尺度判零（220 位）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        1,
+        -2,
+        "1+1E-218"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 120
+      },
+      "expected": {
+        "equation": "[x]^2-2[x]+1",
+        "range": [
+          "1E-218",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "1",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "1"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "1",
+            "1E-218"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "roots": [
+          "1+1E-109*[i]",
+          "1-1E-109*[i]"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:discriminant-noise] 已有噪声远小于负判别式不能按参考尺度判零（220 位）"
+      ],
+      "coeffs": [
+        0,
+        0,
+        1,
+        -2,
+        "1+1E-218+1E-880"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 120
+      },
+      "expected": {
+        "equation": "[x]^2-2[x]+1",
+        "range": [
+          "1E-218",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "1",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "1"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "1",
+            "1E-218"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "roots": [
+          "1+1E-109*[i]",
+          "1-1E-109*[i]"
+        ]
+      }
     }
   ]
 }

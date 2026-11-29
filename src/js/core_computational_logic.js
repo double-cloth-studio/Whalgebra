@@ -1045,6 +1045,54 @@
         }
 
         /**
+         * 在零附近用奇次幂级数计算反双曲函数，避免先与 1 相加减而丢失有效数字。
+         * @private
+         * @param {ComplexNumber} input - 实部和虚部的绝对值均小于 0.1 的输入。
+         * @param {'arsh'|'arth'} name - 需要计算的反双曲函数。
+         * @returns {ComplexNumber} 按输入精度舍入的级数和。
+         */
+        static _inverseHyperbolicSeries(input, name) {
+            const acc = input.acc;
+            const workAcc = acc + 6;
+            const workInput = MathPlus._complexInput(input, workAcc);
+            const mag = Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im));
+
+            // 三次及更高次修正已低于工作精度时直接保留输入，避免极小参数的平方下溢。
+            if (2 * (mag + 1) <= -workAcc) {
+                return new ComplexNumber([
+                    MathPlus._withNoise(input.re, BigNumber.getMag(input.re) + 2 * (mag + 1) + 1),
+                    MathPlus._withNoise(input.im, BigNumber.getMag(input.im) + 2 * (mag + 1) + 1)
+                ], {acc});
+            }
+
+            const square = MathPlus.times(workInput, workInput);
+            const minReMag = BigNumber.getMag(input.re) - workAcc - 1;
+            const minImMag = BigNumber.getMag(input.im) - workAcc - 1;
+            const max = Math.max(workAcc, CalcConfig.globalCalcAccuracy, 16) + 5;
+            let result = workInput;
+            let term = workInput;
+            let i = 1;
+            // arth 的相邻项比为 z²(2i-1)/(2i+1)，arsh 为 -z²(2i-1)²/(2i(2i+1))。
+            // 分别检查实部和虚部的相对精度，避免较小分量被较大分量掩盖。
+            for (; (BigNumber.getMag(term.re) > minReMag || BigNumber.getMag(term.im) > minImMag) && i < max; i++) {
+                const odd = BigInt(2 * i - 1);
+                term = MathPlus.divide(
+                    MathPlus.times(MathPlus.times(term, square), [0, name === 'arsh' ? -odd * odd : odd, workAcc]),
+                    [0, BigInt(2 * i + 1) * (name === 'arsh' ? BigInt(2 * i) : 1n), workAcc]
+                );
+                result = MathPlus.plus(result, term);
+            }
+            if (i >= max) {
+                throw new Error(`[MathPlus] mathematical error: Unreliable result, error source: ${name}. Input: ${input.toString()}`);
+            }
+
+            return new ComplexNumber([
+                MathPlus._withNoise(result.re, Math.max(BigNumber.getMag(term.re), term.re.noiseMag)),
+                MathPlus._withNoise(result.im, Math.max(BigNumber.getMag(term.im), term.im.noiseMag))
+            ], {acc});
+        }
+
+        /**
          * 计算一个 BigNumber 或 ComplexNumber 的相反数。
          *
          * @param {BigNumber|ComplexNumber|string|number} x - 需要取反的值；`BigNumber` 返回同类型新实例，
@@ -2421,7 +2469,21 @@
                 return new ComplexNumber(finalReal, {acc: acc});
             }
 
-            return MathPlus.pow(input, [-1, 5n, acc]);
+            // 先算较大的分量，再由 2uv = im 求较小分量，避免模长相减及极角接近 π/2 时相消。
+            const workAcc = acc + 6;
+            const workInput = MathPlus._complexInput(input, workAcc);
+            const norm = MathPlus.abs(workInput).re;
+            const negativeReal = input.re.isNegative();
+            const major = MathPlus.sqrt(MathPlus.divide(
+                negativeReal ? MathPlus.minus(norm, workInput.re) : MathPlus.plus(norm, workInput.re),
+                [0, 2n, workAcc]
+            )).re;
+            const minor = MathPlus.divide(workInput.im, MathPlus.times([0, 2n, workAcc], major)).re;
+
+            return new ComplexNumber(negativeReal
+                                     ? [input.im.isNegative() ? MathPlus.oppositeNumber(minor) : minor,
+                    input.im.isNegative() ? MathPlus.oppositeNumber(major) : major]
+                                     : [major, minor], {acc});
         }
 
         /**
@@ -2958,7 +3020,7 @@
          * - 该函数能够处理实数和复数输入，并返回主值。
          * - 对于实数 `x` 且 `|x| <= 1`，使用 `arcsin(x) = arg(sqrt(1 - x²) + ix)` 计算，数值稳定性好。
          * - 对于实数 `x` 且 `|x| > 1`，结果为复数，使用基于对数的恒等式计算。
-         * - 对于复数 `z`，使用通用公式 `arcsin(z) = -i * ln(iz + sqrt(1 - z²))`。
+         * - 对于复数 `z`，使用 `arcsin(z) = i * arsh(-iz)`，纯虚输入归约为实数反双曲正弦。
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数；实数区间
          *   `[-1, 1]` 返回 `[-π/2, π/2]` 内主值，区间外以及复数输入按主对数分支返回复数。
          * @returns {ComplexNumber} 代表 arcsin(x) 结果的 ComplexNumber 实例。
@@ -2976,44 +3038,22 @@
                 // 该恒等式在 x 接近 ±1 时比泰勒级数稳定。
                 if (!MathPlus.minus(absInput, one).re.isPositive()) {
                     return MathPlus.arg([
-                        MathPlus.sqrt(MathPlus.minus(one, MathPlus.times(re, re))).re,
+                        MathPlus.sqrt(MathPlus.times(MathPlus.minus(one, re), MathPlus.plus(one, re))).re,
                         re
                     ]);
                 }
 
-                const term = MathPlus.sqrt(MathPlus.minus(MathPlus.times(re, re), one));
                 const piOver2 = MathPlus.divide(BigNumber.approximateConstant(CalcConfig.constants.pi), [0, 2n, acc]);
-
-                if (re.isPositive()) { // x > 1
-                    // arcsin(x) = π/2 - i * ln(x + sqrt(x² - 1))
-                    const lnTerm = MathPlus.ln(MathPlus.plus(re, term));
-                    return new ComplexNumber([
-                        piOver2.re,
-                        MathPlus.oppositeNumber(lnTerm).re
-                    ]);
-                } else { // x < -1
-                    // arcsin(x) = -π/2 + i * ln(-x + sqrt(x² - 1))
-                    const lnTerm = MathPlus.ln(MathPlus.plus(MathPlus.oppositeNumber(re), term));
-                    return new ComplexNumber([
-                        MathPlus.oppositeNumber(piOver2).re,
-                        lnTerm.re
-                    ]);
-                }
+                // arch 的半角公式保留 |x| 接近 1 时的微小虚部。
+                const imaginary = MathPlus.arch(absInput).re;
+                return new ComplexNumber(re.isPositive()
+                                         ? [piOver2.re, MathPlus.oppositeNumber(imaginary)]
+                                         : [MathPlus.oppositeNumber(piOver2).re, imaginary]);
             }
 
-            // --- 输入为复数 ---
-            // 使用公式: arcsin(z) = -i * ln(iz + sqrt(1 - z²))
-            const i = new ComplexNumber([[0, 0n, acc], [0, 1n, acc]]);
-            const negI = new ComplexNumber([[0, 0n, acc], [0, -1n, acc]]);
-            const one = new ComplexNumber([0, 1n, acc]);
-
-            return MathPlus.times(
-                negI,
-                MathPlus.ln(MathPlus.plus(
-                    MathPlus.times(i, input),
-                    MathPlus.sqrt(MathPlus.minus(one, MathPlus.times(input, input)))
-                ))
-            );
+            // 直接旋转分量，复用 arsh 的对称性和小参数级数，避免根式与 iz 相消。
+            const rotated = MathPlus.arsh(new ComplexNumber([input.im, MathPlus.oppositeNumber(input.re)]));
+            return new ComplexNumber([MathPlus.oppositeNumber(rotated.im), rotated.re], {acc});
         }
 
         /**
@@ -3106,9 +3146,7 @@
 
         /**
          * 计算 x 的反余弦。
-         * - 该方法利用了核心三角恒等式 arccos(x) = π/2 - arcsin(x)，并返回主值。
-         * - 它将计算完全委托给已经实现且功能完备的 `arcsin` 方法，
-         * 这种方式不仅代码简洁，而且能自动继承 `arcsin` 对实数和复数输入的处理能力。
+         * - 利用 arccos(z) = ±i * arch(z) 返回主值，避免在 z 接近 1 时相减丢失精度。
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数；返回满足主值约定的
          *   `π/2 - arcsin(x)`，实数 `[-1, 1]` 的结果位于 `[0, π]`。
          * @returns {ComplexNumber} 代表 arccos(x) 结果的 ComplexNumber 实例。
@@ -3116,11 +3154,16 @@
         static arccos(x) {
             const input = MathPlus._complexInput(x);
             const acc = input.acc;
+            const workAcc = acc + 6;
+            const inverseCosh = MathPlus.arch(MathPlus._complexInput(input, workAcc));
+            // 用 ±i * arch(z) 避免 π/2 - arcsin(z) 在 z 接近 1 时相消。
+            // 正实支割线沿用既有的正虚部，其余按输入虚部选择主值。
+            const positiveImaginary = input.im.isNegative()
+                || (input.onlyReal && MathPlus.realMinus(input.re, new BigNumber(1n, {acc})).isPositive());
 
-            return MathPlus.minus(
-                MathPlus.divide(BigNumber.approximateConstant(CalcConfig.constants.pi), [0, 2n, acc]),
-                MathPlus.arcsin(input)
-            );
+            return new ComplexNumber(positiveImaginary
+                                     ? [MathPlus.oppositeNumber(inverseCosh.im), inverseCosh.re]
+                                     : [inverseCosh.im, MathPlus.oppositeNumber(inverseCosh.re)], {acc});
         }
 
         /**
@@ -3141,10 +3184,10 @@
         }
 
         /**
-         * 计算 x 的反正切；实数经范围缩减后使用泰勒级数，复数使用对数恒等式。
+         * 计算 x 的反正切；实数经范围缩减后使用泰勒级数，复数按分量计算并对极端量级归约。
          *
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数；实数通过倒数和倍角
-         *   归约到稳定区间，复数按主对数恒等式返回主反正切值。
+         *   归约到稳定区间，复数按分量公式返回主反正切值。
          * @returns {ComplexNumber} arctan(x)。
          * @throws {Error} 迭代未收敛时抛出。
          */
@@ -3223,28 +3266,49 @@
                 return new ComplexNumber(isNegative ? MathPlus.oppositeNumber(result) : result, {acc});
             }
 
-            // --- 输入为复数 ---
-            // arctan(z) = (-i/2) * ln((1 + iz) / (1 - iz))
-            const numerator = MathPlus.minus(
-                [[0, 0n, workAcc], [0, 1n, workAcc]],
-                workInput
-            );
-            const denominator = MathPlus.plus(
-                [[0, 0n, workAcc], [0, 1n, workAcc]],
-                workInput
-            );
+            // 复数小参数用 arctan(z) = -i * arth(iz)，避免对数的模舍入为 1。
+            const mag = Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im));
+            if (mag < -1) {
+                const rotated = MathPlus._inverseHyperbolicSeries(new ComplexNumber([
+                    MathPlus.oppositeNumber(input.im), input.re
+                ]), 'arth');
+                return new ComplexNumber([rotated.im, MathPlus.oppositeNumber(rotated.re)], {acc});
+            }
 
-            if (numerator.isZero() || denominator.isZero()) {
+            // 大参数先取倒数，保留对数商趋于 -1 时会丢失的小分量和实部符号。
+            if (mag > 0) {
+                const reciprocal = MathPlus.arctan(MathPlus.divide([0, 1n, workAcc], workInput));
+                const negative = input.re.isNegative() || (input.re.isZero() && input.im.isNegative());
+                const halfPi = MathPlus.divide(BigNumber.approximateConstant(CalcConfig.constants.pi, workAcc), [0, negative ? -2n : 2n, workAcc]);
+                return new ComplexNumber(MathPlus.minus(halfPi, reciprocal), {acc});
+            }
+
+            // 分别计算两分量，避免单位模附近的复对数把较小分量吞掉。
+            const one = [0, 1n, workAcc];
+            const imMinusOne = MathPlus.minus(workInput.im, one).re;
+            const imPlusOne = MathPlus.plus(workInput.im, one).re;
+            const lowerNorm = MathPlus.abs(new ComplexNumber([workInput.re, imMinusOne]));
+            const upperNorm = MathPlus.abs(new ComplexNumber([workInput.re, imPlusOne]));
+            if (lowerNorm.isZero() || upperNorm.isZero()) {
                 throw new Error(`[MathPlus] mathematical error: Unable to calculate arctan, input cannot be ${input.toString()}.`);
             }
 
-            // 下支割线取左侧极限：交换分子和分母，按 arctan(z) = -arctan(-z) 取值。
-            const onLowerCut = workInput.re.isZero() && denominator.im.isNegative();
-            const ratio = onLowerCut ? MathPlus.divide(denominator, numerator) : MathPlus.divide(numerator, denominator);
-            return new ComplexNumber(MathPlus.times(
-                [[0, 0n, workAcc], [-1, onLowerCut ? 5n : -5n, workAcc]],
-                MathPlus.ln(ratio)
-            ), {acc: acc});
+            // Re(arctan z) = arg(1-x²-y² + 2xi)/2，因式形式保留 y 接近 ±1 时的差值。
+            const realBase = MathPlus.minus(
+                MathPlus.times(MathPlus.oppositeNumber(imMinusOne), imPlusOne),
+                MathPlus.times(workInput.re, workInput.re)
+            ).re;
+            const angle = MathPlus.arg(new ComplexNumber([
+                realBase, MathPlus.times([0, 2n, workAcc], workInput.re).re
+            ])).re;
+            // Im(arctan z) = arsh(2y / (|z-i| |z+i|))/2，避免对数商舍入为 1。
+            const imaginary = MathPlus.arsh(MathPlus.divide(
+                MathPlus.divide(MathPlus.times([0, 2n, workAcc], workInput.im), lowerNorm), upperNorm
+            )).re;
+            return new ComplexNumber(MathPlus.divide(new ComplexNumber([
+                input.re.isZero() && input.im.isNegative() ? MathPlus.oppositeNumber(angle) : angle,
+                imaginary
+            ]), [0, 2n, workAcc]), {acc});
         }
 
         /**
@@ -3271,7 +3335,7 @@
 
         /**
          * 计算 x 的反双曲正弦。
-         * - 该方法基于反双曲正弦的对数定义：arsinh(x) = ln(x + sqrt(x² + 1))。
+         * - 小参数使用奇次幂级数，复数用半角恒等式归约，实数使用稳定的对数定义。
          * - 能够自动处理实数和复数输入。
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数；按
          *   `ln(x + sqrt(x² + 1))` 的主分支计算，实数输入始终得到实数结果。
@@ -3281,19 +3345,59 @@
             const input = MathPlus._complexInput(x);
             const acc = input.acc;
 
-            // 负实数利用奇函数性质，避免 x 与 sqrt(x² + 1) 相消。
-            if (input.onlyReal && input.re.isNegative()) {
+            if (Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im)) < -1) {
+                return MathPlus._inverseHyperbolicSeries(input, 'arsh');
+            }
+
+            // 利用奇函数性质归约到右半平面及正虚轴，避免相消并保持主平方根的分支。
+            if (input.re.isNegative() || (input.re.isZero() && input.im.isNegative())) {
                 return MathPlus.oppositeNumber(MathPlus.arsh(MathPlus.oppositeNumber(input)));
             }
 
-            return MathPlus.ln(
+            if (!input.onlyReal) {
+                // sinh(w/2) = z / sqrt(2(1 + sqrt(1 + z²)))；右半平面的主平方根无需相减。
+                // 保护位随量级增加，补偿还原时的 2^j 放大。
+                const mag = Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im));
+                const workAcc = acc + Math.max(6, Math.ceil(Math.log10(Math.max(1, mag))) + 8);
+                const one = [0, 1n, workAcc];
+                let reduced = MathPlus._complexInput(input, workAcc);
+                let j = 0;
+
+                for (; Math.max(BigNumber.getMag(reduced.re), BigNumber.getMag(reduced.im)) >= -1 && j < 64; j++) {
+                    // 1-y² 写成 (1-y)(1+y)，保留靠近 ±i 时的微小差值。
+                    const squarePlusOne = new ComplexNumber([
+                        MathPlus.plus(
+                            MathPlus.times(reduced.re, reduced.re),
+                            MathPlus.times(MathPlus.minus(one, reduced.im), MathPlus.plus(one, reduced.im))
+                        ).re,
+                        MathPlus.times(MathPlus.times([0, 2n, workAcc], reduced.re), reduced.im).re
+                    ]);
+                    reduced = MathPlus.divide(reduced, MathPlus.sqrt(MathPlus.times(
+                        [0, 2n, workAcc],
+                        MathPlus.plus(one, MathPlus.sqrt(squarePlusOne))
+                    )));
+                }
+
+                if (j >= 64) {
+                    throw new Error(`[MathPlus] mathematical error: Unreliable result, error source: arsh. Input: ${input.toString()}`);
+                }
+
+                return new ComplexNumber(MathPlus.times(
+                    MathPlus._inverseHyperbolicSeries(reduced, 'arsh'),
+                    [0, 2n ** BigInt(j), workAcc]
+                ), {acc});
+            }
+
+            const workAcc = acc + 6;
+            const workInput = MathPlus._complexInput(input, workAcc);
+            return new ComplexNumber(MathPlus.ln(
                 MathPlus.plus(
-                    input,
+                    workInput,
                     MathPlus.sqrt(
-                        MathPlus.plus(MathPlus.times(input, input), [0, 1n, acc])
+                        MathPlus.plus(MathPlus.times(workInput, workInput), [0, 1n, workAcc])
                     )
                 )
-            );
+            ), {acc});
         }
 
         /**
@@ -3321,7 +3425,7 @@
 
         /**
          * 计算 x 的反双曲余弦。
-         * @alias arcosh - 该方法基于反双曲余弦的主值定义：arcosh(x) = ln(x + sqrt(x - 1)sqrt(x + 1))。
+         * @alias arcosh - 使用半角恒等式 arcosh(z) = 2 arsh(sqrt((z - 1)/2)) 计算主值。
          * - 能够自动处理实数和复数输入。
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数；返回
          *   `ln(x + sqrt(x - 1)sqrt(x + 1))` 的主值。实数 `x >= 1` 时结果为非负实数，其他实数可得到复数。
@@ -3330,60 +3434,47 @@
         static arch(x) {
             const input = MathPlus._complexInput(x);
             const acc = input.acc;
-            const one = new BigNumber(1n, {acc: acc});
-            const minusOne = new BigNumber(-1n, {acc: acc});
+            const workAcc = acc + 6;
+            const workInput = MathPlus._complexInput(input, workAcc);
 
-            // x <= -1 时直接构造 ln(-x + sqrt(x² - 1)) + iπ，保证主值实部非负并避免相消。
-            if (input.onlyReal && !MathPlus.realMinus(input.re, minusOne).isPositive()) {
-                const squareMinusOne = MathPlus.realPlus(
-                    MathPlus.realTimes(input.re, input.re),
-                    minusOne
-                );
-                const realPart = MathPlus.ln(
-                    MathPlus.realPlus(
-                        MathPlus.oppositeNumber(input.re),
-                        MathPlus.sqrt(squareMinusOne).re
-                    )
-                ).re;
-
-                return new ComplexNumber([
-                    realPart,
-                    BigNumber.approximateConstant(CalcConfig.constants.pi, acc)
-                ]);
-            }
-
-            return MathPlus.ln(
-                MathPlus.plus(
-                    input,
-                    MathPlus.times(
-                        MathPlus.sqrt(MathPlus.minus(input, one)),
-                        MathPlus.sqrt(MathPlus.plus(input, one))
-                    )
-                )
-            );
+            // arch(z) = 2 arsh(sqrt((z - 1)/2))，在 z 接近 1 以及零附近均无需取单位模的对数。
+            return new ComplexNumber(MathPlus.times(
+                [0, 2n, workAcc],
+                MathPlus.arsh(MathPlus.sqrt(MathPlus.divide(
+                    MathPlus.minus(workInput, [0, 1n, workAcc]),
+                    [0, 2n, workAcc]
+                )))
+            ), {acc});
         }
 
         /**
          * 计算双曲正切。
-         * tanh(x) = (e^(2x) - 1) / (e^(2x) + 1)。
+         * 小参数使用 sinh(x)/cosh(x)，其余使用指数等价公式。
          *
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数自变量；
-         *   通过指数等价公式计算，分母为零的复数点会被拒绝。
+         *   分母为零的复数点会被拒绝。
          * @returns {ComplexNumber} tanh(x)。
          * @alias tanh
          */
         static th(x) {
             const input = MathPlus._complexInput(x);
             const acc = input.acc;
-            const one = [0, 1n, acc];
+            const workAcc = acc + 6;
+            const workInput = MathPlus._complexInput(input, workAcc);
+
+            if (Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im)) < -1) {
+                return new ComplexNumber(MathPlus.divide(MathPlus.sh(workInput), MathPlus.ch(workInput)), {acc});
+            }
+
+            const one = [0, 1n, workAcc];
 
             // 实部为正时用 (1 - exp(-2x)) / (1 + exp(-2x))，避免中间指数溢出。
             const useNegativeExponent = input.re.isPositive();
-            const mid = MathPlus.exp(MathPlus.times([0, useNegativeExponent ? -2n : 2n, acc], input));
-            return MathPlus.divide(
-                useNegativeExponent ? MathPlus.minus(one, mid) : MathPlus.plus(mid, [0, -1n, acc]),
+            const mid = MathPlus.exp(MathPlus.times([0, useNegativeExponent ? -2n : 2n, workAcc], workInput));
+            return new ComplexNumber(MathPlus.divide(
+                useNegativeExponent ? MathPlus.minus(one, mid) : MathPlus.plus(mid, [0, -1n, workAcc]),
                 Public.zeroCorrect(MathPlus.plus(mid, one), mid, one)
-            );
+            ), {acc});
         }
 
         /**
@@ -3397,18 +3488,44 @@
         static arth(x) {
             const input = MathPlus._complexInput(x);
             const acc = input.acc;
-            const one = new ComplexNumber([0, 1n, acc]);
 
-            return MathPlus.divide(
-                MathPlus.ln(
-                    MathPlus.divide(
-                        MathPlus.plus(one, input),
-                        // 按差值自身的噪声判零，保留精确输入与 1 之间的微小差值。
-                        Public.zeroCorrect(MathPlus.minus(one, input))
-                    )
-                ),
-                [0, 2n, acc]
-            );
+            if (Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im)) < -1) {
+                return MathPlus._inverseHyperbolicSeries(input, 'arth');
+            }
+
+            const workAcc = acc + 6;
+            const workInput = MathPlus._complexInput(input, workAcc);
+            const one = new ComplexNumber([0, 1n, workAcc]);
+
+            // 大参数的对数商接近 -1，先取倒数再补回主值虚部，保留微小实部。
+            if (Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im)) > 0) {
+                const reciprocal = MathPlus.arth(MathPlus.divide(one, workInput));
+                const halfPi = MathPlus.divide(
+                    BigNumber.approximateConstant(CalcConfig.constants.pi, workAcc),
+                    [0, input.im.isNegative() ? -2n : 2n, workAcc]
+                );
+                return new ComplexNumber([
+                    reciprocal.re,
+                    MathPlus.realPlus(reciprocal.im, halfPi.re)
+                ], {acc});
+            }
+
+            // 保留实轴奇点的既有报错，其余复用反正切的分量公式。
+            const denominator = Public.zeroCorrect(MathPlus.minus(one, workInput));
+
+            if (denominator.isZero()) {
+                throw new Error('[MathPlus] mathematical error: Division by zero.');
+            }
+            if (MathPlus.plus(one, workInput).isZero()) {
+                throw new Error('[MathPlus] mathematical error: ln(0) is undefined.');
+            }
+
+            const rotated = MathPlus.arctan(new ComplexNumber([
+                MathPlus.oppositeNumber(workInput.im), workInput.re
+            ]));
+            // 实轴正支割线沿用原先 Log(负实数) 的 +π 约定。
+            const imaginary = input.onlyReal && input.re.isPositive() ? MathPlus.abs(rotated.re).re : MathPlus.oppositeNumber(rotated.re);
+            return new ComplexNumber([rotated.im, imaginary], {acc});
         }
 
         /**
@@ -4638,6 +4755,24 @@
         }
 
         /**
+         * 计算离差平方和，在平方前统一清理均值舍入产生的离差底噪。
+         *
+         * @private
+         * @param {Array<ComplexNumber|string|number>} list - 非空数值样本。
+         * @param {ComplexNumber|null} [average=null] - 同一列表的预计算均值；省略时重新计算。
+         * @returns {ComplexNumber} 离差平方和；真实的精确小量仍参与计算。
+         */
+        static _sumSquaredDeviations(list, average = null) {
+            average = average === null ? this._averageAndSum(list).average : average;
+            let sum = new ComplexNumber(0);
+            for (let i = 0; i < list.length; i++) {
+                const diff = Public.zeroCorrect(MathPlus.minus(list[i], average));
+                sum = MathPlus.plus(sum, MathPlus.times(diff, diff));
+            }
+            return sum;
+        }
+
+        /**
          * 计算列表的总体方差和样本方差。
          * 总体方差为 `Σ(xᵢ-x̄)²/n`，样本方差使用无偏估计 `Σ(xᵢ-x̄)²/(n-1)`。
          *
@@ -4655,11 +4790,7 @@
                 return [new ComplexNumber(0), 'error'];
             }
             const average = (averageAndSum === null ? StatisticsTools._averageAndSum(list) : averageAndSum).average;
-            let sum = new ComplexNumber(0);
-            for (let i = 0; i < n; i++) {
-                const mid = MathPlus.minus(list[i], average);
-                sum = MathPlus.plus(MathPlus.times(mid, mid), sum);
-            }
+            const sum = this._sumSquaredDeviations(list, average);
             return [MathPlus.divide(sum, n), MathPlus.divide(sum, n - 1)];
         }
 
@@ -4951,24 +5082,10 @@
          */
         static _calcR2(listA, listB, func, ssTot = null) {
             const n = listA.length;
-            let noSsTot = ssTot === null;
-            let denominator = noSsTot ? new ComplexNumber(0) : ssTot;
+            const denominator = ssTot === null ? this._sumSquaredDeviations(listB) : ssTot;
             let numerator = new ComplexNumber(0);
-            let averageB;
-
-            if (noSsTot) {
-                averageB = StatisticsTools._averageAndSum(listB).average;
-            }
 
             for (let i = 0; i < n; i++) {
-                if (noSsTot) {
-                    const addDenominator = MathPlus.minus(listB[i], averageB);
-                    denominator = MathPlus.plus(
-                        denominator,
-                        MathPlus.times(addDenominator, addDenominator)
-                    );
-                }
-
                 const addNumerator = MathPlus.minus(listB[i], func(listA[i]));
                 numerator = MathPlus.plus(
                     numerator,
@@ -5059,6 +5176,33 @@
                 result.R2 = 'error';
             }
 
+            return result;
+        }
+
+        /**
+         * 在平移后的坐标中拟合直线并计算 R²，避免大偏移放大拟合与残差的传播误差。
+         *
+         * @private
+         * @param {Array<ComplexNumber|string|number>} listA - 非空自变量样本；以首项为原点。
+         * @param {Array<ComplexNumber|string|number>} listB - 与自变量逐项对应的原始因变量。
+         * @param {ComplexNumber|null} ssTot - 因变量的总平方和；`null` 时按原始因变量计算。
+         * @returns {{parameter:Array<ComplexNumber|'error'>,R2:ComplexNumber|'error'}} 原坐标下按常数项、一次项
+         *   排列的系数及决定系数；拟合失败时保留 `_getRegressionInfo` 生成的错误占位。
+         */
+        static _getLinearRegressionInfo(listA, listB, ssTot) {
+            const origin = listA[0];
+            const offsets = this._changeInner(listA, (x) => MathPlus.minus(x, origin));
+            const result = this._getRegressionInfo(offsets, listB, 1, listB,
+                (t, [a, b]) => MathPlus.plus(a, MathPlus.times(b, t)),
+                ssTot
+            );
+            if (result.parameter[0] === 'error') {
+                return result;
+            }
+
+            // 将 t = x - origin 代入；R² 保留平移坐标中的残差结果。
+            const [a, b] = result.parameter.map((value) => Public.zeroCorrect(value));
+            result.parameter = [MathPlus.minus(a, MathPlus.times(b, origin)), b];
             return result;
         }
 
@@ -5159,8 +5303,9 @@
                 }
             }
             for (let i = 0; i < listA.length; i++) {
-                listA[i] = Public.zeroCorrect(listA[i]);
-                listB[i] = Public.zeroCorrect(listB[i]);
+                // 输入类型按原始分量校验，不能用显示归整抹去非零虚部。
+                listA[i] = new ComplexNumber(listA[i]);
+                listB[i] = new ComplexNumber(listB[i]);
 
                 if (!listA[i].onlyReal) {
                     throw new Error('[StatisticsTools] Complex number appear in the inputA.');
@@ -5245,17 +5390,10 @@
                 return result;
             }
 
-            // 计算 ssTotB
-            let ssTotB = new ComplexNumber(0);
-            for (let i = 0; i < listB.length; i++) {
-                const diff = MathPlus.minus(listB[i], averageAndSumB.average);
-                ssTotB = MathPlus.plus(ssTotB, MathPlus.times(diff, diff));
-            }
+            // 与标准差及相关系数使用同一套零离差判定。
+            const ssTotB = this._sumSquaredDeviations(listB, averageAndSumB.average);
 
-            result.linear = this._getRegressionInfo(listA, listB, 1, listB,
-                (x, coefficient) => MathPlus.plus(MathPlus.times(coefficient[1], x), coefficient[0]),
-                ssTotB
-            );
+            result.linear = this._getLinearRegressionInfo(listA, listB, ssTotB);
 
             result.square = this._getQuadraticRegressionInfo(listA, listB, ssTotB);
             result.bestModel = this._findBestModel(result, 'square');
@@ -5989,12 +6127,13 @@
          */
         static powerFunctionAnalysis(list) {
             const result = {};
+            // 系数保留原始计算结果，显示时再归整微小分量。
             const
-                inputA = Public.zeroCorrect(MathPlus.calc(list[0])[0]),
-                inputB = Public.zeroCorrect(MathPlus.calc(list[1])[0]),
-                inputC = Public.zeroCorrect(MathPlus.calc(list[2])[0]),
-                inputD = Public.zeroCorrect(MathPlus.calc(list[3])[0]),
-                inputE = Public.zeroCorrect(MathPlus.calc(list[4])[0]);
+                inputA = MathPlus.calc(list[0])[0],
+                inputB = MathPlus.calc(list[1])[0],
+                inputC = MathPlus.calc(list[2])[0],
+                inputD = MathPlus.calc(list[3])[0],
+                inputE = MathPlus.calc(list[4])[0];
             if (!inputA.onlyReal || !inputB.onlyReal || !inputC.onlyReal || !inputD.onlyReal || !inputE.onlyReal) {
                 throw new Error('[PowerFunctionTools] Complex number appear in the input.');
             }
@@ -6222,7 +6361,7 @@
          *
          * @param {ComplexNumber|string|number} z - 可解析为实数或复数的被开方数；结果对象同时保留
          *   规范化后的 `z` 字符串、通式以及按 `k` 排列的数值根。
-         * @param {ComplexNumber|string|number} n - 必须能在精度修正后成为严格正整数；`n` 个不同根中
+         * @param {ComplexNumber|string|number} n - 必须先为纯实数，再在精度修正后成为严格正整数；`n` 个不同根中
          *   最多展示 `CalcConfig.RADICAL_FUNCTION_MAX_SHOW_RESULTS` 个，其余通过 `overflow` 标记。
          * @returns {{z:string, n:string, formula:string, kRange:[string,string], numericalResults:Array<string>, overflow:boolean}}
          *   固定结构的根分析结果：`z`、`n` 是规范化输入；`formula` 是含 `[k]` 的极坐标通式；
@@ -6231,10 +6370,15 @@
          * @throws {Error} n 不是正整数时抛出。
          */
         static radicalFunctionAnalysis(z, n) {
-            z = Public.zeroCorrect(MathPlus.calc(z)[0]);
-            n = Public.integerCorrect(Public.zeroCorrect(MathPlus.calc(n)[0]));
+            z = MathPlus.calc(z)[0];
+            n = MathPlus.calc(n)[0];
 
-            if (!n.onlyReal || n.re.power < 0 || !n.re.isPositive()) {
+            // 先验证实数类型，再修正实数整数的计算误差。
+            if (!n.onlyReal) {
+                throw new Error('[RadicalFunctionTools] n can only be a positive integer.');
+            }
+            n = Public.integerCorrect(n);
+            if (n.re.power < 0 || !n.re.isPositive()) {
                 throw new Error('[RadicalFunctionTools] n can only be a positive integer.');
             }
             if (z.isZero()) {
@@ -6291,8 +6435,8 @@
          *   单点求值失败只在 `f` 结果的同一位置写入 `error`。
          * @param {string} g - 使用内部词元书写的 `g(x)` 函数体；可通过 `[f]` 调用 `f`，
          *   其失败位置与 `f` 独立记录。
-         * @param {string|number|bigint|BigNumber|ComplexNumber} start - 闭区间实数起点；表达式求值、
-         *   近零修正后不得带非零虚部，且不得大于 `end`。
+         * @param {string|number|bigint|BigNumber|ComplexNumber} start - 闭区间实数起点；表达式的
+         *   原始计算结果不得带非零虚部，且不得大于 `end`。
          * @param {string|number|bigint|BigNumber|ComplexNumber} step - 严格大于零的纯实步长；决定显示点间距。
          *   达到最大展示数量时停止继续分配，并在结果尾部放置省略标记。
          * @param {string|number|bigint|BigNumber|ComplexNumber} end - 闭区间实数终点；
@@ -6352,9 +6496,10 @@
         static* _sample(f, g, start, step, end, onStep) {
             const acc = CalcConfig.globalCalcAccuracy;
             const formatOptions = {acc: CalcConfig.outputAccuracy, printMode: CalcConfig.globalPrintMode};
-            start = Public.zeroCorrect(MathPlus.calc(start, {acc})[0]);
-            step = Public.zeroCorrect(MathPlus.calc(step, {acc})[0]);
-            end = Public.zeroCorrect(MathPlus.calc(end, {acc})[0]);
+            // 范围参数在显示归整前校验，精确的微小虚部同样属于复数。
+            start = MathPlus.calc(start, {acc})[0];
+            step = MathPlus.calc(step, {acc})[0];
+            end = MathPlus.calc(end, {acc})[0];
 
             if (!start.onlyReal || !step.onlyReal || !end.onlyReal) {
                 throw new Error('[FuncValueListTools] Complex number appear in the input.');
@@ -6371,6 +6516,7 @@
             const resultF = [];
             const resultG = [];
             const maxCount = CalcConfig.VALUE_LIST_MAX_SHOW_RESULTS;
+            const range = MathPlus.minus(end, start);
 
             // 缺失、空白或无法编译的函数体统一留空，逐点格式化时写入错误标记。
             const compileBody = (body) => {
@@ -6402,21 +6548,24 @@
             };
 
             let k = 0;
+            let offset = new ComplexNumber(0, {acc});
             let currentX = start;
-            while (!MathPlus.minus(currentX, end).re.isPositive() && k < maxCount) {
+            // 按相对起点的位移判断边界，避免微小步长与起点相加后舍入回终点。
+            while (!MathPlus.minus(offset, range).re.isPositive() && k < maxCount) {
                 varList.push(Public.idealizationToString(currentX, formatOptions));
                 resultF.push(formatValue(compiledF, contextF, currentX));
                 resultG.push(formatValue(compiledG, contextG, currentX));
 
                 k++;
                 // 用 start + k * step 替代连续累加，消除长区间误差漂移。
-                currentX = MathPlus.plus(start, MathPlus.times(step, new BigNumber(k, {acc})));
+                offset = MathPlus.times(step, new BigNumber(k, {acc}));
+                currentX = MathPlus.plus(start, offset);
                 if (onStep?.()) {
                     yield;
                 }
             }
 
-            if (k === maxCount && !MathPlus.minus(currentX, end).re.isPositive()) {
+            if (k === maxCount && !MathPlus.minus(offset, range).re.isPositive()) {
                 varList.push('[print_content_omit]');
                 resultF.push('[not_applicable]');
                 resultG.push('[not_applicable]');

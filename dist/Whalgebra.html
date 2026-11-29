@@ -206,9 +206,9 @@
 
                 /**
                  * 将精度范围内可忽略的分量归零。
-                 * - 各分量先按自身 noiseMag 清理底噪，保留不带噪声的精确小量。
-                 * - 不传 refs 时：再清理复数中相对另一分量可忽略的噪声。
-                 * - 传入 refs 时：以参考值中的最大量级为基准，对实部和虚部执行相对判零。
+                 * - 不传 refs 时：先按自身 noiseMag 清理底噪，再省略相对另一分量可忽略的小量。
+                 * - 传入 refs 时：仅清理相对参考尺度足够小、且自身 noiseMag 足以解释的分量，
+                 *   参考值的量级本身不作为舍入误差的证据。
                  *
                  * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 待修正的数值。
                  * @param {...(string|number|bigint|BigNumber|ComplexNumber|Array|null|undefined)} refs - 可选参考尺度。
@@ -233,8 +233,8 @@
                         return bn;
                     };
 
-                    const cleanedRe = cleanNoise(input.re);
-                    const cleanedIm = cleanNoise(input.im);
+                    const cleanedRe = refs.length === 0 ? cleanNoise(input.re) : input.re;
+                    const cleanedIm = refs.length === 0 ? cleanNoise(input.im) : input.im;
                     const reMag = BigNumber.getMag(cleanedRe);
                     const imMag = BigNumber.getMag(cleanedIm);
 
@@ -243,6 +243,7 @@
                         if (ref === null || ref === undefined) {
                             continue;
                         }
+
                         if (ref instanceof BigNumber) {
                             refMag = Math.max(refMag, BigNumber.getMag(ref));
                         } else {
@@ -255,12 +256,16 @@
                     const reRef = Math.max(refMag, imMag);
                     const imRef = Math.max(refMag, reMag);
 
-                    const re = (!cleanedRe.isZero() && reRef !== -Infinity && reRef - reMag > tol)
-                               ? new BigNumber([0, 0n, cleanedRe.acc])
-                               : cleanedRe;
-                    const im = (!cleanedIm.isZero() && imRef !== -Infinity && imRef - imMag > tol)
-                               ? new BigNumber([0, 0n, cleanedIm.acc])
-                               : cleanedIm;
+                    // 计算中的相对判零还须有原始噪声支持；输出时仍可省略不可见的小分量。
+                    const cleanRelative = (bn, mag, reference) => {
+                        if (bn.isZero() || reference === -Infinity || reference - mag <= tol) {
+                            return bn;
+                        }
+                        return refs.length === 0 ? new BigNumber([0, 0n, bn.acc]) : cleanNoise(bn);
+                    };
+
+                    const re = cleanRelative(cleanedRe, reMag, reRef);
+                    const im = cleanRelative(cleanedIm, imMag, imRef);
 
                     if (re === input.re && im === input.im) {
                         return input;
@@ -272,20 +277,29 @@
                  * 将精度误差造成的近似整数恢复为整数。
                  *
                  * @param {ComplexNumber|string|number} n - 待修正的数值；仅当它在降低少量保护位后成为
-                 *   纯实整数时才会被替换，真正的小数、非零虚部和已精确表示的整数均保持原值。
+                 *   纯实整数，且原始舍入噪声足以解释偏差时才会被替换。精确小数、非零虚部和整数保持原值。
                  * @returns {ComplexNumber} 修正后的值；无法修正时返回原值。
                  */
                 static integerCorrect(n) {
                     const input = n instanceof ComplexNumber ? n : new ComplexNumber(n);
-                    if (input.re.power >= 0 && input.im.isZero()) {
+                    if (!input.onlyReal || input.re.power >= 0 || !Number.isFinite(input.re.noiseMag)) {
                         return input;
                     }
+
                     const acc = input.acc;
-                    // 降低部分保护位；若数值是由浮点累积误差偏离整数的近似值，降精后将坍缩为真整数。
-                    const newInput = new ComplexNumber(input, {acc: Math.max(1, Math.floor(0.9 * acc), acc - 8)});
-                    if (newInput.re.power >= 0 && newInput.im.isZero()) {
-                        return new ComplexNumber(newInput, {acc});
+                    const reducedAcc = Math.max(1, Math.floor(0.9 * acc), acc - 8);
+                    const newInput = new ComplexNumber(input, {acc: reducedAcc});
+
+                    if (newInput.re.power >= 0) {
+                        const candidate = new ComplexNumber(newInput, {acc});
+                        const difference = MathPlus.realMinus(input.re, candidate.re);
+                        const margin = Math.min(4, acc - reducedAcc);
+                        // 降精本身会制造噪声，不能用候选整数的噪声反过来证明修正合理。
+                        if (BigNumber.getMag(difference) <= input.re.noiseMag + margin) {
+                            return candidate;
+                        }
                     }
+
                     return input;
                 }
 
