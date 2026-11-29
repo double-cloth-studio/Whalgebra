@@ -3375,6 +3375,996 @@
           "1-1E-109*[i]"
         ]
       }
+    },
+    {
+      "description": [
+        "[power:root-cancellation] 三次三实根，大数相减不得抹掉 ±1E-6（36 位）"
+      ],
+      "coeffs": [
+        0,
+        1,
+        "-1E12",
+        0,
+        1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "equation": "[x]^3-(1E+12)[x]^2+1",
+        "range": [
+          "-inf",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "-inf",
+            "0"
+          ],
+          [
+            "6.66666666667E+11",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "0",
+            "6.66666666667E+11"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "6.66666666667E+11",
+            "-1.48148148148E+35"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "-inf",
+            "3.33333333333E+11"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "3.33333333333E+11",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "3.33333333333E+11",
+            "-7.40740740741E+34"
+          ]
+        ],
+        "roots": [
+          "-0.000001",
+          "0.000001",
+          "1E+12"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:root-cancellation] 三次三实根，大数相减不得抹掉 ±1E-6（220 位）"
+      ],
+      "coeffs": [
+        0,
+        1,
+        "-1E12",
+        0,
+        1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "equation": "[x]^3-(1E+12)[x]^2+1",
+        "range": [
+          "-inf",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "-inf",
+            "0"
+          ],
+          [
+            "6.66666666667E+11",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "0",
+            "6.66666666667E+11"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "6.66666666667E+11",
+            "-1.48148148148E+35"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "-inf",
+            "3.33333333333E+11"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "3.33333333333E+11",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "3.33333333333E+11",
+            "-7.40740740741E+34"
+          ]
+        ],
+        "roots": [
+          "-0.000001",
+          "0.000001",
+          "1E+12"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:root-cancellation] 四次四实根，判别式相消不得误判重根或漏掉 ±1E-9（36 位）"
+      ],
+      "coeffs": [
+        1,
+        0,
+        "-1E18",
+        0,
+        1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "equation": "[x]^4-(1E+18)[x]^2+1",
+        "range": [
+          "-2.5E+35",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "-707106781.187",
+            "0"
+          ],
+          [
+            "707106781.187",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "-707106781.187"
+          ],
+          [
+            "0",
+            "707106781.187"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "-707106781.187",
+            "-2.5E+35"
+          ],
+          [
+            "707106781.187",
+            "-2.5E+35"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "-408248290.464",
+            "408248290.464"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "-408248290.464"
+          ],
+          [
+            "408248290.464",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "-408248290.464",
+            "-1.38888888889E+35"
+          ],
+          [
+            "408248290.464",
+            "-1.38888888889E+35"
+          ]
+        ],
+        "roots": [
+          "1000000000",
+          "-1000000000",
+          "0.000000001",
+          "-0.000000001"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:root-cancellation] 四次四实根，判别式相消不得误判重根或漏掉 ±1E-9（220 位）"
+      ],
+      "coeffs": [
+        1,
+        0,
+        "-1E18",
+        0,
+        1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "equation": "[x]^4-(1E+18)[x]^2+1",
+        "range": [
+          "-2.5E+35",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "-707106781.187",
+            "0"
+          ],
+          [
+            "707106781.187",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "-707106781.187"
+          ],
+          [
+            "0",
+            "707106781.187"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "-707106781.187",
+            "-2.5E+35"
+          ],
+          [
+            "707106781.187",
+            "-2.5E+35"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "-408248290.464",
+            "408248290.464"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "-408248290.464"
+          ],
+          [
+            "408248290.464",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "-408248290.464",
+            "-1.38888888889E+35"
+          ],
+          [
+            "408248290.464",
+            "-1.38888888889E+35"
+          ]
+        ],
+        "roots": [
+          "1000000000",
+          "-1000000000",
+          "0.000000001",
+          "-0.000000001"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:root-cancellation] 三次共轭小根，保留虚部及非零实部（36 位）"
+      ],
+      "coeffs": [
+        0,
+        1,
+        "-1E12",
+        0,
+        -1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "equation": "[x]^3-(1E+12)[x]^2-1",
+        "range": [
+          "-inf",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "-inf",
+            "0"
+          ],
+          [
+            "6.66666666667E+11",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "0",
+            "6.66666666667E+11"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "0",
+            "-1"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "6.66666666667E+11",
+            "-1.48148148148E+35"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "-inf",
+            "3.33333333333E+11"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "3.33333333333E+11",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "3.33333333333E+11",
+            "-7.40740740741E+34"
+          ]
+        ],
+        "roots": [
+          "1E+12",
+          "-5E-25+0.000001[i]",
+          "-5E-25-0.000001[i]"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:root-cancellation] 三次共轭小根，保留虚部及非零实部（220 位）"
+      ],
+      "coeffs": [
+        0,
+        1,
+        "-1E12",
+        0,
+        -1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "equation": "[x]^3-(1E+12)[x]^2-1",
+        "range": [
+          "-inf",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "-inf",
+            "0"
+          ],
+          [
+            "6.66666666667E+11",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "0",
+            "6.66666666667E+11"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "0",
+            "-1"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "6.66666666667E+11",
+            "-1.48148148148E+35"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "-inf",
+            "3.33333333333E+11"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "3.33333333333E+11",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "3.33333333333E+11",
+            "-7.40740740741E+34"
+          ]
+        ],
+        "roots": [
+          "1E+12",
+          "-5E-25+0.000001[i]",
+          "-5E-25-0.000001[i]"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:root-cancellation] 四次共轭小根，保留 ±1E-9i（36 位）"
+      ],
+      "coeffs": [
+        1,
+        0,
+        "-1E18",
+        0,
+        -1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "equation": "[x]^4-(1E+18)[x]^2-1",
+        "range": [
+          "-2.5E+35",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "-707106781.187",
+            "0"
+          ],
+          [
+            "707106781.187",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "-707106781.187"
+          ],
+          [
+            "0",
+            "707106781.187"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "0",
+            "-1"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "-707106781.187",
+            "-2.5E+35"
+          ],
+          [
+            "707106781.187",
+            "-2.5E+35"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "-408248290.464",
+            "408248290.464"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "-408248290.464"
+          ],
+          [
+            "408248290.464",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "-408248290.464",
+            "-1.38888888889E+35"
+          ],
+          [
+            "408248290.464",
+            "-1.38888888889E+35"
+          ]
+        ],
+        "roots": [
+          "1000000000",
+          "-1000000000",
+          "0.000000001[i]",
+          "-0.000000001[i]"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:root-cancellation] 四次共轭小根，保留 ±1E-9i（220 位）"
+      ],
+      "coeffs": [
+        1,
+        0,
+        "-1E18",
+        0,
+        -1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "equation": "[x]^4-(1E+18)[x]^2-1",
+        "range": [
+          "-2.5E+35",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "-707106781.187",
+            "0"
+          ],
+          [
+            "707106781.187",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "-707106781.187"
+          ],
+          [
+            "0",
+            "707106781.187"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "0",
+            "-1"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "-707106781.187",
+            "-2.5E+35"
+          ],
+          [
+            "707106781.187",
+            "-2.5E+35"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "-408248290.464",
+            "408248290.464"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "-408248290.464"
+          ],
+          [
+            "408248290.464",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "-408248290.464",
+            "-1.38888888889E+35"
+          ],
+          [
+            "408248290.464",
+            "-1.38888888889E+35"
+          ]
+        ],
+        "roots": [
+          "1000000000",
+          "-1000000000",
+          "0.000000001[i]",
+          "-0.000000001[i]"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:root-cancellation] 三次系数整体缩小 1E-30，归一化残差仍能检出假根（36 位）"
+      ],
+      "coeffs": [
+        0,
+        "1E-30",
+        "-1E-18",
+        0,
+        "1E-30"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "equation": "(1E-30)[x]^3-(1E-18)[x]^2+(1E-30)",
+        "range": [
+          "-inf",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "-inf",
+            "0"
+          ],
+          [
+            "6.66666666667E+11",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "0",
+            "6.66666666667E+11"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "0",
+            "1E-30"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "6.66666666667E+11",
+            "-148148.148148"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "-inf",
+            "3.33333333333E+11"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "3.33333333333E+11",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "3.33333333333E+11",
+            "-74074.0740741"
+          ]
+        ],
+        "roots": [
+          "-0.000001",
+          "0.000001",
+          "1E+12"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:root-cancellation] 三次系数整体缩小 1E-30，归一化残差仍能检出假根（220 位）"
+      ],
+      "coeffs": [
+        0,
+        "1E-30",
+        "-1E-18",
+        0,
+        "1E-30"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "equation": "(1E-30)[x]^3-(1E-18)[x]^2+(1E-30)",
+        "range": [
+          "-inf",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "-inf",
+            "0"
+          ],
+          [
+            "6.66666666667E+11",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "0",
+            "6.66666666667E+11"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "0",
+            "1E-30"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "6.66666666667E+11",
+            "-148148.148148"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "-inf",
+            "3.33333333333E+11"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "3.33333333333E+11",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "3.33333333333E+11",
+            "-74074.0740741"
+          ]
+        ],
+        "roots": [
+          "-0.000001",
+          "0.000001",
+          "1E+12"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:root-cancellation] 四次系数整体放大 1E30，归一化残差不受尺度影响（36 位）"
+      ],
+      "coeffs": [
+        "1E30",
+        0,
+        "-1E48",
+        0,
+        "1E30"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "equation": "(1E+30)[x]^4-(1E+48)[x]^2+(1E+30)",
+        "range": [
+          "-2.5E+65",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "-707106781.187",
+            "0"
+          ],
+          [
+            "707106781.187",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "-707106781.187"
+          ],
+          [
+            "0",
+            "707106781.187"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "0",
+            "1E+30"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "-707106781.187",
+            "-2.5E+65"
+          ],
+          [
+            "707106781.187",
+            "-2.5E+65"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "-408248290.464",
+            "408248290.464"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "-408248290.464"
+          ],
+          [
+            "408248290.464",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "-408248290.464",
+            "-1.38888888889E+65"
+          ],
+          [
+            "408248290.464",
+            "-1.38888888889E+65"
+          ]
+        ],
+        "roots": [
+          "1000000000",
+          "-1000000000",
+          "0.000000001",
+          "-0.000000001"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:root-cancellation] 四次系数整体放大 1E30，归一化残差不受尺度影响（220 位）"
+      ],
+      "coeffs": [
+        "1E30",
+        0,
+        "-1E48",
+        0,
+        "1E30"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "equation": "(1E+30)[x]^4-(1E+48)[x]^2+(1E+30)",
+        "range": [
+          "-2.5E+65",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "-707106781.187",
+            "0"
+          ],
+          [
+            "707106781.187",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "-707106781.187"
+          ],
+          [
+            "0",
+            "707106781.187"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "0",
+            "1E+30"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "-707106781.187",
+            "-2.5E+65"
+          ],
+          [
+            "707106781.187",
+            "-2.5E+65"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "-408248290.464",
+            "408248290.464"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "-408248290.464"
+          ],
+          [
+            "408248290.464",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "-408248290.464",
+            "-1.38888888889E+65"
+          ],
+          [
+            "408248290.464",
+            "-1.38888888889E+65"
+          ]
+        ],
+        "roots": [
+          "1000000000",
+          "-1000000000",
+          "0.000000001",
+          "-0.000000001"
+        ]
+      }
     }
   ]
 }

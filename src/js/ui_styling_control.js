@@ -5329,7 +5329,7 @@
          * 3. 处理空单元格（默认填充为 0）。
          * 4. 将提取的数据转换为文本格式。
          * 5. 调用 Web Worker 执行统计和回归计算。
-         * 6. 将计算结果渲染到界面，并缓存结果以便导出。
+         * 6. 计算成功且请求仍有效后写回补零数据，渲染并缓存结果以便导出。
          *
          * @private
          * @param {bigint} requestId - 本次 exe 的执行序号，用于忽略过期任务。
@@ -5355,7 +5355,7 @@
                     return;
                 }
 
-                // 整行为空时忽略；仅一侧为空时暂存为 '0'，循环结束后一次性写回。
+                // 整行为空时忽略；仅一侧为空时暂存为 '0'，计算成功后再一次性写回。
                 if (currentPushA.length === 0 && currentPushB.length === 0) {
                     continue;
                 } else if (currentPushA.length === 0) {
@@ -5372,15 +5372,15 @@
                 listB.push(currentPushB);
             }
 
-            // 仅在确实补零时触发一次整表刷新与持久化。
-            if (hasPatchedZero) {
-                PageConfig.screenData = {'1': nextData};
-            }
-
             try {
                 const resultList = await WorkerTools.statisticsCalc(listA, listB);
                 if (requestId !== this.exeRequestId) {
                     return;
+                }
+
+                // 仅当前请求计算成功后提交补零，避免取消或失败时改写原始数据。
+                if (hasPatchedZero) {
+                    PageConfig.screenData = {'1': nextData};
                 }
 
                 this._setMode1Results(resultList);
@@ -5815,7 +5815,7 @@
             }
 
             const requestId = ++this.exeRequestId;
-            HtmlTools.getHtml('#load_cover').classList.remove('NoDisplay');
+            PageControlTools.startLoading();
             HtmlTools.getHtml('#main').classList.remove('Input');
             try {
                 switch (currentMode) {
@@ -5845,7 +5845,7 @@
                 }
             } finally {
                 if (requestId === this.exeRequestId) {
-                    HtmlTools.getHtml('#load_cover').classList.add('NoDisplay');
+                    PageControlTools.stopLoading();
                 }
             }
         }
@@ -5880,6 +5880,8 @@
          * @type {bigint}
          */
         static _inputSyncRequestId = 0n;
+        /** @private @type {number|null} */
+        static _loadCoverTimer = null;
 
         /**
          * 阻止实例化静态页面控制器。
@@ -5888,6 +5890,18 @@
          */
         constructor() {
             throw new Error('[PageControlTools] PageControlTools is a static class and should not be instantiated.');
+        }
+
+        /** @private @type {boolean} */
+        static _isLoading = false;
+
+        /**
+         * 是否正在等待提交或正式计算；不依赖遮罩是否已经显示。
+         * @readonly
+         * @type {boolean}
+         */
+        static get isLoading() {
+            return this._isLoading;
         }
 
         /**
@@ -5901,6 +5915,30 @@
         }
 
         /**
+         * 立即进入等待状态，超过 150 毫秒才显示遮罩，避免快速任务闪屏。
+         * @returns {void}
+         */
+        static startLoading() {
+            this.stopLoading();
+            this._isLoading = true;
+            this._loadCoverTimer = setTimeout(() => {
+                this._loadCoverTimer = null;
+                HtmlTools.getHtml('#load_cover').classList.remove('NoDisplay');
+            }, 150);
+        }
+
+        /**
+         * 结束等待并清除待显示任务，防止完成或取消后遮罩重新出现。
+         * @returns {void}
+         */
+        static stopLoading() {
+            clearTimeout(this._loadCoverTimer);
+            this._loadCoverTimer = null;
+            this._isLoading = false;
+            HtmlTools.getHtml('#load_cover').classList.add('NoDisplay');
+        }
+
+        /**
          * 使当前等待中的输入同步失效；模式切换时调用，防止旧结果跨界写回。
          * @returns {void}
          */
@@ -5908,7 +5946,7 @@
             this._inputSyncRequestId++;
             if (this._inputSyncInProgress) {
                 this._inputSyncInProgress = false;
-                HtmlTools.getHtml('#load_cover').classList.add('NoDisplay');
+                this.stopLoading();
             }
         }
 
@@ -6438,7 +6476,7 @@
             PrintManager.mode0ScreenInCalc = false;
 
             PageControlTools.closePrint();
-            HtmlTools.getHtml('#load_cover').classList.add('NoDisplay');
+            this.stopLoading();
         }
 
         /**
@@ -6725,9 +6763,8 @@
                 throw new Error('[PageControlTools] There is no active area on the current screen.');
             }
 
-            const loadCover = HtmlTools.getHtml('#load_cover');
             this._inputSyncInProgress = true;
-            loadCover.classList.remove('NoDisplay');
+            this.startLoading();
 
             try {
                 const inputEl = HtmlTools.getHtml('#input');
@@ -6821,7 +6858,7 @@
                 // 失效请求不能解锁或隐藏后续请求的加载遮罩。
                 if (requestId === this._inputSyncRequestId) {
                     this._inputSyncInProgress = false;
-                    loadCover.classList.add('NoDisplay');
+                    this.stopLoading();
                 }
             }
         }

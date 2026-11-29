@@ -2,6 +2,15 @@
 document.addEventListener('click', (event) => {
     "use strict";
 
+    // 等待期间立即冻结点击；遮罩尚未显示时，结果页的返回按钮也可取消。
+    if (PageControlTools.isLoading) {
+        if (event.composedPath().some(target => target instanceof Element &&
+            (target.id === 'load_cancel' || target.id === 'print_close'))) {
+            PageControlTools.cancelPrint();
+        }
+        return;
+    }
+
     // 从点击节点向上分发，首个匹配的控件负责处理事件。
     for (const target of event.composedPath()) {
         if (!(target instanceof Element)) {
@@ -230,8 +239,8 @@ document.addEventListener('keydown', (event) => {
     const coverShown = !HtmlTools.getHtml('#main_cover').classList.contains('NoDisplay');
     const inputMode = HtmlTools.getHtml('#main').classList.contains('Input');
 
-    // 输入同步期间遮罩同样拦截物理键盘，Escape 仍可取消当前任务。
-    if (inputMode && !HtmlTools.getHtml('#load_cover').classList.contains('NoDisplay')) {
+    // 提交开始后立即拦截物理键盘，不等待遮罩显示；Escape 仍可取消。
+    if (inputMode && PageControlTools.isLoading) {
         event.preventDefault();
         if (key === 'Escape') {
             return PageControlTools.cancelPrint();
@@ -262,7 +271,7 @@ document.addEventListener('keydown', (event) => {
 
         if (!inputMode) {
             event.preventDefault();
-            if (!HtmlTools.getHtml('#load_cover').classList.contains('NoDisplay')) {
+            if (PageControlTools.isLoading) {
                 return PageControlTools.cancelPrint();
             }
             return PageControlTools.closePrint();

@@ -40,6 +40,35 @@
 <!-- 全屏交互遮罩 -->
 <div class="NoDisplay" id="main_cover"></div>
 
+<!-- 输入页与结果页共用的异步计算遮罩 -->
+<div class="NoDisplay" id="load_cover">
+    <div id="load">
+        <div id="load_box">
+            <svg class="pl" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="pl-grad" x1="0" x2="0" y1="0" y2="1">
+                        <stop offset="0%" stop-color="hsl(var(--loading-gradient-start-color))"/>
+                        <stop offset="100%" stop-color="hsl(var(--loading-gradient-end-color))"/>
+                    </linearGradient>
+                </defs>
+                <circle class="plRing" cx="64" cy="64" fill="none" r="56"
+                        stroke="hsl(var(--loading-ring-color) / 0.1)" stroke-linecap="round"
+                        stroke-width="16"/>
+                <path class="plWorm"
+                      d="M92,15.492S78.194,4.967,66.743,16.887c-17.231,17.938-28.26,96.974-28.26,96.974L119.85,59.892l-99-31.588,57.528,89.832L97.8,19.349,13.636,88.51l89.012,16.015S81.908,38.332,66.1,22.337C50.114,6.156,36,15.492,36,15.492a56,56,0,1,0,56,0Z"
+                      fill="none" stroke="url(#pl-grad)" stroke-dasharray="44 1111" stroke-dashoffset="10"
+                      stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
+            </svg>
+        </div>
+        <div id="loading">
+            <p class="_loading_"></p>
+        </div>
+        <div class="LoadText" id="load_cancel">
+            <p class="_cancel_"></p>
+        </div>
+    </div>
+</div>
+
 <!-- 输入页与结果页共用的横向滑动容器 -->
 <div class="Input" id="main">
     <!-- 输入与键盘视图 -->
@@ -451,34 +480,6 @@
     </div>
     <!-- 计算结果视图 -->
     <div id="main_print">
-        <!-- 异步计算遮罩 -->
-        <div class="NoDisplay" id="load_cover">
-            <div id="load">
-                <div id="load_box">
-                    <svg class="pl" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
-                        <defs>
-                            <linearGradient id="pl-grad" x1="0" x2="0" y1="0" y2="1">
-                                <stop offset="0%" stop-color="hsl(var(--loading-gradient-start-color))"/>
-                                <stop offset="100%" stop-color="hsl(var(--loading-gradient-end-color))"/>
-                            </linearGradient>
-                        </defs>
-                        <circle class="plRing" cx="64" cy="64" fill="none" r="56"
-                                stroke="hsl(var(--loading-ring-color) / 0.1)" stroke-linecap="round"
-                                stroke-width="16"/>
-                        <path class="plWorm"
-                              d="M92,15.492S78.194,4.967,66.743,16.887c-17.231,17.938-28.26,96.974-28.26,96.974L119.85,59.892l-99-31.588,57.528,89.832L97.8,19.349,13.636,88.51l89.012,16.015S81.908,38.332,66.1,22.337C50.114,6.156,36,15.492,36,15.492a56,56,0,1,0,56,0Z"
-                              fill="none" stroke="url(#pl-grad)" stroke-dasharray="44 1111" stroke-dashoffset="10"
-                              stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
-                    </svg>
-                </div>
-                <div id="loading">
-                    <p class="_loading_"></p>
-                </div>
-                <div class="LoadText" id="load_cancel">
-                    <p class="_cancel_"></p>
-                </div>
-            </div>
-        </div>
         <div id="print_title">
             <p class="_print_title_"></p>
         </div>

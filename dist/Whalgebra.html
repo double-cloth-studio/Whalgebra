@@ -7162,6 +7162,47 @@
                 }
 
                 /**
+                 * 回代检查解析根；相消导致精度不足时提高工作精度重算。
+                 * 工作精度随系数与公式常量传递，不修改全局配置。
+                 * @private
+                 * @param {Array<ComplexNumber|string|number>} list - 按降幂排列的系数。
+                 * @param {function(Array<ComplexNumber>): Array<ComplexNumber|null>} solve - 沿用系数精度的解析求根器。
+                 * @returns {Array<ComplexNumber|null>} 保留求根器的顺序、重根和复根哨兵约定。
+                 */
+                static _solveWithPrecisionCheck(list, solve) {
+                    const coeffs = list.map((value) => new ComplexNumber(value));
+                    const acc = Math.min(...coeffs.map((value) => value.acc));
+                    const requiredDigits = Math.max(1, Math.min(acc - 8, Math.floor(acc * 0.9)));
+                    let workAcc = acc;
+
+                    while (true) {
+                        const workCoeffs = coeffs.map((value) => new ComplexNumber(value, {acc: workAcc}));
+                        const roots = solve(workCoeffs);
+                        const reliable = roots.every((root) => {
+                            if (root === null) {
+                                return true;
+                            }
+
+                            // 与输出的噪声清理保持一致，避免数值非零却在显示时变成假零根。
+                            const candidate = Public.zeroCorrect(root);
+                            const residual = MathPlus.abs(PowerFunctionTools._getPowerFunctionValue(workCoeffs, candidate)).re;
+                            if (residual.isZero()) {
+                                return true;
+                            }
+
+                            // 用 Σ|aᵢ||x|ⁱ 归一化残差，兼容大根、复根及系数整体缩放。
+                            const magnitude = MathPlus.abs(candidate);
+                            const scale = PowerFunctionTools._getPowerFunctionValue(workCoeffs.map((value) => MathPlus.abs(value)), magnitude).re;
+                            return BigNumber.getMag(residual) <= BigNumber.getMag(scale) - requiredDigits;
+                        });
+                        if (reliable || workAcc >= CalcConfig.MAX_GLOBAL_CALC_ACCURACY) {
+                            return roots.map((root) => root === null ? null : new ComplexNumber(root, {acc}));
+                        }
+                        workAcc = Math.min(CalcConfig.MAX_GLOBAL_CALC_ACCURACY, workAcc * 2);
+                    }
+                }
+
+                /**
                  * 使用盛金公式求解三次方程。
                  *
                  * @private
@@ -7172,6 +7213,20 @@
                  *   并追加 `null` 哨兵。上层只取次数范围内的真实根项。
                  */
                 static _solveCubic(list) {
+                    return PowerFunctionTools._solveWithPrecisionCheck(list, PowerFunctionTools._solveCubicFormula);
+                }
+
+                /**
+                 * 沿用系数实例的工作精度执行解析公式，分支和返回约定同 _solveCubic。
+                 * @private
+                 */
+                static _solveCubicFormula(list) {
+                    // 公式常量显式采用系数精度，避免裸数字按全局默认精度截断中间结果。
+                    const [
+                        zero, one, negativeOne, two, negativeTwo, three, negativeThree,
+                        four, six, nine, oneAndHalf
+                    ] = [0, 1, -1, 2, -2, 3, -3, 4, 6, 9, '1.5'].map((value) => new BigNumber(value, {acc: list[0].acc}));
+
                     const
                         a = list[0],
                         b = list[1],
@@ -7179,32 +7234,32 @@
                         d = list[3];
 
                     const b2 = MathPlus.times(b, b);
-                    const threeAC = MathPlus.times(MathPlus.times(a, c), 3);
+                    const threeAC = MathPlus.times(MathPlus.times(a, c), three);
                     const A = Public.zeroCorrect(MathPlus.minus(b2, threeAC), b2, threeAC).re;
 
                     const bc = MathPlus.times(b, c);
-                    const nineAD = MathPlus.times(MathPlus.times(a, d), 9);
+                    const nineAD = MathPlus.times(MathPlus.times(a, d), nine);
                     const B = Public.zeroCorrect(MathPlus.minus(bc, nineAD), bc, nineAD).re;
 
                     const c2 = MathPlus.times(c, c);
-                    const threeBD = MathPlus.times(MathPlus.times(b, d), 3);
+                    const threeBD = MathPlus.times(MathPlus.times(b, d), three);
                     const C = Public.zeroCorrect(MathPlus.minus(c2, threeBD), c2, threeBD).re;
 
                     const B2 = MathPlus.times(B, B);
-                    const fourAC = MathPlus.times(MathPlus.times(A, C), 4);
+                    const fourAC = MathPlus.times(MathPlus.times(A, C), four);
                     const delta = Public.zeroCorrect(MathPlus.minus(B2, fourAC), B2, fourAC).re;
 
                     // 盛金公式以 A=b²-3ac、B=bc-9ad、C=c²-3bd 和 Δ=B²-4AC 分类根的性质。
                     if (A.isZero() && B.isZero()) {
                         return [MathPlus.divide(
                             b,
-                            MathPlus.times(a, -3)
+                            MathPlus.times(a, negativeThree)
                         )];
                     }
 
                     if (delta.isPositive()) {
                         // Δ>0：一个实根与一对共轭复根。
-                        const mid1 = MathPlus.times(a, '1.5');
+                        const mid1 = MathPlus.times(a, oneAndHalf);
                         const mid2 = MathPlus.minus(
                             MathPlus.times(A, b),
                             MathPlus.times(mid1, B)
@@ -7214,21 +7269,21 @@
                         const w2 = MathPlus.cbrt(MathPlus.minus(mid2, mid3));
 
                         const re = MathPlus.divide(
-                            MathPlus.minus(MathPlus.divide(MathPlus.plus(w1, w2), 2), b),
-                            MathPlus.times(a, 3)
+                            MathPlus.minus(MathPlus.divide(MathPlus.plus(w1, w2), two), b),
+                            MathPlus.times(a, three)
                         ).re;
                         const im = MathPlus.divide(
-                            MathPlus.times(MathPlus.minus(w1, w2), MathPlus.sqrt(3)),
-                            MathPlus.times(a, 6)
+                            MathPlus.times(MathPlus.minus(w1, w2), MathPlus.sqrt(three)),
+                            MathPlus.times(a, six)
                         ).re;
 
                         return [
                             MathPlus.divide(
-                                MathPlus.minus(0, MathPlus.plus(MathPlus.plus(w1, w2), b)),
-                                MathPlus.times(a, 3)
+                                MathPlus.minus(zero, MathPlus.plus(MathPlus.plus(w1, w2), b)),
+                                MathPlus.times(a, three)
                             ),
                             new ComplexNumber([re, im]),
-                            new ComplexNumber([re, MathPlus.minus(0, im).re]),
+                            new ComplexNumber([re, MathPlus.minus(zero, im).re]),
                             null
                         ];
                     }
@@ -7237,7 +7292,7 @@
                         // Δ=0 且 A、B 不同时为零：root1 为单根、root2 为二重根；上层依赖单根位于索引 0。
                         const k = MathPlus.divide(B, A);
                         const root1 = MathPlus.minus(k, MathPlus.divide(b, a));
-                        const root2 = MathPlus.divide(k, -2);
+                        const root2 = MathPlus.divide(k, negativeTwo);
 
                         return [root1, root2];
                     }
@@ -7246,17 +7301,17 @@
                     // Δ<0 为不可约情形，使用三角形式得到三个互异实根。
                     const T = MathPlus.divide(
                         MathPlus.minus(
-                            MathPlus.times(MathPlus.times(absA, b), 2),
-                            MathPlus.times(MathPlus.times(a, B), 3)
+                            MathPlus.times(MathPlus.times(absA, b), two),
+                            MathPlus.times(MathPlus.times(a, B), three)
                         ),
-                        MathPlus.times(MathPlus.pow(absA, '1.5'), 2)
+                        MathPlus.times(MathPlus.pow(absA, oneAndHalf), two)
                     );
                     let ct;
                     // 将 T 钳制到 arccos 的定义域，吸收浮点误差。
-                    if (!MathPlus.plus(MathPlus.abs(T), -1).re.isPositive()) {
-                        ct = MathPlus.divide(MathPlus.arccos(T), 3);
+                    if (!MathPlus.plus(MathPlus.abs(T), negativeOne).re.isPositive()) {
+                        ct = MathPlus.divide(MathPlus.arccos(T), three);
                     } else {
-                        ct = MathPlus.divide(MathPlus.arccos(T.re.isPositive() ? 1 : -1), 3);
+                        ct = MathPlus.divide(MathPlus.arccos(T.re.isPositive() ? one : negativeOne), three);
                     }
                     const cosCT = MathPlus.cos(ct);
                     const sinCT = MathPlus.sin(ct);
@@ -7265,23 +7320,23 @@
                             MathPlus.times(MathPlus.sqrt(absA), cosCT),
                             b
                         ),
-                        MathPlus.times(a, 3)
+                        MathPlus.times(a, three)
                     );
                     const mid2 = MathPlus.divide(
                         MathPlus.times(
-                            MathPlus.sqrt(MathPlus.times(absA, 3)),
+                            MathPlus.sqrt(MathPlus.times(absA, three)),
                             sinCT
                         ),
-                        MathPlus.times(a, 3)
+                        MathPlus.times(a, three)
                     );
                     const root1 = MathPlus.plus(mid1, mid2);
                     const root2 = MathPlus.minus(mid1, mid2);
                     const root3 = MathPlus.divide(
                         MathPlus.plus(
                             b,
-                            MathPlus.times(cosCT, MathPlus.times(2, MathPlus.sqrt(absA)))
+                            MathPlus.times(cosCT, MathPlus.times(two, MathPlus.sqrt(absA)))
                         ),
-                        MathPlus.times(a, -3)
+                        MathPlus.times(a, negativeThree)
                     );
                     return PowerFunctionTools._sort([root1, root2, root3]);
                 }
@@ -7297,6 +7352,20 @@
                  *   无重根时返回 4 个根）；元素顺序来自天珩公式的符号组合，不承诺按实部或虚部排序。
                  */
                 static _solveQuartic(list) {
+                    return PowerFunctionTools._solveWithPrecisionCheck(list, PowerFunctionTools._solveQuarticFormula);
+                }
+
+                /**
+                 * 沿用系数实例的工作精度执行解析公式，分支和返回约定同 _solveQuartic。
+                 * @private
+                 */
+                static _solveQuarticFormula(list) {
+                    // 公式常量显式采用系数精度，避免裸数字按全局默认精度截断中间结果。
+                    const [
+                        zero, one, negativeOne, two, negativeTwo, three, four, negativeFour,
+                        eight, nine, sixteen, sixtyFour, oneAndHalf
+                    ] = [0, 1, -1, 2, -2, 3, 4, -4, 8, 9, 16, 64, '1.5'].map((value) => new BigNumber(value, {acc: list[0].acc}));
+
                     // 仅对舍入后为负的被开方数执行判零，保留接近零的正值。
                     const correctNonnegative = (value, ...refs) =>
                         value.re.isNegative() ? Public.zeroCorrect(value, ...refs) : value;
@@ -7308,24 +7377,24 @@
                         d = list[3],
                         e = list[4];
 
-                    const termD1 = MathPlus.times(MathPlus.times(b, b), 3);
-                    const termD2 = MathPlus.times(MathPlus.times(a, c), 8);
+                    const termD1 = MathPlus.times(MathPlus.times(b, b), three);
+                    const termD2 = MathPlus.times(MathPlus.times(a, c), eight);
                     const D = Public.zeroCorrect(MathPlus.minus(termD1, termD2), termD1, termD2).re;
 
-                    const termE1 = MathPlus.times(MathPlus.times(MathPlus.times(a, b), c), 4);
-                    const termE2 = MathPlus.times(MathPlus.times(MathPlus.times(a, a), d), 8);
+                    const termE1 = MathPlus.times(MathPlus.times(MathPlus.times(a, b), c), four);
+                    const termE2 = MathPlus.times(MathPlus.times(MathPlus.times(a, a), d), eight);
                     const termE12 = MathPlus.minus(termE1, termE2);
                     const termE3 = MathPlus.times(MathPlus.times(b, b), b);
                     const E = Public.zeroCorrect(MathPlus.minus(termE12, termE3), termE1, termE2, termE3).re;
 
                     const f1 = MathPlus.plus(
                         MathPlus.times(
-                            MathPlus.pow(MathPlus.times(b, b), 2),
-                            3
+                            MathPlus.pow(MathPlus.times(b, b), two),
+                            three
                         ),
                         MathPlus.times(
-                            MathPlus.pow(MathPlus.times(a, c), 2),
-                            16
+                            MathPlus.pow(MathPlus.times(a, c), two),
+                            sixteen
                         )
                     );
                     const f2 = MathPlus.times(MathPlus.minus(
@@ -7337,34 +7406,34 @@
                             MathPlus.times(b, b),
                             MathPlus.times(a, c)
                         )
-                    ), 16);
+                    ), sixteen);
                     const termF12 = MathPlus.plus(f1, f2);
                     const termF3 = MathPlus.times(
                         MathPlus.times(MathPlus.times(a, a), MathPlus.times(a, e)),
-                        64
+                        sixtyFour
                     );
                     const F = Public.zeroCorrect(MathPlus.minus(termF12, termF3), f1, f2, termF3).re;
 
                     const termA1 = MathPlus.times(D, D);
-                    const termA2 = MathPlus.times(3, F);
+                    const termA2 = MathPlus.times(three, F);
                     const A = Public.zeroCorrect(MathPlus.minus(termA1, termA2), termA1, termA2).re;
 
                     const termB1 = MathPlus.times(D, F);
-                    const termB2 = MathPlus.times(MathPlus.times(E, E), 9);
+                    const termB2 = MathPlus.times(MathPlus.times(E, E), nine);
                     const B = Public.zeroCorrect(MathPlus.minus(termB1, termB2), termB1, termB2).re;
 
                     const termC1 = MathPlus.times(F, F);
-                    const termC2 = MathPlus.times(MathPlus.times(D, MathPlus.times(E, E)), 3);
+                    const termC2 = MathPlus.times(MathPlus.times(D, MathPlus.times(E, E)), three);
                     const C = Public.zeroCorrect(MathPlus.minus(termC1, termC2), termC1, termC2).re;
 
                     const termDelta1 = MathPlus.times(B, B);
-                    const termDelta2 = MathPlus.times(MathPlus.times(A, C), 4);
+                    const termDelta2 = MathPlus.times(MathPlus.times(A, C), four);
                     const delta = Public.zeroCorrect(MathPlus.minus(termDelta1, termDelta2), termDelta1, termDelta2).re;
 
                     // 天珩公式以 D、E、F 及其导出判别式 A、B、C、Δ 区分重根和实/复根组合。
                     if (D.isZero() && E.isZero() && F.isZero()) {
                         // D=E=F=0：四重实根。
-                        return [MathPlus.divide(b, MathPlus.times(a, -4))];
+                        return [MathPlus.divide(b, MathPlus.times(a, negativeFour))];
                     }
 
                     if (
@@ -7372,7 +7441,7 @@
                         A.isZero() && B.isZero() && C.isZero()
                     ) {
                         // D、E、F 非零且 A=B=C=0：一个三重实根和一个单实根。
-                        const mid0 = MathPlus.times(MathPlus.times(a, D), -4);
+                        const mid0 = MathPlus.times(MathPlus.times(a, D), negativeFour);
                         const mid1 = MathPlus.divide(
                             MathPlus.times(b, D),
                             mid0
@@ -7380,18 +7449,18 @@
                         return [
                             MathPlus.minus(
                                 mid1,
-                                MathPlus.divide(MathPlus.times(E, 9), mid0)
+                                MathPlus.divide(MathPlus.times(E, nine), mid0)
                             ),
                             MathPlus.plus(
                                 mid1,
-                                MathPlus.divide(MathPlus.times(E, 3), mid0)
+                                MathPlus.divide(MathPlus.times(E, three), mid0)
                             )
                         ];
                     }
 
                     if (!D.isZero() && E.isZero() && F.isZero()) {
                         // E=F=0、D≠0：两对二重根，D 的符号决定实根或复根。
-                        const mid0 = MathPlus.times(a, -4);
+                        const mid0 = MathPlus.times(a, negativeFour);
                         const mid1 = MathPlus.divide(b, mid0);
                         const mid2 = MathPlus.divide(MathPlus.sqrt(D), mid0);
                         return [
@@ -7407,20 +7476,20 @@
                         // A、B、C 非零且 Δ=0：一对二重实根，另两根由 A、B 的符号决定。
                         const mid0 = MathPlus.divide(
                             b,
-                            MathPlus.times(a, -4)
+                            MathPlus.times(a, negativeFour)
                         );
                         const mid1 = MathPlus.divide(
-                            MathPlus.divide(MathPlus.times(MathPlus.times(A, E), 2), B),
-                            MathPlus.times(a, -4)
+                            MathPlus.divide(MathPlus.times(MathPlus.times(A, E), two), B),
+                            MathPlus.times(a, negativeFour)
                         );
                         const root1 = MathPlus.plus(mid0, mid1);
                         const mid2 = MathPlus.minus(mid0, mid1);
                         const mid3 = MathPlus.divide(
                             MathPlus.sqrt(MathPlus.divide(
-                                MathPlus.times(B, 2),
+                                MathPlus.times(B, two),
                                 A
                             )),
-                            MathPlus.times(a, -4)
+                            MathPlus.times(a, negativeFour)
                         );
                         return [root1, MathPlus.plus(mid2, mid3), MathPlus.minus(mid2, mid3)];
                     }
@@ -7429,63 +7498,63 @@
                         // Δ>0：两个互异实根和一对共轭复根。
                         const mid1 = MathPlus.minus(
                             MathPlus.times(A, D),
-                            MathPlus.times(B, '1.5')
+                            MathPlus.times(B, oneAndHalf)
                         );
-                        const mid2 = MathPlus.times('1.5', MathPlus.sqrt(delta));
+                        const mid2 = MathPlus.times(oneAndHalf, MathPlus.sqrt(delta));
                         const z1 = MathPlus.cbrt(MathPlus.plus(mid1, mid2));
                         const z2 = MathPlus.cbrt(MathPlus.minus(mid1, mid2));
                         const midZ = MathPlus.plus(z1, z2);
                         const termZ1 = MathPlus.times(D, D);
-                        const termZ2 = MathPlus.times(A, 3);
+                        const termZ2 = MathPlus.times(A, three);
                         const termZ3 = MathPlus.times(midZ, midZ);
                         const termZ4 = MathPlus.times(D, midZ);
                         const z = MathPlus.sqrt(correctNonnegative(
                             MathPlus.plus(MathPlus.minus(termZ1, termZ2), MathPlus.minus(termZ3, termZ4)),
                             termZ1, termZ2, termZ3, termZ4
                         ));
-                        const mid4 = MathPlus.divide(b, MathPlus.times(a, -4));
+                        const mid4 = MathPlus.divide(b, MathPlus.times(a, negativeFour));
                         const mid5 = MathPlus.divide(
                             MathPlus.times(
                                 MathPlus.sgn(E),
                                 MathPlus.sqrt(MathPlus.divide(
                                     correctNonnegative(MathPlus.plus(D, midZ), D, midZ),
-                                    3
+                                    three
                                 ))
                             ),
-                            MathPlus.times(a, 4)
+                            MathPlus.times(a, four)
                         );
-                        const termReal = MathPlus.times(MathPlus.plus(z, D), 2);
+                        const termReal = MathPlus.times(MathPlus.plus(z, D), two);
                         const mid6 = MathPlus.divide(
                             MathPlus.sqrt(MathPlus.divide(
                                 correctNonnegative(MathPlus.minus(termReal, midZ), termReal, midZ),
-                                3
+                                three
                             )),
-                            MathPlus.times(a, 4)
+                            MathPlus.times(a, four)
                         );
                         const root1 = MathPlus.plus(MathPlus.plus(mid4, mid5), mid6);
                         const root2 = MathPlus.minus(MathPlus.plus(mid4, mid5), mid6);
-                        const termImaginary = MathPlus.times(MathPlus.minus(z, D), 2);
+                        const termImaginary = MathPlus.times(MathPlus.minus(z, D), two);
                         const im = MathPlus.divide(
                             MathPlus.sqrt(MathPlus.divide(
                                 correctNonnegative(MathPlus.plus(termImaginary, midZ), termImaginary, midZ),
-                                3
+                                three
                             )),
-                            MathPlus.times(a, 4)
+                            MathPlus.times(a, four)
                         ).re;
                         const re = MathPlus.minus(mid4, mid5).re;
                         const root3 = new ComplexNumber([re, im]);
-                        const root4 = new ComplexNumber([re, MathPlus.minus(0, im).re]);
+                        const root4 = new ComplexNumber([re, MathPlus.minus(zero, im).re]);
                         return [root1, root2, root3, root4];
                     }
 
                     if (E.isZero() && F.isPositive() && !D.isZero()) {
                         // E=0、F>0：按 D 与 F 的组合直接构造四个根。
-                        const mid0 = MathPlus.times(MathPlus.sqrt(F), 2);
+                        const mid0 = MathPlus.times(MathPlus.sqrt(F), two);
                         const mid1 = MathPlus.sqrt(MathPlus.plus(D, mid0));
                         const radicand = MathPlus.minus(D, mid0);
                         // D>0 时两项均应非负，D<0 时保留复根所需的负值。
                         const mid2 = MathPlus.sqrt(D.isPositive() ? correctNonnegative(radicand, D, mid0) : radicand);
-                        const mid3 = MathPlus.times(a, -4);
+                        const mid3 = MathPlus.times(a, negativeFour);
                         const root1 = MathPlus.divide(
                             MathPlus.minus(b, mid1),
                             mid3
@@ -7510,28 +7579,28 @@
                         const sqrtAF = MathPlus.sqrt(MathPlus.minus(A, F));
                         const mid0 = MathPlus.divide(
                             b,
-                            MathPlus.times(a, -4)
+                            MathPlus.times(a, negativeFour)
                         );
                         const mid1 = MathPlus.divide(
                             MathPlus.sqrt(MathPlus.times(
                                 correctNonnegative(MathPlus.plus(sqrtAF, D), sqrtAF, D),
-                                2
+                                two
                             )),
-                            MathPlus.times(a, 8)
+                            MathPlus.times(a, eight)
                         );
                         const re1 = MathPlus.plus(mid0, mid1).re;
                         const re2 = MathPlus.minus(mid0, mid1).re;
                         const im = MathPlus.divide(
                             MathPlus.sqrt(MathPlus.times(
                                 correctNonnegative(MathPlus.minus(sqrtAF, D), sqrtAF, D),
-                                2
+                                two
                             )),
-                            MathPlus.times(a, 8)
+                            MathPlus.times(a, eight)
                         ).re;
                         const root1 = new ComplexNumber([re1, im]);
-                        const root2 = new ComplexNumber([re1, MathPlus.minus(0, im).re]);
+                        const root2 = new ComplexNumber([re1, MathPlus.minus(zero, im).re]);
                         const root3 = new ComplexNumber([re2, im]);
-                        const root4 = new ComplexNumber([re2, MathPlus.minus(0, im).re]);
+                        const root4 = new ComplexNumber([re2, MathPlus.minus(zero, im).re]);
                         return [root1, root2, root3, root4];
                     }
 
@@ -7539,25 +7608,25 @@
                     // 其余 Δ<0 情形通过预解三次方程的三角解构造 y1、y2、y3。
                     const T = MathPlus.divide(
                         MathPlus.minus(
-                            MathPlus.times(B, 3),
-                            MathPlus.times(MathPlus.times(A, D), 2)
+                            MathPlus.times(B, three),
+                            MathPlus.times(MathPlus.times(A, D), two)
                         ),
-                        MathPlus.times(MathPlus.times(A, mid0), 2)
+                        MathPlus.times(MathPlus.times(A, mid0), two)
                     );
                     let ct;
-                    if (!MathPlus.plus(MathPlus.abs(T), -1).re.isPositive()) {
-                        ct = MathPlus.divide(MathPlus.arccos(T), 3);
+                    if (!MathPlus.plus(MathPlus.abs(T), negativeOne).re.isPositive()) {
+                        ct = MathPlus.divide(MathPlus.arccos(T), three);
                     } else {
-                        ct = MathPlus.divide(MathPlus.arccos(T.re.isPositive() ? 1 : -1), 3);
+                        ct = MathPlus.divide(MathPlus.arccos(T.re.isPositive() ? one : negativeOne), three);
                     }
                     const cosCT = MathPlus.cos(ct);
-                    const sinCT = MathPlus.times(MathPlus.sin(ct), MathPlus.sqrt(3));
+                    const sinCT = MathPlus.times(MathPlus.sin(ct), MathPlus.sqrt(three));
                     const hasFourRealRoots = !E.isZero() && F.isPositive() && D.isPositive();
                     const sqrtY = (term) => {
                         const sum = MathPlus.plus(D, term);
-                        return MathPlus.sqrt(MathPlus.divide(hasFourRealRoots ? correctNonnegative(sum, D, term) : sum, 3));
+                        return MathPlus.sqrt(MathPlus.divide(hasFourRealRoots ? correctNonnegative(sum, D, term) : sum, three));
                     };
-                    const y1 = sqrtY(MathPlus.times(MathPlus.times(mid0, cosCT), -2));
+                    const y1 = sqrtY(MathPlus.times(MathPlus.times(mid0, cosCT), negativeTwo));
                     const y2 = sqrtY(MathPlus.times(mid0, MathPlus.plus(cosCT, sinCT)));
                     const y3 = sqrtY(MathPlus.times(mid0, MathPlus.minus(cosCT, sinCT)));
 
@@ -7569,7 +7638,7 @@
                             MathPlus.times(y1, MathPlus.sgn(E)),
                             b
                         );
-                        const mid4 = MathPlus.minus(0, MathPlus.plus(
+                        const mid4 = MathPlus.minus(zero, MathPlus.plus(
                             MathPlus.times(y1, MathPlus.sgn(E)),
                             b
                         ));
@@ -7577,7 +7646,7 @@
                         const numerator2 = MathPlus.minus(mid3, mid1);
                         const numerator3 = MathPlus.plus(mid4, mid2);
                         const numerator4 = MathPlus.minus(mid4, mid2);
-                        const denominator = MathPlus.times(a, 4);
+                        const denominator = MathPlus.times(a, four);
                         return [
                             MathPlus.divide(numerator1, denominator),
                             MathPlus.divide(numerator2, denominator),
@@ -7594,13 +7663,13 @@
                         MathPlus.times(MathPlus.sgn(E), y1),
                         y3
                     );
-                    const mid3 = MathPlus.minus(0, MathPlus.plus(y2, b));
+                    const mid3 = MathPlus.minus(zero, MathPlus.plus(y2, b));
                     const mid4 = MathPlus.minus(y2, b);
                     const numerator1 = MathPlus.plus(mid3, mid1);
                     const numerator2 = MathPlus.minus(mid3, mid1);
                     const numerator3 = MathPlus.plus(mid4, mid2);
                     const numerator4 = MathPlus.minus(mid4, mid2);
-                    const denominator = MathPlus.times(a, 4);
+                    const denominator = MathPlus.times(a, four);
                     return [
                         MathPlus.divide(numerator1, denominator),
                         MathPlus.divide(numerator2, denominator),
@@ -15292,11 +15361,20 @@
                  * @type {bigint}
                  */
                 static _inputSyncRequestId = 0n;
+                /** @private @type {number|null} */
+                static _loadCoverTimer = null;
+
+                /**
+                 * 阻止实例化静态页面控制器。
+                 *
+                 * @throws {Error} 始终抛出。
+                 */
+                constructor() {
+                    throw new Error('[PageControlTools] PageControlTools is a static class and should not be instantiated.');
+                }
 
                 /** @private @type {boolean} */
                 static _isLoading = false;
-                /** @private @type {number|null} */
-                static _loadCoverTimer = null;
 
                 /**
                  * 是否正在等待提交或正式计算；不依赖遮罩是否已经显示。
@@ -15305,6 +15383,16 @@
                  */
                 static get isLoading() {
                     return this._isLoading;
+                }
+
+                /**
+                 * 判断主输入区内容是否正在异步同步至子屏幕。
+                 *
+                 * @readonly
+                 * @type {boolean}
+                 */
+                static get isInputSyncInProgress() {
+                    return this._inputSyncInProgress;
                 }
 
                 /**
@@ -15329,25 +15417,6 @@
                     this._loadCoverTimer = null;
                     this._isLoading = false;
                     HtmlTools.getHtml('#load_cover').classList.add('NoDisplay');
-                }
-
-                /**
-                 * 阻止实例化静态页面控制器。
-                 *
-                 * @throws {Error} 始终抛出。
-                 */
-                constructor() {
-                    throw new Error('[PageControlTools] PageControlTools is a static class and should not be instantiated.');
-                }
-
-                /**
-                 * 判断主输入区内容是否正在异步同步至子屏幕。
-                 *
-                 * @readonly
-                 * @type {boolean}
-                 */
-                static get isInputSyncInProgress() {
-                    return this._inputSyncInProgress;
                 }
 
                 /**
