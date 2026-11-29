@@ -14741,7 +14741,7 @@
                  * 3. 处理空单元格（默认填充为 0）。
                  * 4. 将提取的数据转换为文本格式。
                  * 5. 调用 Web Worker 执行统计和回归计算。
-                 * 6. 将计算结果渲染到界面，并缓存结果以便导出。
+                 * 6. 计算成功且请求仍有效后写回补零数据，渲染并缓存结果以便导出。
                  *
                  * @private
                  * @param {bigint} requestId - 本次 exe 的执行序号，用于忽略过期任务。
@@ -14767,7 +14767,7 @@
                             return;
                         }
 
-                        // 整行为空时忽略；仅一侧为空时暂存为 '0'，循环结束后一次性写回。
+                        // 整行为空时忽略；仅一侧为空时暂存为 '0'，计算成功后再一次性写回。
                         if (currentPushA.length === 0 && currentPushB.length === 0) {
                             continue;
                         } else if (currentPushA.length === 0) {
@@ -14784,15 +14784,15 @@
                         listB.push(currentPushB);
                     }
 
-                    // 仅在确实补零时触发一次整表刷新与持久化。
-                    if (hasPatchedZero) {
-                        PageConfig.screenData = {'1': nextData};
-                    }
-
                     try {
                         const resultList = await WorkerTools.statisticsCalc(listA, listB);
                         if (requestId !== this.exeRequestId) {
                             return;
+                        }
+
+                        // 仅当前请求计算成功后提交补零，避免取消或失败时改写原始数据。
+                        if (hasPatchedZero) {
+                            PageConfig.screenData = {'1': nextData};
                         }
 
                         this._setMode1Results(resultList);
