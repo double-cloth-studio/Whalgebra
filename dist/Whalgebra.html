@@ -7213,6 +7213,10 @@
                             return BigNumber.getMag(residual) <= BigNumber.getMag(scale) - requiredDigits;
                         });
                         if (reliable || workAcc >= CalcConfig.MAX_GLOBAL_CALC_ACCURACY) {
+                            if (!reliable) {
+                                console.warn(`[PowerFunctionTools] Maximum working precision (${workAcc} digits) reached, but the residual check still fails. Due to insufficient precision, the computed roots may be unreliable.`);
+                            }
+
                             return roots.map((root) => root === null ? null : new ComplexNumber(root, {acc}));
                         }
                         workAcc = Math.min(CalcConfig.MAX_GLOBAL_CALC_ACCURACY, workAcc * 2);
