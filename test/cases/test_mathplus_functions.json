@@ -5056,5 +5056,1085 @@
       "outputAccuracy": 220
     },
     "expected": "-1E-240*[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：1E20[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "1E20[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "46.7448490404408589897770612151[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：-1E20[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "-1E20[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "-46.7448490404408589897770612151[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "277.003358339845427391576206684[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：-1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "-277.003358339845427391576206684[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：1E-240[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "1E-240[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1E-240*[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：-1E-240[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "-1E-240[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "-1E-240*[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：1.000000000000000000000000000001（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "1.000000000000000000000000000001"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.57079632679489661923132169164-1.41421356237309504880168872421E-15*[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：1E120+1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "1E120+1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "0.78539816339744830961566084582+277.349931930125400046284822744[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：-1E120+1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "-1E120+1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "-0.78539816339744830961566084582+277.349931930125400046284822744[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arccos 的极端量级、轴附近或分支边界：1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arccos",
+    "args": [
+      "1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.57079632679489661923132169164-277.003358339845427391576206684[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arccos 的极端量级、轴附近或分支边界：-1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arccos",
+    "args": [
+      "-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.57079632679489661923132169164+277.003358339845427391576206684[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arccos 的极端量级、轴附近或分支边界：0.999999999999999999999999999999（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arccos",
+    "args": [
+      "0.999999999999999999999999999999"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.41421356237309504880168872421E-15"
+  },
+  {
+    "description": [
+      "[inverse-stability] arsh 的极端量级、轴附近或分支边界：-1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "-277.003358339845427391576206684-1.57079632679489661923132169164[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arsh 的极端量级、轴附近或分支边界：1E-240+1[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "1E-240+1[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.57079632679489661923132169164[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arsh 的极端量级、轴附近或分支边界：-1E-240-1[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-1E-240-1[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "-1.57079632679489661923132169164[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arsh 的极端量级、轴附近或分支边界：-1E120+1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-1E120+1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "-277.349931930125400046284822744+0.78539816339744830961566084582[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arsh 的极端量级、轴附近或分支边界：-1E120-1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-1E120-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "-277.349931930125400046284822744-0.78539816339744830961566084582[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arch 的极端量级、轴附近或分支边界：1E-240[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arch",
+    "args": [
+      "1E-240[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.57079632679489661923132169164[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arch 的极端量级、轴附近或分支边界：-1E-240[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arch",
+    "args": [
+      "-1E-240[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "-1.57079632679489661923132169164[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arch 的极端量级、轴附近或分支边界：1.000000000000000000000000000001（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arch",
+    "args": [
+      "1.000000000000000000000000000001"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.41421356237309504880168872421E-15"
+  },
+  {
+    "description": [
+      "[inverse-stability] arch 的极端量级、轴附近或分支边界：1E120-1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arch",
+    "args": [
+      "1E120-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "277.349931930125400046284822744-0.78539816339744830961566084582[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.57079632679489661923132169164"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：-1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "-1.57079632679489661923132169164"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：0.099+0.099[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "0.099+0.099[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "0.0996391532074843990492971177114+0.0983456341989147584331270422259[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：0.1+0.099[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "0.1+0.099[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "0.100638666021187487394709332578+0.0983259447593464109984317767823[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：9.999+0.5[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "9.999+0.5[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.47136232543406046379505035481+0.00493940788423987058329171588318[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：10+0.5[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "10+0.5[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.47137215512917661323305335229+0.00493843218405813996571078044476[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：1E120-1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "1E120-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.57079632679489661923132169164"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：-1E120+1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "-1E120+1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "-1.57079632679489661923132169164"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：1E-240+2[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "1E-240+2[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.57079632679489661923132169164+0.549306144334054845697622618461[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：-1E-240-2[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "-1E-240-2[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "-1.57079632679489661923132169164-0.549306144334054845697622618461[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arth 的极端量级、轴附近或分支边界：1E120（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "1E120"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.57079632679489661923132169164[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arth 的极端量级、轴附近或分支边界：-1E120（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "-1E120"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.57079632679489661923132169164[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arth 的极端量级、轴附近或分支边界：1E120-1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "1E120-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "-1.57079632679489661923132169164[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arth 的极端量级、轴附近或分支边界：-1E120+1E120[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "-1E120+1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.57079632679489661923132169164[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] sqrt 的极端量级、轴附近或分支边界：-1+1E-240[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "sqrt",
+    "args": [
+      "-1+1E-240[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：1E20[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "1E20[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "46.74484904044085898977706121514546072009755490693571477478723802884484581551674431938830742878838465[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：-1E20[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "-1E20[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "-46.74484904044085898977706121514546072009755490693571477478723802884484581551674431938830742878838465[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "277.0033583398454273915762066835818814802076787698130123781200281256021067832519923439255279377482145[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：-1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "-277.0033583398454273915762066835818814802076787698130123781200281256021067832519923439255279377482145[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：1E-240[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "1E-240[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1E-240*[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：-1E-240[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "-1E-240[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "-1E-240*[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：1.000000000000000000000000000001（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "1.000000000000000000000000000001"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534-1.414213562373095048801688724209580227439474117456214599116328956334022633634691124875953056606756168E-15*[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：1E120+1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "1E120+1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "0.785398163397448309615660845819875721049292349843776455243736148076954101571552249657008706335529267+277.3499319301254000462848227443109697642454288369931400051803681303488035942368397017284596012464238[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arcsin 的极端量级、轴附近或分支边界：-1E120+1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arcsin",
+    "args": [
+      "-1E120+1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "-0.785398163397448309615660845819875721049292349843776455243736148076954101571552249657008706335529267+277.3499319301254000462848227443109697642454288369931400051803681303488035942368397017284596012464238[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arccos 的极端量级、轴附近或分支边界：1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arccos",
+    "args": [
+      "1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534-277.0033583398454273915762066835818814802076787698130123781200281256021067832519923439255279377482145[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arccos 的极端量级、轴附近或分支边界：-1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arccos",
+    "args": [
+      "-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534+277.0033583398454273915762066835818814802076787698130123781200281256021067832519923439255279377482145[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arccos 的极端量级、轴附近或分支边界：0.999999999999999999999999999999（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arccos",
+    "args": [
+      "0.999999999999999999999999999999"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.414213562373095048801688724209815929699869633297681547237030572680450912280587282888149169912204924E-15"
+  },
+  {
+    "description": [
+      "[inverse-stability] arsh 的极端量级、轴附近或分支边界：-1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "-277.0033583398454273915762066835818814802076787698130123781200281256021067832519923439255279377482145-1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arsh 的极端量级、轴附近或分支边界：1E-240+1[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "1E-240+1[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1E-120+1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arsh 的极端量级、轴附近或分支边界：-1E-240-1[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-1E-240-1[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "-1E-120-1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arsh 的极端量级、轴附近或分支边界：-1E120+1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-1E120+1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "-277.3499319301254000462848227443109697642454288369931400051803681303488035942368397017284596012464238+0.785398163397448309615660845819875721049292349843776455243736148076954101571552249657008706335529267[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arsh 的极端量级、轴附近或分支边界：-1E120-1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-1E120-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "-277.3499319301254000462848227443109697642454288369931400051803681303488035942368397017284596012464238-0.785398163397448309615660845819875721049292349843776455243736148076954101571552249657008706335529267[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arch 的极端量级、轴附近或分支边界：1E-240[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arch",
+    "args": [
+      "1E-240[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arch 的极端量级、轴附近或分支边界：-1E-240[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arch",
+    "args": [
+      "-1E-240[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "-1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arch 的极端量级、轴附近或分支边界：1.000000000000000000000000000001（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arch",
+    "args": [
+      "1.000000000000000000000000000001"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.414213562373095048801688724209580227439474117456214599116328956334022633634691124875953056606756168E-15"
+  },
+  {
+    "description": [
+      "[inverse-stability] arch 的极端量级、轴附近或分支边界：1E120-1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arch",
+    "args": [
+      "1E120-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "277.3499319301254000462848227443109697642454288369931400051803681303488035942368397017284596012464238-0.785398163397448309615660845819875721049292349843776455243736148076954101571552249657008706335529267[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534+1E-120*[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：-1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "-1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534-1E-120*[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：0.099+0.099[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "0.099+0.099[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "0.09963915320748439904929711771140607136646590831914994107310653577816483583224015707365248643557750229+0.09834563419891475843312704222588651966516716765925167069003085198102703527705216846186721754990586362[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：0.1+0.099[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "0.1+0.099[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "0.1006386660211874873947093325776480632844847820615000282407725354002376643930313816108069528029783521+0.0983259447593464109984317767823193052961393290346171336403388639822440493215577755768436339030529643[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：9.999+0.5[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "9.999+0.5[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.471362325434060463795050354810339602178641513400314033748766778951760989621139121092228359866070473+0.004939407884239870583291715883182145570772103810808757955728285155799961105253104719820429462044891032[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：10+0.5[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "10+0.5[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.471372155129176613233053352294395360857683236191231124523774651195777681130490865485449793883932866+0.004938432184058139965710780444759089108713335367294160041034935054910619657592250256826035686476740465[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：1E120-1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "1E120-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534-5E-121*[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：-1E120+1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "-1E120+1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "-1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534+5E-121*[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：1E-240+2[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "1E-240+2[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534+0.5493061443340548456976226184612628523237452789113747258673471668187471466093044834368078774068660444[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arctan 的极端量级、轴附近或分支边界：-1E-240-2[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arctan",
+    "args": [
+      "-1E-240-2[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "-1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534-0.5493061443340548456976226184612628523237452789113747258673471668187471466093044834368078774068660444[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arth 的极端量级、轴附近或分支边界：1E120（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "1E120"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1E-120+1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arth 的极端量级、轴附近或分支边界：-1E120（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "-1E120"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "-1E-120+1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arth 的极端量级、轴附近或分支边界：1E120-1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "1E120-1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "5E-121-1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] arth 的极端量级、轴附近或分支边界：-1E120+1E120[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "-1E120+1E120[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "-5E-121+1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] sqrt 的极端量级、轴附近或分支边界：-1+1E-240[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "sqrt",
+    "args": [
+      "-1+1E-240[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "[i]"
   }
 ]

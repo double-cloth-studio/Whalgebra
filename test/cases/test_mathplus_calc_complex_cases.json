@@ -239,5 +239,61 @@
       "result": "0",
       "expr": "[e]^([pi]*[i])+1"
     }
+  },
+  {
+    "description": [
+      "[inverse-stability] 大纯虚输入的复反正弦不因相消而取 ln(0)：arcsin(1E20*[i])（36 位）"
+    ],
+    "coeffs": [
+      "arcsin(1E20*[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "46.7448490404[i]",
+      "expr": "arcsin(1E20*[i])"
+    }
+  },
+  {
+    "description": [
+      "[inverse-stability] 大纯虚输入的复反正弦不因相消而取 ln(0)：arcsin(-1E20*[i])（36 位）"
+    ],
+    "coeffs": [
+      "arcsin(-1E20*[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-46.7448490404[i]",
+      "expr": "arcsin(-1E20*[i])"
+    }
+  },
+  {
+    "description": [
+      "[inverse-stability] 大纯虚输入的复反正弦不因相消而取 ln(0)：arcsin(1E20*[i])（220 位）"
+    ],
+    "coeffs": [
+      "arcsin(1E20*[i])",
+      220,
+      12
+    ],
+    "expected": {
+      "result": "46.7448490404[i]",
+      "expr": "arcsin(1E20*[i])"
+    }
+  },
+  {
+    "description": [
+      "[inverse-stability] 大纯虚输入的复反正弦不因相消而取 ln(0)：arcsin(-1E20*[i])（220 位）"
+    ],
+    "coeffs": [
+      "arcsin(-1E20*[i])",
+      220,
+      12
+    ],
+    "expected": {
+      "result": "-46.7448490404[i]",
+      "expr": "arcsin(-1E20*[i])"
+    }
   }
 ]
