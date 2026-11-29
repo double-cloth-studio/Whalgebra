@@ -7180,7 +7180,58 @@
                 }
 
                 /**
-                 * 回代检查解析根；相消导致精度不足时提高工作精度重算。
+                 * 按可能的重数重构多项式，检查整组根是否与全部系数一致。
+                 * 解析公式会合并重根；最高四次时只需枚举少量正整数重数分配。
+                 * @private
+                 * @param {Array<ComplexNumber>} coeffs - 按降幂排列的工作精度系数。
+                 * @param {Array<ComplexNumber>} roots - 已清理噪声且不含 null 哨兵的候选根。
+                 * @param {number} requiredDigits - 系数校验要求的有效数字位数。
+                 * @returns {boolean} 是否存在总重数等于次数且重构系数通过检查的分配。
+                 */
+                static _checkRootSet(coeffs, roots, requiredDigits) {
+                    const degree = coeffs.length - 1;
+                    if (roots.length === 0 || roots.length > degree) {
+                        return false;
+                    }
+
+                    const zero = new ComplexNumber(0, {acc: coeffs[0].acc});
+                    const magnitudes = roots.map((root) => MathPlus.abs(root));
+
+                    const multiplyFactor = (values, root, add) => [
+                        values[0],
+                        ...values.map((value, i) => {
+                            const product = MathPlus.times(value, root);
+                            return add ? MathPlus.plus(values[i + 1] ?? zero, product)
+                                       : MathPlus.minus(values[i + 1] ?? zero, product);
+                        })
+                    ];
+
+                    const check = (index, remaining, rebuilt, scales) => {
+                        if (index === roots.length) {
+                            return remaining === 0 && coeffs.every((value, i) => {
+                                const error = MathPlus.abs(MathPlus.minus(rebuilt[i], value)).re;
+                                // 绝对值卷积给出各系数的尺度，零系数也允许重构中的舍入误差。
+                                const scaleMag = Math.max(BigNumber.getMag(scales[i].re), BigNumber.getMag(MathPlus.abs(value).re));
+                                return error.isZero() || BigNumber.getMag(error) <= scaleMag - requiredDigits;
+                            });
+                        }
+
+                        const maxMultiplicity = remaining - (roots.length - index - 1);
+                        for (let multiplicity = 1; multiplicity <= maxMultiplicity; multiplicity++) {
+                            rebuilt = multiplyFactor(rebuilt, roots[index], false);
+                            scales = multiplyFactor(scales, magnitudes[index], true);
+                            if (check(index + 1, remaining - multiplicity, rebuilt, scales)) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    };
+
+                    return check(0, degree, [coeffs[0]], [MathPlus.abs(coeffs[0])]);
+                }
+
+                /**
+                 * 回代并重构系数检查解析根；相消导致精度不足时提高工作精度重算。
                  * 工作精度随系数与公式常量传递，不修改全局配置。
                  * @private
                  * @param {Array<ComplexNumber|string|number>} list - 按降幂排列的系数。
@@ -7196,13 +7247,10 @@
                     while (true) {
                         const workCoeffs = coeffs.map((value) => new ComplexNumber(value, {acc: workAcc}));
                         const roots = solve(workCoeffs);
-                        const reliable = roots.every((root) => {
-                            if (root === null) {
-                                return true;
-                            }
+                        // 与输出的噪声清理保持一致，避免数值非零却在显示时变成假零根。
+                        const candidates = roots.filter((root) => root !== null).map((root) => Public.zeroCorrect(root));
 
-                            // 与输出的噪声清理保持一致，避免数值非零却在显示时变成假零根。
-                            const candidate = Public.zeroCorrect(root);
+                        const reliable = candidates.every((candidate) => {
                             const residual = MathPlus.abs(PowerFunctionTools._getPowerFunctionValue(workCoeffs, candidate)).re;
                             if (residual.isZero()) {
                                 return true;
@@ -7211,11 +7259,13 @@
                             // 用 Σ|aᵢ||x|ⁱ 归一化残差，兼容大根、复根及系数整体缩放。
                             const magnitude = MathPlus.abs(candidate);
                             const scale = PowerFunctionTools._getPowerFunctionValue(workCoeffs.map((value) => MathPlus.abs(value)), magnitude).re;
+
                             return BigNumber.getMag(residual) <= BigNumber.getMag(scale) - requiredDigits;
-                        });
+                        }) && PowerFunctionTools._checkRootSet(workCoeffs, candidates, requiredDigits);
+
                         if (reliable || workAcc >= CalcConfig.MAX_GLOBAL_CALC_ACCURACY) {
                             if (!reliable) {
-                                console.warn(`[PowerFunctionTools] Maximum working precision (${workAcc} digits) reached, but the residual check still fails. Due to insufficient precision, the computed roots may be unreliable.`);
+                                console.warn(`[PowerFunctionTools] Maximum working precision (${workAcc} digits) reached, but the residual or root set coefficient check still fails. Due to insufficient precision, the computed roots may be unreliable.`);
                             }
 
                             return roots.map((root) => root === null ? null : new ComplexNumber(root, {acc}));

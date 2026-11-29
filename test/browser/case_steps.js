@@ -70,7 +70,9 @@ export function runCaseSteps(win, c, deepEqual) {
                 record.result = original.apply(this, args);
                 return record.result;
             };
-            cleanups.push(() => { owner[key] = original; });
+            cleanups.push(() => {
+                owner[key] = original;
+            });
             return calls;
         }
         if (Object.hasOwn(value, "$sequence")) {
@@ -110,12 +112,23 @@ export function runCaseSteps(win, c, deepEqual) {
             } else {
                 actual = resolve(step.actual, scope);
                 switch (step.compare ?? "equal") {
-                    case "equal": pass = deepEqual(actual, expected); break;
-                    case "same": pass = actual === expected; break;
-                    case "notEqual": pass = !deepEqual(actual, expected); break;
-                    case "gte": pass = actual >= expected; break;
-                    case "lte": pass = actual <= expected; break;
-                    default: throw new Error(`未知断言类型：${step.compare}`);
+                    case "equal":
+                        pass = deepEqual(actual, expected);
+                        break;
+                    case "same":
+                        pass = actual === expected;
+                        break;
+                    case "notEqual":
+                        pass = !deepEqual(actual, expected);
+                        break;
+                    case "gte":
+                        pass = actual >= expected;
+                        break;
+                    case "lte":
+                        pass = actual <= expected;
+                        break;
+                    default:
+                        throw new Error(`未知断言类型：${step.compare}`);
                 }
             }
             checks.push({label: step.label, compare: step.compare ?? "equal", pass, expected, actual});

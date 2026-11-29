@@ -263,6 +263,23 @@
         }
 
         /**
+         * 在实数输入校验前，仅消除虚部自身舍入噪声所能解释的残差。
+         *
+         * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 已求值的输入。
+         * @returns {ComplexNumber} 保留原始实部的复数；精确非零虚部和超过噪声范围的虚部保持原值。
+         */
+        static realInputCorrect(x) {
+            const input = x instanceof ComplexNumber ? x : new ComplexNumber(x);
+            if (input.onlyReal) {
+                return input;
+            }
+
+            // 将虚部单独作为实数归整，避免实部量级参与相对判零。
+            const imaginary = Public.zeroCorrect(input.im);
+            return imaginary.isZero() ? new ComplexNumber(input.re) : input;
+        }
+
+        /**
          * 将精度误差造成的近似整数恢复为整数。
          *
          * @param {ComplexNumber|string|number} n - 待修正的数值；仅当它在降低少量保护位后成为

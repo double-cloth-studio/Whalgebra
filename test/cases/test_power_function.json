@@ -8607,6 +8607,1121 @@
           "compare": "throws"
         }
       ]
+    },
+    {
+      "description": [
+        "[roots:root-set] (x−10⁹)³−(x−10⁹) 的错误重复根必须触发整组根校验（36 位）"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "PowerFunctionTools._solveCubicFormula"
+          }
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveCubic",
+            "args": [
+              [
+                "1",
+                "-3000000000",
+                "2999999999999999999",
+                "-999999999999999999000000000"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.toString",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            "999999999",
+            "1000000000",
+            "1000000001"
+          ],
+          "label": "展开系数必须恢复三个互异整数根"
+        },
+        {
+          "actual": {
+            "$ref": "calls.length"
+          },
+          "expected": 2,
+          "compare": "gte",
+          "label": "逐根残差为零的错误重复根仍须触发升精"
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.acc"
+              }
+            }
+          },
+          "expected": [
+            36,
+            36,
+            36
+          ]
+        },
+        {
+          "actual": {
+            "$get": {
+              "value": {
+                "$call": "PowerFunctionTools.powerFunctionAnalysis",
+                "args": [
+                  [
+                    0,
+                    "1",
+                    "-3000000000",
+                    "2999999999999999999",
+                    "-999999999999999999000000000"
+                  ]
+                ]
+              },
+              "path": "roots"
+            }
+          },
+          "expected": [
+            "999999999",
+            "1000000000",
+            "1000000001"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 36
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.outputAccuracy"
+          },
+          "expected": 12
+        }
+      ]
+    },
+    {
+      "description": [
+        "[roots:root-set] (x−10⁹)³−(x−10⁹) 的错误重复根必须触发整组根校验（220 位）"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "PowerFunctionTools._solveCubicFormula"
+          }
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveCubic",
+            "args": [
+              [
+                "1",
+                "-3000000000",
+                "2999999999999999999",
+                "-999999999999999999000000000"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.toString",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            "999999999",
+            "1000000000",
+            "1000000001"
+          ],
+          "label": "展开系数必须恢复三个互异整数根"
+        },
+        {
+          "actual": {
+            "$ref": "calls.length"
+          },
+          "expected": 1,
+          "label": "逐根残差为零的错误重复根仍须触发升精"
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.acc"
+              }
+            }
+          },
+          "expected": [
+            220,
+            220,
+            220
+          ]
+        },
+        {
+          "actual": {
+            "$get": {
+              "value": {
+                "$call": "PowerFunctionTools.powerFunctionAnalysis",
+                "args": [
+                  [
+                    0,
+                    "1",
+                    "-3000000000",
+                    "2999999999999999999",
+                    "-999999999999999999000000000"
+                  ]
+                ]
+              },
+              "path": "roots"
+            }
+          },
+          "expected": [
+            "999999999",
+            "1000000000",
+            "1000000001"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 220
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.outputAccuracy"
+          },
+          "expected": 12
+        }
+      ]
+    },
+    {
+      "description": [
+        "[roots:root-set] 重构全部系数拒绝漏根和错误重复根，兼容系数尺度"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "actual": {
+            "$call": "PowerFunctionTools._checkRootSet",
+            "args": [
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    -1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0
+                  ]
+                }
+              ],
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    -1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1
+                  ]
+                }
+              ],
+              28
+            ]
+          },
+          "expected": false,
+          "label": "漏掉零根"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools._checkRootSet",
+            "args": [
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    -1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0
+                  ]
+                }
+              ],
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    -1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    -1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1
+                  ]
+                }
+              ],
+              28
+            ]
+          },
+          "expected": false,
+          "label": "根数等于次数但重复根替代零根"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools._checkRootSet",
+            "args": [
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    "1"
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    "-3000000000"
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    "2999999999999999999"
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    "-999999999999999999000000000"
+                  ]
+                }
+              ],
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    "1000000000"
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    "1000000000"
+                  ]
+                }
+              ],
+              28
+            ]
+          },
+          "expected": false,
+          "label": "全部候选均是真根但无法重构系数"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools._checkRootSet",
+            "args": [
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    -1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0
+                  ]
+                }
+              ],
+              [],
+              28
+            ]
+          },
+          "expected": false,
+          "label": "空根集"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools._checkRootSet",
+            "args": [
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    -1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0
+                  ]
+                }
+              ],
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    -1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1
+                  ]
+                }
+              ],
+              28
+            ]
+          },
+          "expected": false,
+          "label": "根数超过次数"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools._checkRootSet",
+            "args": [
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    "1E-30"
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    "-1E-30"
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0
+                  ]
+                }
+              ],
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    -1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    -1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1
+                  ]
+                }
+              ],
+              28
+            ]
+          },
+          "expected": false,
+          "label": "小尺度系数的错误整组根"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools._checkRootSet",
+            "args": [
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    "1E30"
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    "-1E30"
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0
+                  ]
+                }
+              ],
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    -1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    -1
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1
+                  ]
+                }
+              ],
+              28
+            ]
+          },
+          "expected": false,
+          "label": "大尺度系数的错误整组根"
+        }
+      ]
+    },
+    {
+      "description": [
+        "[roots:root-set] 整组根重构接受三重根且不额外升精"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "PowerFunctionTools._solveCubicFormula"
+          }
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveCubic",
+            "args": [
+              [
+                1,
+                -3,
+                3,
+                -1
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.toString",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "calls.length"
+          },
+          "expected": 1
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 36
+        }
+      ]
+    },
+    {
+      "description": [
+        "[roots:root-set] 整组根重构接受一个单根与一个二重根且不额外升精"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "PowerFunctionTools._solveCubicFormula"
+          }
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveCubic",
+            "args": [
+              [
+                1,
+                0,
+                -3,
+                2
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.toString",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            "-2",
+            "1"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "calls.length"
+          },
+          "expected": 1
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 36
+        }
+      ]
+    },
+    {
+      "description": [
+        "[roots:root-set] 整组根重构接受四重根且不额外升精"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "PowerFunctionTools._solveQuarticFormula"
+          }
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveQuartic",
+            "args": [
+              [
+                1,
+                -4,
+                6,
+                -4,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.toString",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "calls.length"
+          },
+          "expected": 1
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 36
+        }
+      ]
+    },
+    {
+      "description": [
+        "[roots:root-set] 整组根重构接受一个单根与一个三重根且不额外升精"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "PowerFunctionTools._solveQuarticFormula"
+          }
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveQuartic",
+            "args": [
+              [
+                1,
+                -5,
+                9,
+                -7,
+                2
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.toString",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            "2",
+            "1"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "calls.length"
+          },
+          "expected": 1
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 36
+        }
+      ]
+    },
+    {
+      "description": [
+        "[roots:root-set] 整组根重构接受两对二重实根且不额外升精"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "PowerFunctionTools._solveQuarticFormula"
+          }
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveQuartic",
+            "args": [
+              [
+                1,
+                0,
+                -2,
+                0,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.toString",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            "-1",
+            "1"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "calls.length"
+          },
+          "expected": 1
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 36
+        }
+      ]
+    },
+    {
+      "description": [
+        "[roots:root-set] 整组根重构接受两对二重复根与零系数且不额外升精"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "PowerFunctionTools._solveQuarticFormula"
+          }
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveQuartic",
+            "args": [
+              [
+                1,
+                0,
+                2,
+                0,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.toString",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            "-[i]",
+            "[i]"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "calls.length"
+          },
+          "expected": 1
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 36
+        }
+      ]
+    },
+    {
+      "description": [
+        "[roots:root-set] 整组根重构接受一个二重根与两个单根且不额外升精"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "PowerFunctionTools._solveQuarticFormula"
+          }
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveQuartic",
+            "args": [
+              [
+                1,
+                0,
+                -1,
+                0,
+                0
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.toString",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            "0",
+            "-1",
+            "1"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "calls.length"
+          },
+          "expected": 1
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 36
+        }
+      ]
+    },
+    {
+      "description": [
+        "[roots:root-set] 三次完整复根集重构接受零系数并保留 null 哨兵"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "PowerFunctionTools._solveCubicFormula"
+          }
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveCubic",
+            "args": [
+              [
+                1,
+                0,
+                1,
+                0
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "roots.length"
+          },
+          "expected": 4
+        },
+        {
+          "actual": {
+            "$call": "roots.0.toString",
+            "args": []
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$call": "roots.1.toString",
+            "args": []
+          },
+          "expected": "[i]"
+        },
+        {
+          "actual": {
+            "$call": "roots.2.toString",
+            "args": []
+          },
+          "expected": "-[i]"
+        },
+        {
+          "actual": {
+            "$ref": "roots.3"
+          },
+          "expected": null
+        },
+        {
+          "actual": {
+            "$ref": "calls.length"
+          },
+          "expected": 1
+        }
+      ]
     }
   ]
 }

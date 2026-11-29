@@ -5143,7 +5143,8 @@
          * @param {Array<ComplexNumber|string|number>} listA - 送入回归求解器的自变量；可为原值或模型要求的变换值。
          * @param {Array<ComplexNumber|string|number>} listB - 送入最小二乘求解器的因变量；对数/指数模型中可能已变换。
          * @param {number} power - 传给多项式回归的非负整数阶数，也决定失败时生成的参数占位数。
-         * @param {Array<ComplexNumber|string|number>} originalListB - 未变换的实际因变量；仅用于在原始量纲上计算 R²。
+         * @param {Array<ComplexNumber|string|number>} originalListB - 与预测函数处于同一坐标的实际因变量；
+         *   可整体平移，但对数/指数模型仍需使用原始量纲计算 R²。
          * @param {function(ComplexNumber|string|number, Array<ComplexNumber|string|number>): ComplexNumber} func -
          *   模型预测函数，参数依次为原始 `x` 和已求得的系数数组；返回值用于和 `originalListB` 比较。
          * @param {ComplexNumber|string|number|null} [ssTot=null] - 可复用的原始因变量总平方和；`null` 时重新计算。
@@ -5164,7 +5165,7 @@
             }
 
             try {
-                // R² 使用未变换的原始 y 值，并复用外部预计算的 SS_tot。
+                // R² 在预测函数对应的因变量坐标中计算；无缓存时在该坐标中计算 SS_tot。
                 result.R2 = Public.zeroCorrect(StatisticsTools._calcR2(
                     listA,
                     originalListB,
@@ -5180,64 +5181,64 @@
         }
 
         /**
-         * 在平移后的坐标中拟合直线并计算 R²，避免大偏移放大拟合与残差的传播误差。
+         * 同时平移自变量和因变量后拟合直线并计算 R²，避免大偏移放大拟合与残差的传播误差。
          *
          * @private
          * @param {Array<ComplexNumber|string|number>} listA - 非空自变量样本；以首项为原点。
-         * @param {Array<ComplexNumber|string|number>} listB - 与自变量逐项对应的原始因变量。
-         * @param {ComplexNumber|null} ssTot - 因变量的总平方和；`null` 时按原始因变量计算。
+         * @param {Array<ComplexNumber|string|number>} listB - 与自变量逐项对应的原始因变量；以首项为原点。
          * @returns {{parameter:Array<ComplexNumber|'error'>,R2:ComplexNumber|'error'}} 原坐标下按常数项、一次项
          *   排列的系数及决定系数；拟合失败时保留 `_getRegressionInfo` 生成的错误占位。
          */
-        static _getLinearRegressionInfo(listA, listB, ssTot) {
+        static _getLinearRegressionInfo(listA, listB) {
             const origin = listA[0];
             const offsets = this._changeInner(listA, (x) => MathPlus.minus(x, origin));
-            const result = this._getRegressionInfo(offsets, listB, 1, listB,
-                (t, [a, b]) => MathPlus.plus(a, MathPlus.times(b, t)),
-                ssTot
+            const originB = listB[0];
+            const offsetsB = this._changeInner(listB, (y) => MathPlus.minus(y, originB));
+            const result = this._getRegressionInfo(offsets, offsetsB, 1, offsetsB,
+                (t, [a, b]) => MathPlus.plus(a, MathPlus.times(b, t))
             );
             if (result.parameter[0] === 'error') {
                 return result;
             }
 
-            // 将 t = x - origin 代入；R² 保留平移坐标中的残差结果。
+            // 将 t = x - origin、y = originB + a + b*t 代入；先合并大项，再加局部截距。
             const [a, b] = result.parameter.map((value) => Public.zeroCorrect(value));
-            result.parameter = [MathPlus.minus(a, MathPlus.times(b, origin)), b];
+            result.parameter = [MathPlus.plus(MathPlus.minus(originB, MathPlus.times(b, origin)), a), b];
             return result;
         }
 
         /**
-         * 在平移和缩放后的坐标中拟合二次曲线并计算 R²，最后将系数换回原坐标。
+         * 平移因变量，在平移和缩放后的自变量坐标中拟合二次曲线并计算 R²，最后将系数换回原坐标。
          *
          * @private
          * @param {Array<ComplexNumber|string|number>} listA - 非空自变量样本；以首项为原点，以最大绝对偏移为尺度。
-         * @param {Array<ComplexNumber|string|number>} listB - 与自变量逐项对应的原始因变量。
-         * @param {ComplexNumber|null} ssTot - 因变量的总平方和；`null` 时按原始因变量计算。
+         * @param {Array<ComplexNumber|string|number>} listB - 与自变量逐项对应的原始因变量；以首项为原点。
          * @returns {{parameter:Array<ComplexNumber|'error'>,R2:ComplexNumber|'error'}} 原坐标下按常数项、一次项、
          *   二次项排列的系数及决定系数；拟合失败时保留 `_getRegressionInfo` 生成的错误占位。
          */
-        static _getQuadraticRegressionInfo(listA, listB, ssTot) {
+        static _getQuadraticRegressionInfo(listA, listB) {
             const origin = listA[0];
             const offsets = this._changeInner(listA, (x) => MathPlus.minus(x, origin));
             const {max: scale} = this._getMaxAndMin(this._getAbsList(offsets));
             const scaledA = scale.isZero()
                             ? offsets
                             : this._changeInner(offsets, (x) => MathPlus.divide(x, scale));
-            const result = this._getRegressionInfo(scaledA, listB, 2, listB,
-                (t, [a, b, c]) => MathPlus.plus(a, MathPlus.times(t, MathPlus.plus(b, MathPlus.times(t, c)))),
-                ssTot
+            const originB = listB[0];
+            const offsetsB = this._changeInner(listB, (y) => MathPlus.minus(y, originB));
+            const result = this._getRegressionInfo(scaledA, offsetsB, 2, offsetsB,
+                (t, [a, b, c]) => MathPlus.plus(a, MathPlus.times(t, MathPlus.plus(b, MathPlus.times(t, c))))
             );
             if (result.parameter[0] === 'error') {
                 return result;
             }
 
-            // 将 t = x / scale - origin / scale 代入。换算前清理拟合产生的系数底噪。
+            // 将 t = x / scale - origin / scale 代入并补回 originB；换算前清理系数底噪。
             const [a, b, c] = result.parameter.map((value) => Public.zeroCorrect(value));
             const shift = MathPlus.divide(MathPlus.minus(0, origin), scale);
             const cross = MathPlus.times(c, shift);
             const quadratic = MathPlus.divide(c, scale);
             result.parameter = [
-                MathPlus.plus(a, MathPlus.times(shift, MathPlus.plus(b, cross))),
+                MathPlus.plus(MathPlus.plus(originB, MathPlus.times(shift, MathPlus.plus(b, cross))), a),
                 MathPlus.divide(MathPlus.plus(b, MathPlus.times(2, cross)), scale),
                 MathPlus.divide(quadratic, scale)
             ];
@@ -5303,9 +5304,9 @@
                 }
             }
             for (let i = 0; i < listA.length; i++) {
-                // 输入类型按原始分量校验，不能用显示归整抹去非零虚部。
-                listA[i] = new ComplexNumber(listA[i]);
-                listB[i] = new ComplexNumber(listB[i]);
+                // 校验前只消除虚部自身的舍入噪声，不能按实部量级抹去虚部。
+                listA[i] = Public.realInputCorrect(new ComplexNumber(listA[i]));
+                listB[i] = Public.realInputCorrect(new ComplexNumber(listB[i]));
 
                 if (!listA[i].onlyReal) {
                     throw new Error('[StatisticsTools] Complex number appear in the inputA.');
@@ -5393,9 +5394,9 @@
             // 与标准差及相关系数使用同一套零离差判定。
             const ssTotB = this._sumSquaredDeviations(listB, averageAndSumB.average);
 
-            result.linear = this._getLinearRegressionInfo(listA, listB, ssTotB);
+            result.linear = this._getLinearRegressionInfo(listA, listB);
 
-            result.square = this._getQuadraticRegressionInfo(listA, listB, ssTotB);
+            result.square = this._getQuadraticRegressionInfo(listA, listB);
             result.bestModel = this._findBestModel(result, 'square');
 
             // 对数模型 y=a+b·ln(x) 要求所有 x>0。
@@ -5668,7 +5669,58 @@
         }
 
         /**
-         * 回代检查解析根；相消导致精度不足时提高工作精度重算。
+         * 按可能的重数重构多项式，检查整组根是否与全部系数一致。
+         * 解析公式会合并重根；最高四次时只需枚举少量正整数重数分配。
+         * @private
+         * @param {Array<ComplexNumber>} coeffs - 按降幂排列的工作精度系数。
+         * @param {Array<ComplexNumber>} roots - 已清理噪声且不含 null 哨兵的候选根。
+         * @param {number} requiredDigits - 系数校验要求的有效数字位数。
+         * @returns {boolean} 是否存在总重数等于次数且重构系数通过检查的分配。
+         */
+        static _checkRootSet(coeffs, roots, requiredDigits) {
+            const degree = coeffs.length - 1;
+            if (roots.length === 0 || roots.length > degree) {
+                return false;
+            }
+
+            const zero = new ComplexNumber(0, {acc: coeffs[0].acc});
+            const magnitudes = roots.map((root) => MathPlus.abs(root));
+
+            const multiplyFactor = (values, root, add) => [
+                values[0],
+                ...values.map((value, i) => {
+                    const product = MathPlus.times(value, root);
+                    return add ? MathPlus.plus(values[i + 1] ?? zero, product)
+                               : MathPlus.minus(values[i + 1] ?? zero, product);
+                })
+            ];
+
+            const check = (index, remaining, rebuilt, scales) => {
+                if (index === roots.length) {
+                    return remaining === 0 && coeffs.every((value, i) => {
+                        const error = MathPlus.abs(MathPlus.minus(rebuilt[i], value)).re;
+                        // 绝对值卷积给出各系数的尺度，零系数也允许重构中的舍入误差。
+                        const scaleMag = Math.max(BigNumber.getMag(scales[i].re), BigNumber.getMag(MathPlus.abs(value).re));
+                        return error.isZero() || BigNumber.getMag(error) <= scaleMag - requiredDigits;
+                    });
+                }
+
+                const maxMultiplicity = remaining - (roots.length - index - 1);
+                for (let multiplicity = 1; multiplicity <= maxMultiplicity; multiplicity++) {
+                    rebuilt = multiplyFactor(rebuilt, roots[index], false);
+                    scales = multiplyFactor(scales, magnitudes[index], true);
+                    if (check(index + 1, remaining - multiplicity, rebuilt, scales)) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+
+            return check(0, degree, [coeffs[0]], [MathPlus.abs(coeffs[0])]);
+        }
+
+        /**
+         * 回代并重构系数检查解析根；相消导致精度不足时提高工作精度重算。
          * 工作精度随系数与公式常量传递，不修改全局配置。
          * @private
          * @param {Array<ComplexNumber|string|number>} list - 按降幂排列的系数。
@@ -5684,13 +5736,10 @@
             while (true) {
                 const workCoeffs = coeffs.map((value) => new ComplexNumber(value, {acc: workAcc}));
                 const roots = solve(workCoeffs);
-                const reliable = roots.every((root) => {
-                    if (root === null) {
-                        return true;
-                    }
+                // 与输出的噪声清理保持一致，避免数值非零却在显示时变成假零根。
+                const candidates = roots.filter((root) => root !== null).map((root) => Public.zeroCorrect(root));
 
-                    // 与输出的噪声清理保持一致，避免数值非零却在显示时变成假零根。
-                    const candidate = Public.zeroCorrect(root);
+                const reliable = candidates.every((candidate) => {
                     const residual = MathPlus.abs(PowerFunctionTools._getPowerFunctionValue(workCoeffs, candidate)).re;
                     if (residual.isZero()) {
                         return true;
@@ -5699,9 +5748,15 @@
                     // 用 Σ|aᵢ||x|ⁱ 归一化残差，兼容大根、复根及系数整体缩放。
                     const magnitude = MathPlus.abs(candidate);
                     const scale = PowerFunctionTools._getPowerFunctionValue(workCoeffs.map((value) => MathPlus.abs(value)), magnitude).re;
+
                     return BigNumber.getMag(residual) <= BigNumber.getMag(scale) - requiredDigits;
-                });
+                }) && PowerFunctionTools._checkRootSet(workCoeffs, candidates, requiredDigits);
+
                 if (reliable || workAcc >= CalcConfig.MAX_GLOBAL_CALC_ACCURACY) {
+                    if (!reliable) {
+                        console.warn(`[PowerFunctionTools] Maximum working precision (${workAcc} digits) reached, but the residual or root set coefficient check still fails. Due to insufficient precision, the computed roots may be unreliable.`);
+                    }
+
                     return roots.map((root) => root === null ? null : new ComplexNumber(root, {acc}));
                 }
                 workAcc = Math.min(CalcConfig.MAX_GLOBAL_CALC_ACCURACY, workAcc * 2);
@@ -6189,20 +6244,20 @@
          *
          * @param {Array<string|number|bigint|BigNumber|ComplexNumber|Array>} list - 长度固定为 5、按降幂排列的
          *   实系数 `[a, b, c, d, e]`（对应 ax⁴ + bx³ + cx² + dx + e，低次多项式的高次项须以 0 填充）。
-         *   前导零会自动降阶，任一非零虚部都会拒绝整次分析，输入数组不会被排序或改写。
+         *   前导零会自动降阶，消除自身舍入噪声后仍非零的虚部会拒绝整次分析，输入数组不会被排序或改写。
          * @returns {PowerFunctionAnalysisResult} 字段固定的分析结果；低次多项式不适用的区间或点仍以
          *   `[['null','null']]` 保留，避免 UI 按次数猜测缺失字段。所有边界、坐标和根均为显示字符串。
          * @throws {Error} 系数包含复数时抛出。
          */
         static powerFunctionAnalysis(list) {
             const result = {};
-            // 系数保留原始计算结果，显示时再归整微小分量。
+            // 校验前只消除虚部自身的舍入噪声，显示时再归整其他微小分量。
             const
-                inputA = MathPlus.calc(list[0])[0],
-                inputB = MathPlus.calc(list[1])[0],
-                inputC = MathPlus.calc(list[2])[0],
-                inputD = MathPlus.calc(list[3])[0],
-                inputE = MathPlus.calc(list[4])[0];
+                inputA = Public.realInputCorrect(MathPlus.calc(list[0])[0]),
+                inputB = Public.realInputCorrect(MathPlus.calc(list[1])[0]),
+                inputC = Public.realInputCorrect(MathPlus.calc(list[2])[0]),
+                inputD = Public.realInputCorrect(MathPlus.calc(list[3])[0]),
+                inputE = Public.realInputCorrect(MathPlus.calc(list[4])[0]);
             if (!inputA.onlyReal || !inputB.onlyReal || !inputC.onlyReal || !inputD.onlyReal || !inputE.onlyReal) {
                 throw new Error('[PowerFunctionTools] Complex number appear in the input.');
             }
@@ -6430,7 +6485,7 @@
          *
          * @param {ComplexNumber|string|number} z - 可解析为实数或复数的被开方数；结果对象同时保留
          *   规范化后的 `z` 字符串、通式以及按 `k` 排列的数值根。
-         * @param {ComplexNumber|string|number} n - 必须先为纯实数，再在精度修正后成为严格正整数；`n` 个不同根中
+         * @param {ComplexNumber|string|number} n - 消除虚部自身舍入噪声后须为纯实数，再经整数修正成为严格正整数；`n` 个不同根中
          *   最多展示 `CalcConfig.RADICAL_FUNCTION_MAX_SHOW_RESULTS` 个，其余通过 `overflow` 标记。
          * @returns {{z:string, n:string, formula:string, kRange:[string,string], numericalResults:Array<string>, overflow:boolean}}
          *   固定结构的根分析结果：`z`、`n` 是规范化输入；`formula` 是含 `[k]` 的极坐标通式；
@@ -6440,9 +6495,9 @@
          */
         static radicalFunctionAnalysis(z, n) {
             z = MathPlus.calc(z)[0];
-            n = MathPlus.calc(n)[0];
+            n = Public.realInputCorrect(MathPlus.calc(n)[0]);
 
-            // 先验证实数类型，再修正实数整数的计算误差。
+            // 先消除虚部自身噪声并验证实数类型，再修正实数整数的计算误差。
             if (!n.onlyReal) {
                 throw new Error('[RadicalFunctionTools] n can only be a positive integer.');
             }
@@ -6505,7 +6560,7 @@
          * @param {string} g - 使用内部词元书写的 `g(x)` 函数体；可通过 `[f]` 调用 `f`，
          *   其失败位置与 `f` 独立记录。
          * @param {string|number|bigint|BigNumber|ComplexNumber} start - 闭区间实数起点；表达式的
-         *   原始计算结果不得带非零虚部，且不得大于 `end`。
+         *   消除自身舍入噪声后不得带非零虚部，且不得大于 `end`。
          * @param {string|number|bigint|BigNumber|ComplexNumber} step - 严格大于零的纯实步长；决定显示点间距。
          *   达到最大展示数量时停止继续分配，并在结果尾部放置省略标记。
          * @param {string|number|bigint|BigNumber|ComplexNumber} end - 闭区间实数终点；
@@ -6565,10 +6620,10 @@
         static* _sample(f, g, start, step, end, onStep) {
             const acc = CalcConfig.globalCalcAccuracy;
             const formatOptions = {acc: CalcConfig.outputAccuracy, printMode: CalcConfig.globalPrintMode};
-            // 范围参数在显示归整前校验，精确的微小虚部同样属于复数。
-            start = MathPlus.calc(start, {acc})[0];
-            step = MathPlus.calc(step, {acc})[0];
-            end = MathPlus.calc(end, {acc})[0];
+            // 校验前只消除虚部自身噪声，精确的微小虚部同样属于复数。
+            start = Public.realInputCorrect(MathPlus.calc(start, {acc})[0]);
+            step = Public.realInputCorrect(MathPlus.calc(step, {acc})[0]);
+            end = Public.realInputCorrect(MathPlus.calc(end, {acc})[0]);
 
             if (!start.onlyReal || !step.onlyReal || !end.onlyReal) {
                 throw new Error('[FuncValueListTools] Complex number appear in the input.');
@@ -6619,8 +6674,11 @@
             let k = 0;
             let offset = new ComplexNumber(0, {acc});
             let currentX = start;
-            // 按相对起点的位移判断边界，避免微小步长与起点相加后舍入回终点。
-            while (!MathPlus.minus(offset, range).re.isPositive() && k < maxCount) {
+            // 同时检查位移和采样值，防止加法舍入回终点或区间长度舍入放过越界点。
+            const isWithinRange = () => !MathPlus.minus(offset, range).re.isPositive()
+                && !MathPlus.minus(currentX, end).re.isPositive();
+
+            while (k < maxCount && isWithinRange()) {
                 varList.push(Public.idealizationToString(currentX, formatOptions));
                 resultF.push(formatValue(compiledF, contextF, currentX));
                 resultG.push(formatValue(compiledG, contextG, currentX));
@@ -6634,7 +6692,7 @@
                 }
             }
 
-            if (k === maxCount && !MathPlus.minus(offset, range).re.isPositive()) {
+            if (k === maxCount && isWithinRange()) {
                 varList.push('[print_content_omit]');
                 resultF.push('[not_applicable]');
                 resultG.push('[not_applicable]');
