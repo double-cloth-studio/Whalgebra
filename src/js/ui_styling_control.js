@@ -717,7 +717,7 @@
          * @private
          */
         static _ILLEGAL_TOKEN_REGEX = new RegExp(
-                `\\[(${[...this._ILLEGAL_TOKENS]
+            `\\[(${[...this._ILLEGAL_TOKENS]
                 .sort((a, b) => b.length - a.length)
                 .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
                 .join('|')})\\]`,
