@@ -274,6 +274,23 @@
                 }
 
                 /**
+                 * 在实数输入校验前，仅消除虚部自身舍入噪声所能解释的残差。
+                 *
+                 * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 已求值的输入。
+                 * @returns {ComplexNumber} 保留原始实部的复数；精确非零虚部和超过噪声范围的虚部保持原值。
+                 */
+                static realInputCorrect(x) {
+                    const input = x instanceof ComplexNumber ? x : new ComplexNumber(x);
+                    if (input.onlyReal) {
+                        return input;
+                    }
+
+                    // 将虚部单独作为实数归整，避免实部量级参与相对判零。
+                    const imaginary = Public.zeroCorrect(input.im);
+                    return imaginary.isZero() ? new ComplexNumber(input.re) : input;
+                }
+
+                /**
                  * 将精度误差造成的近似整数恢复为整数。
                  *
                  * @param {ComplexNumber|string|number} n - 待修正的数值；仅当它在降低少量保护位后成为
@@ -6797,9 +6814,9 @@
                         }
                     }
                     for (let i = 0; i < listA.length; i++) {
-                        // 输入类型按原始分量校验，不能用显示归整抹去非零虚部。
-                        listA[i] = new ComplexNumber(listA[i]);
-                        listB[i] = new ComplexNumber(listB[i]);
+                        // 校验前只消除虚部自身的舍入噪声，不能按实部量级抹去虚部。
+                        listA[i] = Public.realInputCorrect(new ComplexNumber(listA[i]));
+                        listB[i] = Public.realInputCorrect(new ComplexNumber(listB[i]));
 
                         if (!listA[i].onlyReal) {
                             throw new Error('[StatisticsTools] Complex number appear in the inputA.');
@@ -7683,20 +7700,20 @@
                  *
                  * @param {Array<string|number|bigint|BigNumber|ComplexNumber|Array>} list - 长度固定为 5、按降幂排列的
                  *   实系数 `[a, b, c, d, e]`（对应 ax⁴ + bx³ + cx² + dx + e，低次多项式的高次项须以 0 填充）。
-                 *   前导零会自动降阶，任一非零虚部都会拒绝整次分析，输入数组不会被排序或改写。
+                 *   前导零会自动降阶，消除自身舍入噪声后仍非零的虚部会拒绝整次分析，输入数组不会被排序或改写。
                  * @returns {PowerFunctionAnalysisResult} 字段固定的分析结果；低次多项式不适用的区间或点仍以
                  *   `[['null','null']]` 保留，避免 UI 按次数猜测缺失字段。所有边界、坐标和根均为显示字符串。
                  * @throws {Error} 系数包含复数时抛出。
                  */
                 static powerFunctionAnalysis(list) {
                     const result = {};
-                    // 系数保留原始计算结果，显示时再归整微小分量。
+                    // 校验前只消除虚部自身的舍入噪声，显示时再归整其他微小分量。
                     const
-                        inputA = MathPlus.calc(list[0])[0],
-                        inputB = MathPlus.calc(list[1])[0],
-                        inputC = MathPlus.calc(list[2])[0],
-                        inputD = MathPlus.calc(list[3])[0],
-                        inputE = MathPlus.calc(list[4])[0];
+                        inputA = Public.realInputCorrect(MathPlus.calc(list[0])[0]),
+                        inputB = Public.realInputCorrect(MathPlus.calc(list[1])[0]),
+                        inputC = Public.realInputCorrect(MathPlus.calc(list[2])[0]),
+                        inputD = Public.realInputCorrect(MathPlus.calc(list[3])[0]),
+                        inputE = Public.realInputCorrect(MathPlus.calc(list[4])[0]);
                     if (!inputA.onlyReal || !inputB.onlyReal || !inputC.onlyReal || !inputD.onlyReal || !inputE.onlyReal) {
                         throw new Error('[PowerFunctionTools] Complex number appear in the input.');
                     }
@@ -7924,7 +7941,7 @@
                  *
                  * @param {ComplexNumber|string|number} z - 可解析为实数或复数的被开方数；结果对象同时保留
                  *   规范化后的 `z` 字符串、通式以及按 `k` 排列的数值根。
-                 * @param {ComplexNumber|string|number} n - 必须先为纯实数，再在精度修正后成为严格正整数；`n` 个不同根中
+                 * @param {ComplexNumber|string|number} n - 消除虚部自身舍入噪声后须为纯实数，再经整数修正成为严格正整数；`n` 个不同根中
                  *   最多展示 `CalcConfig.RADICAL_FUNCTION_MAX_SHOW_RESULTS` 个，其余通过 `overflow` 标记。
                  * @returns {{z:string, n:string, formula:string, kRange:[string,string], numericalResults:Array<string>, overflow:boolean}}
                  *   固定结构的根分析结果：`z`、`n` 是规范化输入；`formula` 是含 `[k]` 的极坐标通式；
@@ -7934,9 +7951,9 @@
                  */
                 static radicalFunctionAnalysis(z, n) {
                     z = MathPlus.calc(z)[0];
-                    n = MathPlus.calc(n)[0];
+                    n = Public.realInputCorrect(MathPlus.calc(n)[0]);
 
-                    // 先验证实数类型，再修正实数整数的计算误差。
+                    // 先消除虚部自身噪声并验证实数类型，再修正实数整数的计算误差。
                     if (!n.onlyReal) {
                         throw new Error('[RadicalFunctionTools] n can only be a positive integer.');
                     }
@@ -7999,7 +8016,7 @@
                  * @param {string} g - 使用内部词元书写的 `g(x)` 函数体；可通过 `[f]` 调用 `f`，
                  *   其失败位置与 `f` 独立记录。
                  * @param {string|number|bigint|BigNumber|ComplexNumber} start - 闭区间实数起点；表达式的
-                 *   原始计算结果不得带非零虚部，且不得大于 `end`。
+                 *   消除自身舍入噪声后不得带非零虚部，且不得大于 `end`。
                  * @param {string|number|bigint|BigNumber|ComplexNumber} step - 严格大于零的纯实步长；决定显示点间距。
                  *   达到最大展示数量时停止继续分配，并在结果尾部放置省略标记。
                  * @param {string|number|bigint|BigNumber|ComplexNumber} end - 闭区间实数终点；
@@ -8059,10 +8076,10 @@
                 static* _sample(f, g, start, step, end, onStep) {
                     const acc = CalcConfig.globalCalcAccuracy;
                     const formatOptions = {acc: CalcConfig.outputAccuracy, printMode: CalcConfig.globalPrintMode};
-                    // 范围参数在显示归整前校验，精确的微小虚部同样属于复数。
-                    start = MathPlus.calc(start, {acc})[0];
-                    step = MathPlus.calc(step, {acc})[0];
-                    end = MathPlus.calc(end, {acc})[0];
+                    // 校验前只消除虚部自身噪声，精确的微小虚部同样属于复数。
+                    start = Public.realInputCorrect(MathPlus.calc(start, {acc})[0]);
+                    step = Public.realInputCorrect(MathPlus.calc(step, {acc})[0]);
+                    end = Public.realInputCorrect(MathPlus.calc(end, {acc})[0]);
 
                     if (!start.onlyReal || !step.onlyReal || !end.onlyReal) {
                         throw new Error('[FuncValueListTools] Complex number appear in the input.');

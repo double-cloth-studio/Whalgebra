@@ -7981,6 +7981,632 @@
         "outputAccuracy": 12
       },
       "readonlyConfig": true
+    },
+    {
+      "description": [
+        "[input-type:noise] 五个系数位置均接受舍入噪声虚部，包括实部为零的高次项（36 位）"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                "0+(1/3*3-1)*[i]",
+                0,
+                0,
+                1,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.roots"
+          },
+          "expected": [
+            "-1"
+          ],
+          "label": "第 1 个系数消除虚部舍入噪声后仍得到根 -1"
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                "0+(1/3*3-1)*[i]",
+                0,
+                1,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.roots"
+          },
+          "expected": [
+            "-1"
+          ],
+          "label": "第 2 个系数消除虚部舍入噪声后仍得到根 -1"
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                "0+(1/3*3-1)*[i]",
+                1,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.roots"
+          },
+          "expected": [
+            "-1"
+          ],
+          "label": "第 3 个系数消除虚部舍入噪声后仍得到根 -1"
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                0,
+                "1+(1/3*3-1)*[i]",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.roots"
+          },
+          "expected": [
+            "-1"
+          ],
+          "label": "第 4 个系数消除虚部舍入噪声后仍得到根 -1"
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                0,
+                1,
+                "1+(1/3*3-1)*[i]"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.roots"
+          },
+          "expected": [
+            "-1"
+          ],
+          "label": "第 5 个系数消除虚部舍入噪声后仍得到根 -1"
+        }
+      ]
+    },
+    {
+      "description": [
+        "[input-type:noise] 五个系数位置仍拒绝与舍入残差同量级的精确虚部（36 位）"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                "1-(1E-36)*[i]",
+                0,
+                0,
+                1,
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                "1-(1E-36)*[i]",
+                0,
+                1,
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                "1-(1E-36)*[i]",
+                1,
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                0,
+                "1-(1E-36)*[i]",
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                0,
+                1,
+                "1-(1E-36)*[i]"
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        }
+      ]
+    },
+    {
+      "description": [
+        "[input-type:noise] 五个系数位置仍拒绝超过自身噪声范围的虚部（36 位）"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                "1+(1/3*3-1+1E-30)*[i]",
+                0,
+                0,
+                1,
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                "1+(1/3*3-1+1E-30)*[i]",
+                0,
+                1,
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                "1+(1/3*3-1+1E-30)*[i]",
+                1,
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                0,
+                "1+(1/3*3-1+1E-30)*[i]",
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                0,
+                1,
+                "1+(1/3*3-1+1E-30)*[i]"
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        }
+      ]
+    },
+    {
+      "description": [
+        "[input-type:noise] 五个系数位置均接受舍入噪声虚部，包括实部为零的高次项（220 位）"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                "0+(1/3*3-1)*[i]",
+                0,
+                0,
+                1,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.roots"
+          },
+          "expected": [
+            "-1"
+          ],
+          "label": "第 1 个系数消除虚部舍入噪声后仍得到根 -1"
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                "0+(1/3*3-1)*[i]",
+                0,
+                1,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.roots"
+          },
+          "expected": [
+            "-1"
+          ],
+          "label": "第 2 个系数消除虚部舍入噪声后仍得到根 -1"
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                "0+(1/3*3-1)*[i]",
+                1,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.roots"
+          },
+          "expected": [
+            "-1"
+          ],
+          "label": "第 3 个系数消除虚部舍入噪声后仍得到根 -1"
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                0,
+                "1+(1/3*3-1)*[i]",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.roots"
+          },
+          "expected": [
+            "-1"
+          ],
+          "label": "第 4 个系数消除虚部舍入噪声后仍得到根 -1"
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                0,
+                1,
+                "1+(1/3*3-1)*[i]"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.roots"
+          },
+          "expected": [
+            "-1"
+          ],
+          "label": "第 5 个系数消除虚部舍入噪声后仍得到根 -1"
+        }
+      ]
+    },
+    {
+      "description": [
+        "[input-type:noise] 五个系数位置仍拒绝与舍入残差同量级的精确虚部（220 位）"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                "1-(1E-220)*[i]",
+                0,
+                0,
+                1,
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                "1-(1E-220)*[i]",
+                0,
+                1,
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                "1-(1E-220)*[i]",
+                1,
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                0,
+                "1-(1E-220)*[i]",
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                0,
+                1,
+                "1-(1E-220)*[i]"
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        }
+      ]
+    },
+    {
+      "description": [
+        "[input-type:noise] 五个系数位置仍拒绝超过自身噪声范围的虚部（220 位）"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                "1+(1/3*3-1+1E-214)*[i]",
+                0,
+                0,
+                1,
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                "1+(1/3*3-1+1E-214)*[i]",
+                0,
+                1,
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                "1+(1/3*3-1+1E-214)*[i]",
+                1,
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                0,
+                "1+(1/3*3-1+1E-214)*[i]",
+                1
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                0,
+                0,
+                1,
+                "1+(1/3*3-1+1E-214)*[i]"
+              ]
+            ]
+          },
+          "expected": "[PowerFunctionTools] Complex number appear in the input.",
+          "compare": "throws"
+        }
+      ]
     }
   ]
 }
