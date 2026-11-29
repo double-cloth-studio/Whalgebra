@@ -2491,11 +2491,11 @@
         }
 
         /**
-         * 计算主立方根；实数使用牛顿迭代，复数使用幂运算。
+         * 计算立方根；实数及复数均先按十进制指数缩放，再使用牛顿迭代。
          *
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 被开方数；纯实数返回保持实数符号的
          *   实立方根，一般复数返回主立方根，二者在负实数上的分支约定不同。
-         * @returns {ComplexNumber} 主立方根。
+         * @returns {ComplexNumber} 实立方根，或非实输入的主立方根。
          */
         static cbrt(x) {
             const input = MathPlus._complexInput(x);
@@ -2590,6 +2590,51 @@
                 return new ComplexNumber(finalReal, {acc: acc});
             }
 
+            // 把最大分量缩放到 [1, 1000)，避免原输入的平方溢出或下溢。
+            const workAcc = acc + 6;
+            const major = BigNumber.getMag(input.re) >= BigNumber.getMag(input.im) ? input.re : input.im;
+            const mantissaLen = BigNumber.decimalLengthBigInt(major.mantissa);
+            const sciExpBig = BigInt(major.power) + BigInt(mantissaLen - 1);
+            const r = ((sciExpBig % 3n) + 3n) % 3n;
+            const k = Number((sciExpBig - r) / 3n);
+            const scaled = new ComplexNumber(input, {acc: workAcc, pow: -3 * k});
+            const nativePart = (part) => {
+                const low = new BigNumber(part, {acc: 15});
+                return Number(low.mantissa) * (10 ** low.power);
+            };
+            const re = nativePart(scaled.re);
+            const im = nativePart(scaled.im);
+            const radius = Math.cbrt(Math.hypot(re, im));
+            // 主辐角的三分之一位于 (-π/3, π/3)；原生三角函数仅提供迭代初值。
+            const angle = Math.atan2(im, re) / 3;
+            let result = new ComplexNumber([
+                new BigNumber(radius * Math.cos(angle), {acc: workAcc}),
+                new BigNumber(radius * Math.sin(angle), {acc: workAcc})
+            ]);
+            const two = [0, 2n, workAcc];
+            const three = [0, 3n, workAcc];
+            const max = Math.max(20, Math.ceil(Math.log2(workAcc)) + 10);
+            let previousDiff = [Infinity, Infinity];
+
+            for (let i = 0; i < max; i++) {
+                const mid = result;
+                // w_(n+1) = (2w_n + z/w_n²)/3；保留微小分量，避免经极角还原时相消。
+                result = MathPlus.divide(MathPlus.plus(
+                    MathPlus.times(two, mid),
+                    MathPlus.divide(scaled, MathPlus.times(mid, mid))
+                ), three);
+                const difference = MathPlus.minus(mid, result);
+                const diff = [BigNumber.getMag(difference.re), BigNumber.getMag(difference.im)];
+                const mags = [BigNumber.getMag(result.re), BigNumber.getMag(result.im)];
+                // 两个分量分别按相对精度收敛；初值虚部下溢为零时仍需继续细化。
+                if (diff.every((mag, j) => mag === -Infinity ||
+                    mag <= mags[j] - acc - 2 || (mag <= mags[j] - acc && mag >= previousDiff[j]))) {
+                    return new ComplexNumber(result, {acc, pow: k});
+                }
+                previousDiff = diff;
+            }
+
+            console.warn(`[MathPlus] Cube root (${input.toString()}) calculation takes too long.`);
             return MathPlus.pow(input, MathPlus.divide([0, 1n, acc], [0, 3n, acc]));
         }
 

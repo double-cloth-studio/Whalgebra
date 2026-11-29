@@ -1007,7 +1007,7 @@
   },
   {
     "description": [
-      "[sqrt] 复数走 pow 分支"
+      "[sqrt] 复数直接计算主平方根分量"
     ],
     "function": "sqrt",
     "args": [
@@ -1017,7 +1017,7 @@
   },
   {
     "description": [
-      "[sqrt] 超大实数走备用 exp/ln 分支"
+      "[sqrt] 超大实数按十进制指数缩放"
     ],
     "function": "sqrt",
     "args": [
@@ -1057,7 +1057,7 @@
   },
   {
     "description": [
-      "[cbrt] 复数走 pow 分支"
+      "[cbrt] 复数缩放后牛顿迭代"
     ],
     "function": "cbrt",
     "args": [
@@ -1067,7 +1067,7 @@
   },
   {
     "description": [
-      "[cbrt] 超大实数走备用 pow 分支"
+      "[cbrt] 超大实数按十进制指数缩放"
     ],
     "function": "cbrt",
     "args": [
@@ -25898,6 +25898,872 @@
           "$ref": "exact"
         },
         "compare": "same"
+      }
+    ]
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：2+11[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "2+11[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "2+[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：2-11[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "2-11[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "2-[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：-2+11[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "-2+11[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.86602540378443864676372317075+1.23205080756887729352744634151[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：-2-11[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "-2-11[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.86602540378443864676372317075-1.23205080756887729352744634151[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：0+8[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "0+8[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.73205080756887729352744634151+[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：0-8[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "0-8[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.73205080756887729352744634151-[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：1+1E-1000[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "1+1E-1000[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：1-1E-1000[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "1-1E-1000[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：-1+1E-240[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "-1+1E-240[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "0.5+0.866025403784438646763723170753[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：-1-1E-240[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "-1-1E-240[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "0.5-0.866025403784438646763723170753[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：1E-240+1[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "1E-240+1[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "0.866025403784438646763723170753+0.5[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：-1E-240-1[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "-1E-240-1[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "0.866025403784438646763723170753-0.5[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：1E1501+1E1500[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "1E1501+1E1500[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "2.15681969059808120186246379935E+500+7.16821459795457384830378494522E+498*[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：-1E1501-1E1500[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "-1E1501-1E1500[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "1.14048840471511177444725188052E+500-1.83201957045065843403425655871E+500*[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：1E-1501+1E-1502[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "1E-1501+1E-1502[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "4.64672716156834042762937947758E-501+1.54434501954262863027045619752E-502*[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：-1E-1501-1E-1502[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "-1E-1501-1E-1502[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 30
+    },
+    "expected": "2.45710778269735938906225224324E-501-3.94696651539620906586630828981E-501*[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：2+11[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "2+11[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "2+[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：2-11[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "2-11[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "2-[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：-2+11[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "-2+11[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.866025403784438646763723170752936183471402626905190314027903489725966508454400018540573093378624288+1.232050807568877293527446341505872366942805253810380628055806979451933016908800037081146186757248576[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：-2-11[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "-2-11[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.866025403784438646763723170752936183471402626905190314027903489725966508454400018540573093378624288-1.232050807568877293527446341505872366942805253810380628055806979451933016908800037081146186757248576[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：0+8[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "0+8[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.732050807568877293527446341505872366942805253810380628055806979451933016908800037081146186757248576+[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：0-8[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "0-8[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.732050807568877293527446341505872366942805253810380628055806979451933016908800037081146186757248576-[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：1+1E-1000[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "1+1E-1000[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：1-1E-1000[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "1-1E-1000[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：-1+1E-240[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "-1+1E-240[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "0.5+0.8660254037844386467637231707529361834714026269051903140279034897259665084544000185405730933786242878[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：-1-1E-240[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "-1-1E-240[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "0.5-0.8660254037844386467637231707529361834714026269051903140279034897259665084544000185405730933786242878[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：1E-240+1[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "1E-240+1[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "0.8660254037844386467637231707529361834714026269051903140279034897259665084544000185405730933786242878+0.5[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：-1E-240-1[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "-1E-240-1[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "0.8660254037844386467637231707529361834714026269051903140279034897259665084544000185405730933786242878-0.5[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：1E1501+1E1500[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "1E1501+1E1500[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "2.156819690598081201862463799353032062034430702806375716574545883264990131256347814206027403772646016E+500+7.168214597954573848303784945216566847749316892698246153459814281439126136689818986749273192697398796E+498*[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：-1E1501-1E1500[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "-1E1501-1E1500[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "1.140488404715111774447251880517158945845345222138979188962311433139516691435492713958106695056519693E+500-1.832019570450658434034256558714515035223751883562143217781213762557514789526182990271493612935389725E+500*[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：1E-1501+1E-1502[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "1E-1501+1E-1502[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "4.646727161568340427629379477584278430297318111268195269345935857612042028305217167554269261793622025E-501+1.544345019542628630270456197518453586679426007789198303741175528437582901425910650236456178200226578E-502*[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 四象限、轴附近或极端量级：-1E-1501-1E-1502[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "cbrt",
+    "args": [
+      "-1E-1501-1E-1502[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 100
+    },
+    "expected": "2.457107782697359389062252243244295132483152645833158818258580782698184132255975815761460614290525998E-501-3.946966515396209065866308289812347079637304954942687492754068951822185441403219979686851608190328862E-501*[i]"
+  },
+  {
+    "description": [
+      "[cbrt-complex] 复用输入精度、保持冻结输入不变且直接迭代求主值"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 12
+    },
+    "readonlyConfig": true,
+    "steps": [
+      {
+        "let": "powCalls",
+        "value": {
+          "$spy": "MathPlus.pow"
+        }
+      },
+      {
+        "let": "lnCalls",
+        "value": {
+          "$spy": "MathPlus.ln"
+        }
+      },
+      {
+        "let": "expCalls",
+        "value": {
+          "$spy": "MathPlus.exp"
+        }
+      },
+      {
+        "let": "argCalls",
+        "value": {
+          "$spy": "MathPlus.arg"
+        }
+      },
+      {
+        "let": "sinCalls",
+        "value": {
+          "$spy": "MathPlus.sin"
+        }
+      },
+      {
+        "let": "cosCalls",
+        "value": {
+          "$spy": "MathPlus.cos"
+        }
+      },
+      {
+        "let": "input",
+        "value": {
+          "$freeze": {
+            "$new": "ComplexNumber",
+            "args": [
+              "2+11[i]",
+              {
+                "acc": 36
+              }
+            ]
+          }
+        }
+      },
+      {
+        "let": "value",
+        "value": {
+          "$call": "MathPlus.cbrt",
+          "args": [
+            {
+              "$ref": "input"
+            }
+          ]
+        }
+      },
+      {
+        "actual": {
+          "$ref": "value.acc"
+        },
+        "expected": 36
+      },
+      {
+        "actual": {
+          "$call": "value.toString",
+          "args": [
+            {
+              "acc": 30
+            }
+          ]
+        },
+        "expected": "2+[i]"
+      },
+      {
+        "actual": {
+          "$call": "input.toString",
+          "args": [
+            {
+              "acc": 30
+            }
+          ]
+        },
+        "expected": "2+11[i]"
+      },
+      {
+        "actual": {
+          "$ref": "powCalls.length"
+        },
+        "expected": 0
+      },
+      {
+        "actual": {
+          "$ref": "lnCalls.length"
+        },
+        "expected": 0
+      },
+      {
+        "actual": {
+          "$ref": "expCalls.length"
+        },
+        "expected": 0
+      },
+      {
+        "actual": {
+          "$ref": "argCalls.length"
+        },
+        "expected": 0
+      },
+      {
+        "actual": {
+          "$ref": "sinCalls.length"
+        },
+        "expected": 0
+      },
+      {
+        "actual": {
+          "$ref": "cosCalls.length"
+        },
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "description": [
+      "[cbrt-complex] 元组构造的极端指数 -1500000 按三倍指数缩放"
+    ],
+    "steps": [
+      {
+        "let": "input",
+        "value": {
+          "$new": "ComplexNumber",
+          "args": [
+            [
+              [
+                -1500000,
+                {
+                  "$bigint": "2"
+                },
+                36
+              ],
+              [
+                -1500000,
+                {
+                  "$bigint": "11"
+                },
+                36
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "let": "value",
+        "value": {
+          "$call": "MathPlus.cbrt",
+          "args": [
+            {
+              "$ref": "input"
+            }
+          ]
+        }
+      },
+      {
+        "actual": {
+          "$ref": "value.re.mantissa"
+        },
+        "expected": {
+          "$bigint": "2"
+        }
+      },
+      {
+        "actual": {
+          "$ref": "value.im.mantissa"
+        },
+        "expected": {
+          "$bigint": "1"
+        }
+      },
+      {
+        "actual": {
+          "$ref": "value.re.power"
+        },
+        "expected": -500000
+      },
+      {
+        "actual": {
+          "$ref": "value.im.power"
+        },
+        "expected": -500000
+      },
+      {
+        "actual": {
+          "$ref": "value.acc"
+        },
+        "expected": 36
+      }
+    ]
+  },
+  {
+    "description": [
+      "[cbrt-complex] 元组构造的极端指数 1500000 按三倍指数缩放"
+    ],
+    "steps": [
+      {
+        "let": "input",
+        "value": {
+          "$new": "ComplexNumber",
+          "args": [
+            [
+              [
+                1500000,
+                {
+                  "$bigint": "2"
+                },
+                36
+              ],
+              [
+                1500000,
+                {
+                  "$bigint": "11"
+                },
+                36
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "let": "value",
+        "value": {
+          "$call": "MathPlus.cbrt",
+          "args": [
+            {
+              "$ref": "input"
+            }
+          ]
+        }
+      },
+      {
+        "actual": {
+          "$ref": "value.re.mantissa"
+        },
+        "expected": {
+          "$bigint": "2"
+        }
+      },
+      {
+        "actual": {
+          "$ref": "value.im.mantissa"
+        },
+        "expected": {
+          "$bigint": "1"
+        }
+      },
+      {
+        "actual": {
+          "$ref": "value.re.power"
+        },
+        "expected": 500000
+      },
+      {
+        "actual": {
+          "$ref": "value.im.power"
+        },
+        "expected": 500000
+      },
+      {
+        "actual": {
+          "$ref": "value.acc"
+        },
+        "expected": 36
+      }
+    ]
+  },
+  {
+    "description": [
+      "[cbrt-complex] 实部或虚部的输入噪声传播到两个结果分量"
+    ],
+    "steps": [
+      {
+        "let": "input",
+        "value": {
+          "$new": "ComplexNumber",
+          "args": [
+            "2+11[i]",
+            {
+              "acc": 36,
+              "noiseMag": [
+                -12,
+                -20
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "let": "value",
+        "value": {
+          "$call": "MathPlus.cbrt",
+          "args": [
+            {
+              "$ref": "input"
+            }
+          ]
+        }
+      },
+      {
+        "actual": {
+          "$ref": "value.re.noiseMag"
+        },
+        "expected": -14,
+        "compare": "gte"
+      },
+      {
+        "actual": {
+          "$ref": "value.im.noiseMag"
+        },
+        "expected": -14,
+        "compare": "gte"
+      }
+    ]
+  },
+  {
+    "description": [
+      "[cbrt-complex] 实部或虚部的输入噪声传播到两个结果分量"
+    ],
+    "steps": [
+      {
+        "let": "input",
+        "value": {
+          "$new": "ComplexNumber",
+          "args": [
+            "2+11[i]",
+            {
+              "acc": 36,
+              "noiseMag": [
+                {
+                  "$number": "-Infinity"
+                },
+                -12
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "let": "value",
+        "value": {
+          "$call": "MathPlus.cbrt",
+          "args": [
+            {
+              "$ref": "input"
+            }
+          ]
+        }
+      },
+      {
+        "actual": {
+          "$ref": "value.re.noiseMag"
+        },
+        "expected": -14,
+        "compare": "gte"
+      },
+      {
+        "actual": {
+          "$ref": "value.im.noiseMag"
+        },
+        "expected": -14,
+        "compare": "gte"
       }
     ]
   }
