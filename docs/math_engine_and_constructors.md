@@ -32,13 +32,17 @@ console.log(normalized); // "2[cdot](3+4)"
 
 绝对值内部的隐式乘法分母在闭合竖线前补齐括号。例如，`|1/2[x]|+1` 规范化为 `|1/(2[cdot][x])|+1`。
 
-同一个表达式需要多次求值时，可以用 `MathPlus.compile(expr)` 取得规范化表达式 `expr` 和逆波兰指令 `rpn`。用 `MathPlus.evalRPN(rpn, context)` 执行指令并返回 `ComplexNumber`。每次求值可独立指定 `unknown`、`acc` 及 `f`、`g`。函数体可传原始表达式或 `compile` 的返回对象。
+## 编译与复用
+
+同一个表达式需要多次求值时，用 `MathPlus.compile(expr)` 取得规范化表达式 `expr` 和逆波兰指令 `rpn`。`MathPlus.evalRPN(rpn, context)` 执行指令并返回 `ComplexNumber`，每次可独立指定 `unknown`、`acc` 及 `f`、`g`。函数体可传原始表达式或 `compile` 的返回对象。
 
 ```javascript
 const compiled = MathPlus.compile("2[x]+1");
 console.log(compiled.expr); // "2[cdot][x]+1"
 console.log(MathPlus.evalRPN(compiled.rpn, { unknown: 3, acc: 60 }).toString()); // "7"
 ```
+
+字符串编译结果不绑定变量、函数或求值精度。内部按最近使用顺序缓存两份字符串函数体，缓存命中后仍使用本次上下文求值。直接向 `compile` 传入数值时，指令保留原数值操作数，`acc` 只影响编译对象的回显文本；数值已损失的有效位数不会因再次求值而恢复。
 
 ## 常用语法与静态方法
 
@@ -68,7 +72,7 @@ new BigNumber(x, { acc, pow: 0, noiseMag });
 
 内部表示为 `mantissa × 10^power`，其中 `mantissa` 为 `bigint`、`power` 为安全整数，`acc` 为有效位数，`noiseMag` 跟踪舍入噪声量级。支持十进制/科学记数法字符串、有限 `number`、`bigint`、已有实例、`[power, mantissa, acc?]` 元组和 `{ power, mantissa, acc }` 对象。元组和普通对象的整数尾数会转换为 `bigint`，按目标精度舍入并移除尾随零。
 
-科学记数法的指数只接受可带正负号的整数。字符串舍入后的数量级低于 `CalcConfig.MIN_INPUT_EXPONENT` 时按零处理。
+科学记数法的指数只接受可带正负号的整数。字符串舍入后的数量级低于 `CalcConfig.MIN_INPUT_EXPONENT` 时按零处理，归一化指数高于 `CalcConfig.MAX_INPUT_EXPONENT` 时抛错；这些输入限制与内部元组的安全整数指数范围不同。
 
 复制 `BigNumber` 零值时，`pow` 缩放后的内部指数仍归一化为 `0`。复制非零值时，缩放后的指数必须是安全整数。
 
@@ -104,11 +108,13 @@ console.log(MathPlus.abs(z).toString()); // "5"
 
 ## 噪声状态与对象传递
 
+数值实例按只读约定使用，运算可能直接复用已有实例；字段没有被冻结，调用方不应改写 `power`、`mantissa`、`acc`、`noiseMag` 或复数分量。
+
 `noiseMag` 是绝对十进制噪声量级上界，`-Infinity` 表示当前没有记录到截断或舍入噪声；它与有效位数 `acc` 分开维护。输入未发生舍入时可保留 `-Infinity`，有限精度舍入和算术运算会更新噪声。加法因量级差过大而直接返回较大项时，也会将被舍弃项计入结果噪声。
 
 复制 `BigNumber` 或 `ComplexNumber` 实例会继承噪声；通过 `pow` 选项进行十进制缩放时，噪声量级相应平移。`ComplexNumber` 的 `noiseMag` 选项还接受 `[realNoise, imagNoise]`，分别指定两分量的噪声。
 
-内置近似常量、乘方快路径和级数截断都会记录噪声。零分量统一使用 `-Infinity`。只从 `valueOf()` 的元组重建会丢失这些信息，尤其会影响近似 π 的整数倍角度归约。需要跨 Worker 传递数值时，`CalcTools.exec(..., { outputMode: 'mid' })` 和对应的 `WorkerTools.exec` 会同时返回 `result` 元组和 `noiseMag` 数组，可用 `new ComplexNumber(result, { noiseMag })` 恢复。字符串只保留文本表示，提高 `acc` 无法恢复已经丢失的信息。
+内置近似常量、乘方快路径和级数截断都会记录噪声。零分量统一使用 `-Infinity`。只从 `valueOf()` 的元组重建会丢失这些信息，尤其会影响近似 π 的整数倍角度归约。需要跨 Worker 传递数值时，`CalcTools.exec(..., { outputMode: 'mid' })` 和对应的 `WorkerTools.exec` 会同时返回 `result` 元组和 `noiseMag` 数组，可用 `new ComplexNumber(result, { noiseMag })` 恢复。跨 Worker 传递已有类实例会丢失原型，应使用该元组协议。字符串只保留文本表示，提高 `acc` 无法恢复已经丢失的信息。
 
 ## 精度与显示
 

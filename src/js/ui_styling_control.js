@@ -1317,18 +1317,18 @@
      * @property {number} poolSize - 当前可复用包装节点数。
      * @property {number} wrapperCount - 已出池且仍在使用的包装节点数。
      * @property {number} userElemCount - 当前登记的用户自带 `HTMLElement` 数量。
-     * @property {number} spacerTop - 顶部 spacer 当前高度（px）。
+     * @property {number} spacerTop - 顶部占位的实际像素值；压缩模式使用负边距时为负数。
      * @property {number} spacerBottom - 底部 spacer 当前高度（px）。
      * @property {ReadonlyArray<Readonly<{index:number,behavior:string,block?:string}>>} pendingScrollQueue -
-     *   暂停期间排队的滚动请求快照；队列及每个请求对象均冻结。
+     *   暂停或布局恢复期间暂存的滚动请求快照；队列及每个请求对象均冻结。
      */
 
     /**
      * 虚拟滚动控制器。
      * - 核心思路：仅渲染当前视口附近的少量 DOM 节点，通过上下两个占位 spacer
-     *   撑开滚动容器，从而在数百万条数据下保持流畅滚动。
-     * - 支持超长列表（超过浏览器单元素 12 MB 高度限制）的"高度压缩"模式。
-     * - 内置状态机（IDLE → RUNNING ⇄ PAUSED → DESTROYED），防止非法调用。
+     *   撑开滚动容器；所有条目共用采样得到的统一逻辑行高。
+     * - 逻辑高度超过内部安全阈值时，使用物理与虚拟坐标映射压缩滚动高度。
+     * - 内置状态机约束初始化、运行、暂停、清空与销毁阶段的合法转换。
      * - 通过 ResizeObserver（或 window.resize 降级）自动响应容器尺寸变化。
      */
     class VirtualScroll {
@@ -1341,12 +1341,12 @@
             /**
              * 创建有限状态机。
              *
-             * @param {string} initial - 初始状态名称；必须作为 `table` 的键存在，构造过程不触发
-             *   `onTransition`，只建立当前状态。
+             * @param {string} initial - 初始状态名称；必须作为 `table` 的键存在（由调用方保证），构造过程不触发
+             *   `onTransition`，只保存初始状态。
              * @param {Object<string, string[]>} table - 状态转换表；键为当前状态，值为允许的目标状态
-             *   数组。构造器冻结复制后的表与各目标数组，后续修改原对象不应作为改变状态机的方式。
-             * @param {((prev: string, next: string) => void)|null} [onTransition=null] - 合法且实际发生的
-             *   状态转换后同步调用；参数依次是旧状态和新状态。`null` 表示不监听，自转换不重复触发。
+             *   数组。构造器将各数组复制为 Set 并冻结外层表，后续修改原数组不影响转换规则。
+             * @param {((prev: string, next: string) => void)|null} [onTransition=null] - 每次允许的
+             *   状态转换后同步调用；参数依次是旧状态和新状态。`null` 表示不监听，允许的自转换也会触发。
              */
             constructor(initial, table, onTransition) {
                 this._state = initial;
@@ -1409,15 +1409,15 @@
 
         /**
          * 高度映射器。
-         * - 当列表总高度超过浏览器单元素高度上限（{@link _HeightMapper.MAX_ELEMENT_HEIGHT}，
-         *   约 12 MB px）时，自动进入"压缩模式"：
+         * - 当列表总高度超过内部安全阈值（{@link _HeightMapper.MAX_ELEMENT_HEIGHT}，
+         *   当前为 12,000,000 px）时，自动进入压缩模式：
          *   - 物理滚动高度固定为 `MAX_ELEMENT_HEIGHT`；
          *   - 通过 `scrollRatio` 在物理坐标与虚拟坐标之间线性映射。
          * - 不压缩时，虚拟坐标与物理坐标完全相同（ratio = 1）。
          */
         static _HeightMapper = class {
             /**
-             * 浏览器单个元素允许的最大像素高度（约 12,000,000 px）。
+             * 内部采用的安全物理高度阈值（12,000,000 px），用于规避浏览器滚动高度限制。
              * 超过此值将触发压缩模式。
              *
              * @type {number}
@@ -4884,8 +4884,7 @@
     /** 计算并渲染各模式的输出结果。 */
     class PrintManager {
         /**
-         * 定义了在用户输入时，用于防抖（debounce）UI更新（如模式0下的实时计算结果显示）的延迟时间（以毫秒为单位）。
-         * 这可以防止在用户快速连续输入时过于频繁地触发计算和DOM更新，从而提高性能和用户体验。
+         * 表达式实时预览的防抖间隔（毫秒），减少连续输入时的计算与 DOM 更新。
          *
          * @private
          * @readonly
@@ -4894,7 +4893,7 @@
         static _DELAY_TIME = 164;
 
         /**
-         * 定义了在用户输入时，用于防抖（debounce）UI更新（如模式0下的实时计算结果显示）的最长延迟时间（以毫秒为单位）。
+         * 连续输入时，实时预览防抖队列允许等待的最长时间（毫秒）。
          *
          * @private
          * @readonly

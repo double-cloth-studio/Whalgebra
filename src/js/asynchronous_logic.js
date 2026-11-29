@@ -41,7 +41,7 @@
                 _callableNames;
 
                 /**
-                 * 首次初始化后缓存的 Worker 脚本。
+                 * 构造时生成并缓存的 Worker 脚本；重启时复用。
                  * @type {string}
                  * @private
                  */
@@ -744,7 +744,7 @@
             class WorkerTools {
                 /**
                  * 执行耗时数学计算的 Worker。
-                 * 采用惰性加载策略，首次分发任务或重启时才真正构造实例。
+                 * 首次派发任务时惰性创建；尚未创建时调用 restart() 不会启动 Worker。
                  *
                  * @type {SyncWorker|null}
                  */
@@ -904,7 +904,7 @@
                  * @template T
                  * @param {string} funcName - 数学 Worker 已注册的公开函数名；故障重启后不会自动重试本次调用。
                  * @param {Array} [args=[]] - 可结构化克隆的位置参数；本方法会整体传给 `SyncWorker.exec`，不会改动
-                 *   数组内容。每次分发统一使用 `_WORKER_TIMEOUT` 作为最长执行时间。
+                 *   数组内容。发送后统一使用 `_WORKER_TIMEOUT` 计时，不包含等待初始化、取消探测或重启的时间。
                  * @param {object} [options={}] - 任务调度选项。
                  * @param {boolean} [options.cancellable=true] - 配置同步设为 false，避免被业务软取消丢弃。
                  * @returns {Promise<T>} 目标 Worker 方法的原始结果；Worker 意外终止或任务超时会触发重启，
@@ -1233,8 +1233,8 @@
                  * @param {'output'|'mid'} [options.outputMode='output'] - `output` 返回显示字符串，`mid` 保留可继续
                  *   计算的内部表示；后者的结果类型不能按普通字符串消费。
                  * @param {'algebra'|'polar'} [options.printMode] - 本任务的复数输出形式，不修改默认配置。
-                 * @param {string} [options.f] - 本任务中 `[f]` 对应的函数体，可引用 `[x]`、`[g]`。
-                 * @param {string} [options.g] - 本任务中 `[g]` 对应的函数体，可引用 `[x]`、`[f]`。
+                 * @param {string} [options.f] - 本任务中 `f` 对应的函数体，可引用 `[x]`、`g`。
+                 * @param {string} [options.g] - 本任务中 `g` 对应的函数体，可引用 `[x]`、`f`。
                  * @returns {Promise<{result:string|[[number,bigint,number],[number,bigint,number]],expr:string,noiseMag?:[number,number]}>}
                  *   `result` 为显示字符串或复数内部二元组；`mid` 额外返回两分量的 `noiseMag`；
                  *   `expr` 始终为规范化表达式。

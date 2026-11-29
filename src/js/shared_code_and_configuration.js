@@ -78,9 +78,9 @@
          * 返回数组差集 `arrA \\ arrB`。
          *
          * @param {Array<*>} arrA - 作为筛选基准的源数组；元素顺序与重复项会保留，方法不修改它。
-         * @param {Array<*>} arrB - 排除集合；通过 `Array#includes` 的 SameValueZero 规则逐项匹配，
+         * @param {Array<*>} arrB - 排除集合；先转换为 Set，按 SameValueZero 规则匹配，
          *   因而 `NaN` 可被排除，对象则只有同一引用才匹配。方法不要求该数组去重。
-         * @returns {Array<*>} 保持 `arrA` 原顺序的新数组；包含所有未被 `arrB.includes` 严格匹配的元素，
+         * @returns {Array<*>} 保持 `arrA` 原顺序的新数组；包含所有不在排除集合中的元素，
          *   不会修改两个输入数组，重复的保留元素也不会去重。
          * @private
          */
@@ -317,8 +317,8 @@
          * @param {object} [options={}] - 仅控制本次转换的格式化选项，不会改写 `CalcConfig` 的全局设置。
          * @param {number} [options.acc=CalcConfig.outputAccuracy] - 有效数字位数、精度比例或非正的原精度标记。
          *   - 若省略，则使用 `CalcConfig.outputAccuracy` 的当前值。
-         *   - 若 `acc >= 1`，它代表一个绝对的有效数字位数。
-         *   - 若 `0 < acc < 1`，它被视为一个比例，最终精度将是 `acc * CalcConfig.globalCalcAccuracy`。
+         *   - 若 `acc >= 1`，它代表绝对有效位数，但不超过输入数值的精度。
+         *   - 若 `0 < acc < 1`，以各输入数值的 `acc` 为基数向下取整，且至少输出 1 位。
          *   - 若 `acc <= 0`，它代表输出精度和输入一致。
          * @param {'algebra'|'polar'} [options.printMode=CalcConfig.globalPrintMode] - 复数输出形式：
          *   `algebra` 生成 `a+bi`，`polar` 生成模与辐角；实数在两种模式下都保持普通数值表示。
@@ -527,7 +527,7 @@
         }
 
         /**
-         * 按固定正步长依次计算从 `start` 到 `end` 的函数值，包含区间端点。
+         * 按固定正步长从 `start` 采样到不超过 `end` 的位置；仅在步长恰好到达时包含终点。
          *
          * 单次求值失败时不会中断计算，而是在对应位置记录 `"error"`。
          *
@@ -1162,7 +1162,7 @@
          * @returns {Object<string, [number, bigint, number]|{acc:number, g:[number, bigint, number], p:Array<[number, bigint, number]>}>}
          *   惰性解析且缓存的只读常量表。`e`、`pi`、`invTwoPi` 等基础项直接是
          *   `[power, mantissa, acc]`；`lanczos_n20`、`lanczos_n40`、`lanczos_n82`、`lanczos_n164`
-         *   则返回 `{acc, g, p}`，其中 `acc` 是适用精度上限，`g` 是参数元组，`p` 是系数元组数组。
+         *   则返回 `{acc, g, p}`，其中 `acc` 是级数求和的工作精度，`g` 是参数元组，`p` 是系数元组数组。
          */
         static get constants() {
             if (this._constantsCache) {
@@ -1193,10 +1193,10 @@
                 return [rawTuple[0], bigIntValue, rawTuple[2]];
             };
 
-            // Getter 在首次访问后由不可变值替换。
+            // 各 getter 首次访问后替换为不可重新赋值的缓存属性；内部数组和对象仍按只读约定使用。
             for (const key of Object.keys(this._rawConstants)) {
                 Object.defineProperty(target, key, {
-                    // 必须使用箭头函数保持 this 指向 CalcConfig，首次访问后由不可变数值元组替换。
+                    // 箭头函数保留 CalcConfig 的 this，首次访问后将解析结果缓存到当前属性。
                     get: () => {
                         const raw = this._rawConstants[key];
                         let val;
@@ -1205,7 +1205,7 @@
                             const lanczosObj = {acc: raw.acc};
 
                             Object.defineProperty(lanczosObj, 'g', {
-                                // 使用箭头函数保持词法闭包，首次访问后由不可变数值元组替换。
+                                // 首次访问时解析并缓存，后续读取直接返回同一结果。
                                 get: () => {
                                     const gVal = parseTuple(raw.g);
 
@@ -1222,7 +1222,7 @@
                             });
 
                             Object.defineProperty(lanczosObj, 'p', {
-                                // 使用箭头函数保持词法闭包，首次访问后由不可变数值元组替换。
+                                // 首次访问时解析并缓存，后续读取直接返回同一结果。
                                 get: () => {
                                     const pArray = raw.p.map(parseTuple);
 

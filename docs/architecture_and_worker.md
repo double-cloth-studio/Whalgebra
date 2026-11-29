@@ -11,6 +11,8 @@ UI → WorkerTools → SyncWorker → Worker 中的 CalcTools / 分析工具
 
 `SyncWorker` 把依赖类、静态状态和可调用函数序列化，生成 Blob URL 并启动 Worker，因此单文件版无需额外 `worker.js`。Worker 有独立上下文，参数和结果通过结构化克隆传输，不能直接访问主线程 DOM 或闭包变量。销毁时释放 Blob URL。
 
+结构化克隆不保留自定义类原型。传递计算结果时使用 `outputMode: 'mid'` 的元组和噪声字段，在接收端重建数值对象；不要将主线程的 `BigNumber` 或 `ComplexNumber` 实例直接当作跨线程数值协议。
+
 `SyncWorker` 在构造时校验配置并固化可调用函数名与 Worker 脚本。后续修改传入的配置对象不会改变此实例的函数表或重启后的脚本。
 
 `WorkerTools` 首次调用时创建单例 Worker，等待 `initEnv` 同步当前配置后再派发任务。`isReady` 表示实例存在、未终止，且已完成当前轮环境同步；初始化或重启后的同步尚未完成时为 `false`。`isRestarting` 表示重启 Promise 仍在进行。公开方法会自行等待初始化或重启，调用方无需轮询就绪状态。
@@ -39,11 +41,11 @@ console.log(r.result); // "1.4142136[toPolar]0.78539816"
 | `radicalFunctionAnalysis(z, n)` | `RadicalFunctionTools.radicalFunctionAnalysis` |
 | `valueList(f, g, start, step, end)` | `FuncValueListTools.valueList` |
 
-配置接口包括 `setCalcAccuracy` / `getCalcAccuracy`、`setOutputAccuracy` / `getOutputAccuracy`、`setPrintMode` / `getPrintMode`，均返回 Promise。通常从主线程 `CalcConfig` 设置应用默认值；单次表达式计算优先使用 `exec` 选项。
+配置接口包括 `setCalcAccuracy` / `getCalcAccuracy`、`setOutputAccuracy` / `getOutputAccuracy`、`setPrintMode` / `getPrintMode`，均返回 Promise。直接调用 setter 只修改当前 Worker，重启后仍以主线程 `CalcConfig` 为准。应用默认值从 `CalcConfig` 设置；单次表达式计算优先使用 `exec` 选项。
 
 ## 超时、取消与恢复
 
-- `SyncWorker.exec(name, {args, transfer, timeout, cancellable})` 在发送任务时开始计时，默认 `timeout: 0`，不设超时。超时以 `TimeoutError` 拒绝该任务并发送协作式取消信号，迟到响应会被忽略。
+- `SyncWorker.exec(name, {args, transfer, timeout, cancellable})` 在发送任务时开始计时，默认 `timeout: 0`，非正值不设超时。超时以 `TimeoutError` 拒绝该任务并发送协作式取消信号，迟到响应会被忽略。
 - `WorkerTools` 通常在初始化、重启和取消探测完成后派发任务，派发后使用 60 秒超时。首次启动或重启时，每次环境快照同步使用 10 秒超时。
 - `SyncWorker.cancel()` 拒绝可取消任务，并发送取消信号；同步数学运算运行期间无法处理消息，软取消本身不能立即停止它。
 - 发行版的 `WorkerTools.valueList()` 约每 16 毫秒在采样点之间让出事件循环，使 Worker 能接收取消消息并停止后续采样。单点计算阻塞时仍由宽限期保障恢复。
@@ -51,7 +53,7 @@ console.log(r.result); // "1.4142136[toPolar]0.78539816"
 - `await WorkerTools.restart()` 重建已有 Worker，并恢复主线程最新的计算精度、输出精度和显示模式；尚未创建 Worker 时不做操作。
 - 并发请求共用当前重启。该次重启失败后，等待中的请求收到同一错误，下一次独立调用仍可尝试恢复。
 
-意外终止或超时会触发恢复，但**失败任务不会自动重试**，调用方仍收到原错误。普通语法/数学错误、`CancellationError` 和主动终止产生的 `TerminationError` 直接报告，不因这些错误自动重启。
+意外终止或超时会触发恢复，但**失败任务不会自动重试**，调用方仍收到原错误。60 秒任务超时不包含等待初始化、取消探测和重启的时间；恢复也可能延长 Promise 拒绝前的等待。普通语法/数学错误、`CancellationError` 和主动终止产生的 `TerminationError` 直接报告，不因这些错误自动重启。
 
 ```javascript
 try {

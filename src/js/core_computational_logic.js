@@ -3,7 +3,8 @@
     "use strict";
 
     /**
-     * 代表一个不可变的、任意精度的十进制数。
+     * 使用 BigInt 尾数和十进制指数表示可指定有效位数的实数。
+     * 运算按只读值复用实例；实例字段本身未冻结，调用方不应直接修改。
      * 内部表示为 `[power, mantissa]`，即 `mantissa * 10^power`。
      *
      * @class BigNumber
@@ -12,7 +13,7 @@
         /**
          * 线性缓存 `10^exp` 的最大指数上限。
          * 512 足以覆盖全局最高计算精度（220）和 Lanczos 最高内部精度（420），
-         * 常规舍入全部 O(1) 命中，且常驻内存上限仅约 55 KB。
+         * 缓存按需扩展，覆盖常用的十进制位移，避免重复构造同一幂值。
          * @private
          */
         static _MAX_POW10_CACHE_EXP = 512;
@@ -24,7 +25,7 @@
 
         /**
          * 二次幂指数缓存上限：`k = 14` 对应 `10^(2^14) = 10^16384`。
-         * 15 项合计常驻内存仅约 14 KB；超过此规模的超大数在单次调用内临时计算，用完即由 GC 回收。
+         * 缓存按需保存到该项；更高次幂仅在当前调用中计算，不写入此表。
          * @private
          */
         static _MAX_POW10_TWO_POW_K = 14;
@@ -655,7 +656,7 @@
     }
 
     /**
-     * 以两个不可变 `BigNumber` 表示的任意精度复数。
+     * 以实部和虚部两个 `BigNumber` 表示的高精度复数；调用方应按只读值使用。
      *
      * @class ComplexNumber
      */
@@ -978,7 +979,7 @@
         }
 
         /**
-         * 复用不可变数值实例；仅在入口解析外部输入，纯实数不装箱为复数。
+         * 按只读约定复用数值实例；仅在入口解析外部输入，纯实数保留为 BigNumber。
          * @private
          * @param {*} x - 与公开算术接口相同的输入。
          * @returns {BigNumber|ComplexNumber} 实数分量或非实复数。
@@ -997,6 +998,7 @@
 
         /**
          * 在输入的工作精度下同时计算实数双曲正弦和双曲余弦。
+         * 小参数采用同号级数，其余复用指数及倒数；极小参数保留首项并记录截断噪声。
          * @private
          * @param {BigNumber} x - 实数自变量。
          * @returns {[BigNumber, BigNumber]} 依次为 sinh(x) 和 cosh(x)。
@@ -1045,7 +1047,8 @@
         }
 
         /**
-         * 在零附近用奇次幂级数计算反双曲函数，避免先与 1 相加减而丢失有效数字。
+         * 在零附近用奇次幂级数计算 arsh 或 arth，避免与 1 相加减时丢失微小分量。
+         * 实部和虚部分别检查收敛，返回时保留截断噪声并舍入到输入精度。
          * @private
          * @param {ComplexNumber} input - 实部和虚部的绝对值均小于 0.1 的输入。
          * @param {'arsh'|'arth'} name - 需要计算的反双曲函数。
@@ -1082,6 +1085,7 @@
                 );
                 result = MathPlus.plus(result, term);
             }
+
             if (i >= max) {
                 throw new Error(`[MathPlus] mathematical error: Unreliable result, error source: ${name}. Input: ${input.toString()}`);
             }
@@ -3403,7 +3407,6 @@
         /**
          * 计算 x 的双曲余弦。
          * - 对于复数 a+bi，使用 cosh(a)cos(b) + i sinh(a)sin(b)。
-         * @alias cosh
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数自变量；
          *   较大实部可能触发指数结果规模保护。
          * @returns {ComplexNumber} 代表 cosh(x) 结果的 ComplexNumber 实例。
@@ -3425,7 +3428,7 @@
 
         /**
          * 计算 x 的反双曲余弦。
-         * @alias arcosh - 使用半角恒等式 arcosh(z) = 2 arsh(sqrt((z - 1)/2)) 计算主值。
+         * - 使用半角恒等式 arch(z) = 2 arsh(sqrt((z - 1)/2)) 计算主值。
          * - 能够自动处理实数和复数输入。
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数；返回
          *   `ln(x + sqrt(x - 1)sqrt(x + 1))` 的主值。实数 `x >= 1` 时结果为非负实数，其他实数可得到复数。
@@ -3454,7 +3457,6 @@
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数自变量；
          *   分母为零的复数点会被拒绝。
          * @returns {ComplexNumber} tanh(x)。
-         * @alias tanh
          */
         static th(x) {
             const input = MathPlus._complexInput(x);
@@ -3479,11 +3481,11 @@
 
         /**
          * 计算反双曲正切。
+         * 小参数使用奇次幂级数，大参数先取倒数，其余通过 arctan 的分量公式求值。
          *
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数；按
          *   `ln((1+x)/(1-x))/2` 返回主值，实数 `x = ±1` 为奇点，`|x| > 1` 返回复数。
          * @returns {ComplexNumber} artanh(x)。
-         * @alias artanh
          */
         static arth(x) {
             const input = MathPlus._complexInput(x);
@@ -3523,14 +3525,14 @@
             const rotated = MathPlus.arctan(new ComplexNumber([
                 MathPlus.oppositeNumber(workInput.im), workInput.re
             ]));
-            // 实轴正支割线沿用原先 Log(负实数) 的 +π 约定。
+            // 实轴 x > 1 时取 +π/2 虚部，与 Log(负实数) 的 +π 约定一致。
             const imaginary = input.onlyReal && input.re.isPositive() ? MathPlus.abs(rotated.re).re : MathPlus.oppositeNumber(rotated.re);
             return new ComplexNumber([rotated.im, imaginary], {acc});
         }
 
         /**
          * 计算一个数的阶乘 (x!)。
-         * - 对于非负整数 n, n! = 1 * 2 * ... * n，并返回主值。
+         * - 对于非负整数 n，n! = 1 * 2 * ... * n，0! = 1。
          * - 对于非整数、负数和复数，此函数计算伽玛函数 Γ(x + 1)。
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 阶乘参数；不超过 100000 的非负整数
          *   走精确的 BigInt 分治乘积，更大的正整数和其他非极点值通过 `Γ(x + 1)` 近似计算。
@@ -3539,8 +3541,7 @@
          */
         static fact(x) {
             /**
-             * 使用分治法（二分求积）高效计算一个非负整数的阶乘。
-             * 这种方法对于计算极大的数（如 1000! 或更高）有显著的性能优势。
+             * 使用 BigInt 分治求积计算非负整数阶乘，结果由外层按目标精度舍入。
              *
              * @param {bigint} num - 已通过非负性和计算范围校验的整数。
              * @returns {bigint} n 的阶乘。
@@ -3551,8 +3552,7 @@
                 }
 
                 /**
-                 * 递归的辅助函数，使用分治策略（Divide and Conquer）计算一个数字范围内的所有整数的乘积。
-                 * 这个函数专门为处理 BigInt 类型设计，适用于计算大数的阶乘等场景。
+                 * 将整数闭区间二分求积；短区间直接累乘，减少递归开销。
                  * @param {bigint} start - 闭区间起点；递归入口保证非负且不大于 `end`。
                  * @param {bigint} end - 闭区间终点；区间按中点二分，单元素区间直接返回该整数。
                  * @returns {bigint} 从 start 到 end 的所有整数的乘积。
@@ -3729,9 +3729,9 @@
 
         /**
          * 计算 x 的伽玛函数 (Γ(x))。
-         * - 伽玛函数是阶乘函数向复数和实数的推广，并返回主值。
+         * - 对零和负整数以外的实数或复数，返回 Γ(x)。
          * - 一般使用 Γ(x) = (x-1)!，接近零的非零参数使用 Γ(x) = (x+1)! / (x+1) / x。
-         * - 它将计算委托给库中已经实现的、能够处理复数和非整数的 `fact` 方法。
+         * - 计算委托给 `fact`，不在此处另行展开 Lanczos 近似。
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 伽玛函数参数；允许一般复数，
          *   但零和负整数是极点。实部较小时通过反射/递推移入 Lanczos 近似的稳定区域。
          * @returns {ComplexNumber} 代表 Γ(x) 结果的 ComplexNumber 实例。
@@ -3828,7 +3828,7 @@
         /**
          * 计算一个数的绝对值（或模）。
          * - 对于实数 x, |x| 是其到 0 的距离。
-         * - 对于复数 z = a + bi, |z| 是其在复平面上到原点的距离，即 sqrt(a² + b²)。
+         * - 对于复数 z = a + bi，先缩放分量，再以 M * sqrt(1 + (m/M)²) 计算模，M、m 分别为较大和较小分量的绝对值。
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数；实数返回通常的
          *   非负绝对值，复数返回 `sqrt(re² + im²)` 的非负实数模。
          * @returns {ComplexNumber} 一个纯实数的 ComplexNumber 实例，代表输入值的绝对值。
@@ -3925,7 +3925,7 @@
          * @param {object} funcs - `f`、`g` 的原始表达式或编译结果；被调用函数可引用另一项。
          *   缺失当前 `token` 对应表达式时视为未定义函数。
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} unknown - 代入表达式中 `[x]` 的值；
-         *   复数和高精度表示原样进入递归计算上下文。
+         *   按 `acc` 转换后进入函数求值上下文。
          * @param {number} acc - 递归求值使用的正整数有效位数；沿用外层计算精度，避免嵌套调用降精度。
          * @returns {ComplexNumber} 函数值。
          */
@@ -4557,8 +4557,8 @@
          * @param {Array<object>} rpn - `MathPlus.compile` 返回的指令序列。
          * @param {object} [options={}] - 本次求值的变量、函数和精度上下文。
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} [options.unknown] - 用于替换 `[x]` 的数值。
-         * @param {string|{expr:string,rpn:Array<object>}} [options.f] - `[f]` 的表达式或编译结果。
-         * @param {string|{expr:string,rpn:Array<object>}} [options.g] - `[g]` 的表达式或编译结果。
+         * @param {string|{expr:string,rpn:Array<object>}} [options.f] - `f` 的表达式或编译结果。
+         * @param {string|{expr:string,rpn:Array<object>}} [options.g] - `g` 的表达式或编译结果。
          * @param {number} [options.acc=CalcConfig.globalCalcAccuracy] - 解析操作数与自定义函数时采用的有效位数。
          * @returns {ComplexNumber} 表达式的数值。
          * @throws {Error} 变量或函数未定义、发生循环调用或运算失败时抛出。
@@ -4603,13 +4603,15 @@
         }
 
         /**
-         * 规范化表达式并生成已校验的逆波兰指令。变量和常量在求值时按上下文绑定。
+         * 规范化表达式并生成已校验的逆波兰指令。
+         * 字符串操作数在求值时按上下文绑定，可跨变量、函数和精度复用同一编译结果。
          *
          * @param {string|number|bigint|ComplexNumber|BigNumber} expr - 内部表达式或数值。
          * @param {object} [options={}] - 数值输入的规范化选项。
          * @param {number} [options.acc=CalcConfig.globalCalcAccuracy] - 数值输入格式化前的有效位数。
          * @returns {{expr:string,rpn:Array<{operand:string|number|bigint|ComplexNumber|BigNumber}|{token:string,method:string,parameters:number}>}}
          *   `expr` 是规范化表达式；`rpn` 中的操作数入栈，运算指令按 `parameters` 取出操作数并调用 `method`。
+         *   非字符串数值保留原操作数；`acc` 仅用于生成其回显文本，不绑定后续求值精度。
          * @throws {SyntaxError} 字符串含非法词元、分隔符错位或求值栈深度不符合语法时抛出，错误名为 `ExpressionSyntaxError`。
          * @throws {Error} 输入类型不受支持或数值输入无法格式化时抛出。
          */
@@ -4631,16 +4633,16 @@
         }
 
         /**
-         * 使用 Pratt 解析器编译并计算高精度实数或复数表达式。
+         * 编译表达式并在指定变量、函数及精度上下文中求值。
          *
          * @param {string|number|bigint|ComplexNumber|BigNumber} expr - 要解析的内部数学表达式；非字符串数值
-         *   会先转换为等价词元。表达式可包含 `[x]`、`[f]`、`[g]` 以及 `TokenConfig` 注册的函数。
-         * @param {object} [options={}] - 本次解析上下文；仅在递归求值中传递，不修改全局函数定义。
+         *   作为单个操作数参与求值。表达式可包含 `[x]`、`f`、`g` 以及 `TokenConfig` 注册的函数。
+         * @param {object} [options={}] - 本次求值上下文；向嵌套函数传递，不修改全局配置。
          * @param {string|number|bigint|ComplexNumber|BigNumber} [options.unknown] - 代入 `[x]` 的值；
          *   表达式实际引用 `[x]` 而该项缺失时会按未定义变量处理。
-         * @param {string} [options.f] - `[f]` 的函数体，可包含 `[x]` 并调用 `[g]`；只提供 `g` 时
-         *   `[f]` 仍保持未定义。
-         * @param {string} [options.g] - `[g]` 的函数体，可包含 `[x]` 并调用 `[f]`；与 `f` 一同传入时
+         * @param {string|{expr:string,rpn:Array<object>}} [options.f] - `f` 的函数体或编译结果；可包含 `[x]`
+         *   并调用 `g`；只提供 `g` 时，`f` 仍保持未定义。
+         * @param {string|{expr:string,rpn:Array<object>}} [options.g] - `g` 的函数体或编译结果；与 `f` 一同传入时
          *   支持调用另一函数；求值时移除已进入的函数绑定，阻止循环调用。
          * @param {'calc'|'syntaxCheck'} [options.mode='calc'] - `calc` 执行运算并返回数值；`syntaxCheck`
          *   只验证和规范化表达式，不应依赖其数值结果。
@@ -5721,11 +5723,12 @@
 
         /**
          * 回代并重构系数检查解析根；相消导致精度不足时提高工作精度重算。
-         * 工作精度随系数与公式常量传递，不修改全局配置。
+         * 工作精度按倍增提升至全局上限，随系数与公式常量传递，不修改全局配置。
+         * 达到上限仍未通过校验时警告一次，并保留该轮候选根供上层处理。
          * @private
          * @param {Array<ComplexNumber|string|number>} list - 按降幂排列的系数。
          * @param {function(Array<ComplexNumber>): Array<ComplexNumber|null>} solve - 沿用系数精度的解析求根器。
-         * @returns {Array<ComplexNumber|null>} 保留求根器的顺序、重根和复根哨兵约定。
+         * @returns {Array<ComplexNumber|null>} 舍入回输入精度的候选根；保留求根器的顺序、重根和复根哨兵约定。
          */
         static _solveWithPrecisionCheck(list, solve) {
             const coeffs = list.map((value) => new ComplexNumber(value));
@@ -5868,7 +5871,7 @@
                 MathPlus.times(MathPlus.pow(absA, oneAndHalf), two)
             );
             let ct;
-            // 将 T 钳制到 arccos 的定义域，吸收浮点误差。
+            // 将 T 钳制到 arccos 的定义域，吸收有限精度运算的边界残差。
             if (!MathPlus.plus(MathPlus.abs(T), negativeOne).re.isPositive()) {
                 ct = MathPlus.divide(MathPlus.arccos(T), three);
             } else {
@@ -5904,7 +5907,7 @@
 
         /**
          * 使用天珩公式解析求解四次方程 ax⁴ + bx³ + cx² + dx + e = 0。
-         * 该方法通过引入一个预解三次方程来降次，能够处理所有情况，包括四个实数根、两对共轭复数根、一对共轭复数根和两个实数根，以及各种重根的情况。
+         * 按判别式区分重根、实根和共轭复根组合，部分分支通过预解三次方程构造根。
          *
          * @private
          * @param {Array<ComplexNumber|string|number>} list - 严格按降幂 `[a, b, c, d, e]` 传入的四次
@@ -6489,8 +6492,9 @@
          *   最多展示 `CalcConfig.RADICAL_FUNCTION_MAX_SHOW_RESULTS` 个，其余通过 `overflow` 标记。
          * @returns {{z:string, n:string, formula:string, kRange:[string,string], numericalResults:Array<string>, overflow:boolean}}
          *   固定结构的根分析结果：`z`、`n` 是规范化输入；`formula` 是含 `[k]` 的极坐标通式；
-         *   `kRange` 恒为 `['0', String(n-1)]`；`numericalResults[i]` 对应 `k=i`；`overflow` 表示
-         *   `n` 超过展示上限，未展示根仍可由通式计算。
+         *   非零被开方数的 `kRange` 为 `['0', String(n-1)]`，`numericalResults[i]` 对应 `k=i`；
+         *   超过展示上限时 `overflow` 为 true。被开方数为零时通式和数值根均为零，
+         *   `kRange` 为 `['0', '0']`，`overflow` 为 false。
          * @throws {Error} n 不是正整数时抛出。
          */
         static radicalFunctionAnalysis(z, n) {
@@ -6555,12 +6559,12 @@
         /**
          * 在实数闭区间内生成可能相互引用的 f(x) 和 g(x) 值列表。
          *
-         * @param {string} f - 使用内部词元书写的 `f(x)` 函数体；可通过 `[g]` 调用 `g`，
+         * @param {string} f - 使用内部词元书写的 `f(x)` 函数体；可通过 `g` 调用 `g`，
          *   单点求值失败只在 `f` 结果的同一位置写入 `error`。
-         * @param {string} g - 使用内部词元书写的 `g(x)` 函数体；可通过 `[f]` 调用 `f`，
+         * @param {string} g - 使用内部词元书写的 `g(x)` 函数体；可通过 `f` 调用 `f`，
          *   其失败位置与 `f` 独立记录。
-         * @param {string|number|bigint|BigNumber|ComplexNumber} start - 闭区间实数起点；表达式的
-         *   消除自身舍入噪声后不得带非零虚部，且不得大于 `end`。
+         * @param {string|number|bigint|BigNumber|ComplexNumber} start - 实数采样起点；可传实数表达式，
+         *   仅消除虚部自身噪声后校验实数类型，且不得大于 `end`。
          * @param {string|number|bigint|BigNumber|ComplexNumber} step - 严格大于零的纯实步长；决定显示点间距。
          *   达到最大展示数量时停止继续分配，并在结果尾部放置省略标记。
          * @param {string|number|bigint|BigNumber|ComplexNumber} end - 闭区间实数终点；
@@ -6738,8 +6742,8 @@
          *   执行词法和语法校验，返回规范化表达式与零占位结果。
          * @param {'output'|'mid'} [options.outputMode='output'] - `output` 返回格式化字符串；`mid` 返回
          *   可供后续高精度运算使用的内部结果，调用方不可假定二者类型相同。
-         * @param {string} [options.f] - 可供表达式 `[f]` 调用的函数体；可引用 `[x]` 和 `[g]`。
-         * @param {string} [options.g] - 可供表达式 `[g]` 调用的函数体；可引用 `[x]` 和 `[f]`。
+         * @param {string} [options.f] - 可供表达式 `f` 调用的函数体；可引用 `[x]` 和 `g`。
+         * @param {string} [options.g] - 可供表达式 `g` 调用的函数体；可引用 `[x]` 和 `f`。
          * @returns {{result:string|[[number,bigint,number],[number,bigint,number]], expr:string, noiseMag?:[number,number]}}
          *   `result` 在 `outputMode='output'` 时是格式化字符串，在 `mid` 时是实部、虚部各自的
          *   `[power,mantissa,acc]` 元组，并额外返回 `noiseMag` 以恢复两分量的噪声状态；

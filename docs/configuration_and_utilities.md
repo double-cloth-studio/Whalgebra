@@ -31,12 +31,12 @@ CalcConfig.globalPrintMode = 'algebra';
 | `MAX_GLOBAL_CALC_ACCURACY` | `220` | 全局精度上限 |
 | `MAX_INPUT_STRING_LENGTH` | `120459` | 数值输入字符串长度限制 |
 | `MAX_TO_STRING_LENGTH` | `120459` | 数值展开字符串长度限制 |
-| `MIN_INPUT_EXPONENT` / `MAX_INPUT_EXPONENT` | `-2026` / `2022` | 数值字符串输入的指数边界 |
+| `MIN_INPUT_EXPONENT` / `MAX_INPUT_EXPONENT` | `-2026` / `2022` | 字符串输入的下溢数量级与归一化指数上限 |
 | `TO_STRING_AUTOMATIC_SWITCH_LENGTH` | `10` | 自动科学记数显示阈值 |
 | `RADICAL_FUNCTION_MAX_SHOW_RESULTS` | `20` | 复根数值解展示上限 |
 | `VALUE_LIST_MAX_SHOW_RESULTS` | `999` | 数表采样行数上限，不含省略标记 |
 
-输入指数限制与内部安全整数指数范围是不同约束，不应把前者理解为所有中间结果的统一范围。
+字符串舍入后数量级低于 `MIN_INPUT_EXPONENT` 时归零，归一化指数高于 `MAX_INPUT_EXPONENT` 时溢出。这与内部安全整数指数范围是不同约束，不能作为所有中间结果的统一范围。
 
 ### 内置常数
 
@@ -47,7 +47,7 @@ const pi = new BigNumber(CalcConfig.constants.pi);
 console.log(pi.toString({ acc: 10 })); // "3.141592654"
 ```
 
-常数表也含算法辅助数据；完整键名和数据结构以源码为准，业务代码不应改写缓存。
+常数表也含算法辅助数据；完整键名和数据结构以源码为准。缓存属性在首次解析后不可重新赋值，但内部元组和对象未深度冻结，业务代码应按只读约定使用。
 
 `pi`、`e`、`ln_10`、`ln_1_2` 和周期归约用的 `invTwoPi` 均保存 440 位有效数字，为保护位运算和嵌套调用提供余量。这不改变全局计算精度上限 220 位。`_rawConstants` 中的尾数是十六进制字符串，读取 `constants` 时才转换为 `bigint`；Lanczos 系数集则使用含 `acc`、`g`、`p` 的对象，详见[阶乘实现](./mathplus_functions.md#阶乘伽马与取整)。
 
@@ -90,20 +90,23 @@ console.log(info.needKh);        // true
 | `typeOf(value)` | 返回小写类型名，如 `array`、`bignumber`、`complexnumber` |
 | `tokenizer(str, options)` | 分词；默认 `baseNumberMode: 'separate'`、`strictMode: true` |
 | `zeroCorrect(x, ...refs)` | 按噪声、分量和可选参考尺度归零，返回复数对象 |
-| `integerCorrect(x)` | 修正精度范围内接近整数的结果 |
+| `realInputCorrect(x)` | 实数输入校验前只清理虚部自身噪声，不按实部尺度省略虚部 |
+| `integerCorrect(x)` | 在原始噪声足以解释偏差时，将近似实整数修正为整数 |
 | `idealizationToString(x, options)` | 按输出精度归整并格式化，分析工具和显示层使用 |
-| `funcToString(list, mode, asX)` | 将系数还原为表达式，具体顺序取决于 mode。发行版的 `abxFunc` 直接用 `*` 连接负实数科学记数系数与幂项，例如 `-1.5E-12*2^[x]`。非法模式抛出错误 |
+| `funcToString(list, mode, asX)` | 按模型及系数顺序生成表达式；`abxFunc` 用 `*` 连接科学记数系数与幂项，例如 `-1.5E-12*2^[x]`。非法模式抛错 |
 
 误差归整用于处理有限精度残差，不代表任意小数都应归零。调用时保留数值对象的精度与噪声信息，避免先转原生 Number 再转换回来。
 
 ### 判零与输出归整
 
-`zeroCorrect` 先按各分量的 `noiseMag` 清理底噪，再比较实部、虚部和可选参考值的数量级。不传参考值时，精确的纯实小量可以保留；传入参考值会额外启用相对尺度判零，也可能清除精确小量。
+`zeroCorrect` 不传参考值时，先按各分量的 `noiseMag` 清理底噪，再省略相对另一分量不可见的小量；精确的纯实小量仍会保留。传入参考值时，只有分量相对参考尺度足够小，且自身噪声足以解释时才归零，参考值的数量级本身不构成舍入误差证据。
 
 ```javascript
 const tiny = new BigNumber("1E-100", { acc: 36 });
 console.log(Public.zeroCorrect(tiny).toString());    // "1E-100"
-console.log(Public.zeroCorrect(tiny, 1).toString()); // "0"
+console.log(Public.zeroCorrect(tiny, 1).toString()); // "1E-100"
 ```
+
+统计样本、多项式系数、根指数和数表范围等要求实数的入口使用 `realInputCorrect`：仅清理虚部自身噪声所能解释的残差。精确的非零虚部即使远小于实部，也会被识别为复数，不能通过显示归整绕过输入类型校验。
 
 `idealizationToString` 接受单值或数组，数组逐项格式化并保留 `"error"`。其比例输出精度以每个数值对象的 `acc` 为基数，向下取整且至少为 1 位，绝对输出位数也不超过对象精度。精确小量、累计噪声与元组转换的区别见[数值构造器](./math_engine_and_constructors.md)。

@@ -11,7 +11,7 @@ dist/Whalgebra.html ── reverse-build ──→ src/ ── Pages workflow �
         └── npm test：抽取核心脚本 + Node vm + WorkerTools 同步替身
 ```
 
-当前没有 `src/` → 单文件的打包脚本。`dist/Whalgebra.html` 虽位于发行目录，仍是逆向拆分和计算回归测试的输入；不能仅按普通构建缓存处理。
+当前没有 `src/` → 单文件的打包脚本。`dist/Whalgebra.html` 是逆向拆分和计算回归测试的输入；计算器代码及注释均以该文件为修改入口。
 
 ## 日常开发
 
@@ -24,7 +24,7 @@ npm test
 
 修改计算器时：
 
-1. 核对 `dist/Whalgebra.html` 与 `src/` 中对应实现，确认需保留的改动。
+1. 核对 `dist/Whalgebra.html` 与 `src/` 中对应实现，确认需保留的改动，再直接修改单文件。
 2. 将单文件改动先拆到临时目录，检查文件和引用。
 3. 确认后同步 `src/`，检查差异并运行测试。
 4. 在浏览器验证受影响的页面和真实 Worker 行为。
@@ -51,7 +51,7 @@ Node 测试通过 `test/node/helpers/calc_core.js` 抽取发行版的配置与�
 
 测试集清单只在 `test/cases/test_suites.json` 维护。当前有 8 个计算测试集及 1 个单独的性能基准，性能基准不参与“运行全部”。配置优先级与用例示例见[测试手册](../test/README.md)。
 
-数值回归统一放在 `test/cases/`，由浏览器和 Node 共用执行器运行，不再使用独立的数值测试文件。覆盖列表及浏览器生命周期回归的运行方式见[测试手册](../test/README.md#运行与覆盖)。实时预览、子屏幕提交、遮罩和键盘行为按[界面检查项](./ui_and_interaction.md#修改后的人工检查)在浏览器验证。
+可由共用执行器描述的数值回归统一放在 `test/cases/`，由浏览器和 Node 共用；日志捕获、编译结构等执行器外的专项检查放在 `test/node/`。覆盖列表及浏览器生命周期回归的运行方式见[测试手册](../test/README.md#运行与覆盖)。实时预览、子屏幕提交、遮罩和键盘行为按[界面检查项](./ui_and_interaction.md#修改后的人工检查)在浏览器验证。
 
 ## 工具与发布
 
@@ -60,4 +60,4 @@ Node 测试通过 `test/node/helpers/calc_core.js` 抽取发行版的配置与�
 - `.github/workflows/ci.yml` 在匹配路径的 main 推送或 PR 中以 Node.js 20 运行 `npm test`，也支持手动触发。
 - `.github/workflows/deploy.yml` 在 main 的 `src/**` 或自身变更时部署 `src/`，也支持手动触发；不会自动逆向构建或更新安装包。
 
-根目录 `README.md` 和 `docs/**` 不在 CI 路径过滤范围内；`tools/README.md`、`test/README.md` 则因所属目录而触发 CI。文档修改不会触发当前 Pages 部署。维护时应核对本地链接、命令、API 示例和对应实现，数值示例可复用 `test/node/helpers/calc_core.js` 在 Node 中验证；真实 Worker 和界面行为另在浏览器验证。
+根目录 `README.md` 和 `docs/**` 不在 CI 路径过滤范围内；`tools/README.md`、`test/README.md` 则因所属目录而触发 CI。仅修改这些 Markdown 文档不会触发 Pages 部署；修改计算器注释并同步 `src/` 后会触发。维护时核对本地链接、命令、API 示例和对应实现，数值示例可复用 `test/node/helpers/calc_core.js` 在 Node 中验证；真实 Worker 和界面行为另在浏览器验证。

@@ -50,7 +50,7 @@ npm start -- --lan
 
 ## 逆向构建
 
-从 `dist/Whalgebra.html` 提取有效的内联 style/script，改写引用，默认输出到 `src`。这不是从源码生成发行版的打包命令。
+从 `dist/Whalgebra.html` 提取有效的内联 style/script，保留代码注释并改写引用，默认输出到 `src`。计算器代码和注释先在单文件修改，再用此工具同步部署源码。
 
 ```powershell
 # 先输出到临时目录，便于检查
