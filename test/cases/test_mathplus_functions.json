@@ -3556,5 +3556,1505 @@
       "outputAccuracy": 25
     },
     "expected": "-0.001"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：0（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "0"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：1E-40（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "1E-40"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "1E-40"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：-1E-40（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "-1E-40"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-1E-40"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：1E-240（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "1E-240"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "1E-240"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：-1E-240（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "-1E-240"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-1E-240"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：1E-1000（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "1E-1000"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "1E-1000"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：1E-10（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "1E-10"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0000000000999999999999999999996666666666666667"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：0.099（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "0.099"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0986778299764383719174547484756894458"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：-0.099（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "-0.099"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-0.0986778299764383719174547484756894458"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：0.1（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "0.1"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0996679946249558171183050836783521835"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：-0.1（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "-0.1"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-0.0996679946249558171183050836783521835"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：(0.099)+(0.099)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      {
+        "expr": "(0.099)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0996417541336852080242773308121698461+0.0983481026117098058588681972549675532[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：(0.1)+(0.099)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      {
+        "expr": "(0.1)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.100641396127495016571662276196196471+0.0983284071129557330198452604811668295[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：(0)+(0.099)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      {
+        "expr": "(0)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0993247060369849684689135599393322266[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：(0)+(0.1)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      {
+        "expr": "(0)+(0.1)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.100334672085450545058080045781111537[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：(0)+(-1E-240)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      {
+        "expr": "(0)+(-1E-240)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-1E-240*[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：0（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "0"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：1E-40（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "1E-40"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "1E-40"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：-1E-40（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-1E-40"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-1E-40"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：1E-240（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "1E-240"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "1E-240"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：-1E-240（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-1E-240"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-1E-240"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：1E-1000（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "1E-1000"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "1E-1000"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：1E-10（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "1E-10"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0000000000999999999999999999998333333333333333"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：0.099（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "0.099"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0988389926090870421490792967956059724"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：-0.099（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-0.099"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-0.0988389926090870421490792967956059724"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：0.1（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "0.1"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0998340788992075633273031247047694433"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：-0.1（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-0.1"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-0.0998340788992075633273031247047694433"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：(0.099)+(0.099)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      {
+        "expr": "(0.099)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0993205471921838851345009463133203396+0.0986737477554636221749919871652602685[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：(0.1)+(0.099)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      {
+        "expr": "(0.1)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.100320352058123733350245925287422274+0.0986639011134457353384690218161774361[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：(0)+(0.099)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      {
+        "expr": "(0)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0991624339314997140529817789466719163[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：(0)+(0.1)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      {
+        "expr": "(0)+(0.1)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.100167421161559796345523179452693319[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：(0)+(-1E-240)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      {
+        "expr": "(0)+(-1E-240)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-1E-240*[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：0（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "0"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：1E-40（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "1E-40"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "1E-40"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：-1E-40（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "-1E-40"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-1E-40"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：1E-240（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "1E-240"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "1E-240"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：-1E-240（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "-1E-240"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-1E-240"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：1E-1000（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "1E-1000"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "1E-1000"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：1E-10（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "1E-10"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.000000000100000000000000000000333333333333333"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：0.099（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "0.099"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0993253483976417240678971114722353362"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：-0.099（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "-0.099"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-0.0993253483976417240678971114722353362"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：0.1（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "0.1"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.100335347731075580635726552060038945"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：-0.1（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "-0.1"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-0.100335347731075580635726552060038945"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：(0.099)+(0.099)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      {
+        "expr": "(0.099)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0983456341989147584331270422258865197+0.0996391532074843990492971177114060714[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：(0.1)+(0.099)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      {
+        "expr": "(0.1)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0993453454473356662390767537257199103+0.0996588504819474340083898260896059624[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：(0)+(0.099)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      {
+        "expr": "(0)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0986784557655752100214510616136664794[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：(0)+(0.1)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      {
+        "expr": "(0)+(0.1)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.0996686524911620273784461198780205902[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：(0)+(-1E-240)[i]（36 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      {
+        "expr": "(0)+(-1E-240)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "-1E-240*[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：0（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "0"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：1E-40（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "1E-40"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "9.9999999999999999999999999999999999999999999999999999999999999999999999999999999666666666666666666666666666666666666666666666666666666666666666666666666666666668E-41"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：-1E-40（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "-1E-40"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-9.9999999999999999999999999999999999999999999999999999999999999999999999999999999666666666666666666666666666666666666666666666666666666666666666666666666666666668E-41"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：1E-240（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "1E-240"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "1E-240"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：-1E-240（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "-1E-240"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-1E-240"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：1E-1000（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "1E-1000"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "1E-1000"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：1E-10（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "1E-10"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.00000000009999999999999999999966666666666666666666799999999999999999999460317460317460317462504409171075837742495545935545935545935581856826301270745715044576195898947221699134477308146775933888388538012743770420470021230335516761"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：0.099（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "0.099"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.09867782997643837191745474847568944583912549551639014608944595777550895602398718251545309950657856625174789814026528522264274437542446508275086699945564898892399454896102045980562401902400481057044785370441641746582500277"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：-0.099（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "-0.099"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-0.09867782997643837191745474847568944583912549551639014608944595777550895602398718251545309950657856625174789814026528522264274437542446508275086699945564898892399454896102045980562401902400481057044785370441641746582500277"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：0.1（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "0.1"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.09966799462495581711830508367835218353896209577673443693047643854399178273504883840370791906628302235974425523151679227473893455679160490404787803244295119108376426751429411541559361616949863161410087483500841603261815713"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：-0.1（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      "-0.1"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-0.09966799462495581711830508367835218353896209577673443693047643854399178273504883840370791906628302235974425523151679227473893455679160490404787803244295119108376426751429411541559361616949863161410087483500841603261815713"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：(0.099)+(0.099)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      {
+        "expr": "(0.099)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.09964175413368520802427733081216984613631916185065148950283314683837482785535825922766504656372125912015049816718216400560628677003171721280337355117399378795656298675002201590861855330396133061630996854638575561566901172+0.09834810261170980585886819725496755317297092875489739409073519846898338861202469229993222392693182051198656056523246056161294651915517991212001845578746487756507277362536141203178397201595922246003062770666543332467153911[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：(0.1)+(0.099)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      {
+        "expr": "(0.1)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.1006413961274950165716622761961964709737739100633312783261623575668673887144724763062705267049173700581379564945755229986078313067782699841453898135207037313039391648778562963704915834768137956071730263411376519093440778+0.09832840711295573301984526048116682946366259355063412592340815141340367704267916397908223687837560536381468748153965635730825375737846428836555958975945119537417539441452777794426959687684680285026349499422971847211662922[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：(0)+(0.099)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      {
+        "expr": "(0)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.09932470603698496846891355993933222655265934786672931043300484290292676988610961401926524942903435169280716650022916880040723130566731608273961762097322773275709378003260967293722970709350197254135819283220797497446219115[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：(0)+(0.1)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      {
+        "expr": "(0)+(0.1)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.1003346720854505450580800457811115368190048045764420400222080657980321128856738703479304803487309146058113754349085268531668155700497286131273580105722659446337793866669419982206243855876785544583597663442553281870997584[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] th 零附近与 0.1 分支边界：(0)+(-1E-240)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "th",
+    "args": [
+      {
+        "expr": "(0)+(-1E-240)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-1E-240*[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：0（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "0"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：1E-40（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "1E-40"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "9.999999999999999999999999999999999999999999999999999999999999999999999999999999983333333333333333333333333333333333333333333333333333333333333333333333333333333408333333333333333333333333333333333333333333333333333333333E-41"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：-1E-40（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-1E-40"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-9.999999999999999999999999999999999999999999999999999999999999999999999999999999983333333333333333333333333333333333333333333333333333333333333333333333333333333408333333333333333333333333333333333333333333333333333333333E-41"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：1E-240（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "1E-240"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "1E-240"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：-1E-240（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-1E-240"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-1E-240"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：1E-1000（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "1E-1000"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "1E-1000"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：1E-10（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "1E-10"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.0000000000999999999999999999998333333333333333333340833333333333333333288690476190476190476494295634920634920632683419011544011544028896775967088467088327440029588467088468243647178081059055313999596584953211670594335478435409237"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：0.099（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "0.099"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.09883899260908704214907929679560597240593175095257971661482515780162656697054060344161034570421322881133650006189795697421950688637885221735115120700803239465285224549343413433450391252377318025003969673171250580775295711"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：-0.099（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-0.099"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-0.09883899260908704214907929679560597240593175095257971661482515780162656697054060344161034570421322881133650006189795697421950688637885221735115120700803239465285224549343413433450391252377318025003969673171250580775295711"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：0.1（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "0.1"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.09983407889920756332730312470476944326771291170882501074238269565159176839361346510634844927690320618849840612467787322666583500844620740045099953493629367524092945378422466112918676521833035462995567569815265276981582588"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：-0.1（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      "-0.1"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-0.09983407889920756332730312470476944326771291170882501074238269565159176839361346510634844927690320618849840612467787322666583500844620740045099953493629367524092945378422466112918676521833035462995567569815265276981582588"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：(0.099)+(0.099)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      {
+        "expr": "(0.099)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.09932054719218388513450094631332033956222873280946641753310820763282608562608651255798711014534925939039044617349167229847795864081335912973847825448944584797298377974603704263813629905523411929642800774853915941271645364+0.09867374775546362217499198716526026852093982645237718723988541472314944832493353195923922395077275897622343765356515843700653697138312325366423209551169318869566896589564555634177726076352335650849179718757610910773812314[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：(0.1)+(0.099)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      {
+        "expr": "(0.1)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.1003203520581237333502459252874222735844305547294876315419315952527678107661290893133408461492293886805329696412367717096914788105033608113878930440535852338267948780485154054049643290157458198059389779070166964413768597+0.09866390111344573533846902181617743609607711887602293359790820347600133888117350242517364023289693799622902836815903624712906366165776645682290751400628873724453441685945998201934903495677814557065236158327881553497025067[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：(0)+(0.099)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      {
+        "expr": "(0)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.09916243393149971405298177894667191631347135363743961650301580394924179059108961414573841293465133170123180900703010174354594448377972984762029417697040433938158558526680047683516055920192466480769915833398532649983449111[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：(0)+(0.1)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      {
+        "expr": "(0)+(0.1)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.1001674211615597963455231794526933185686759722296295413910238550364026736508625516539378643595044549556600909200965859682830685730584680202779081744708159653338146552257948277696403970229249444740017322556504714324285767[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arsh 零附近与 0.1 分支边界：(0)+(-1E-240)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arsh",
+    "args": [
+      {
+        "expr": "(0)+(-1E-240)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-1E-240*[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：0（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "0"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：1E-40（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "1E-40"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "1.000000000000000000000000000000000000000000000000000000000000000000000000000000003333333333333333333333333333333333333333333333333333333333333333333333333333333353333333333333333333333333333333333333333333333333333333333E-40"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：-1E-40（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "-1E-40"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-1.000000000000000000000000000000000000000000000000000000000000000000000000000000003333333333333333333333333333333333333333333333333333333333333333333333333333333353333333333333333333333333333333333333333333333333333333333E-40"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：1E-240（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "1E-240"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "1E-240"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：-1E-240（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "-1E-240"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-1E-240"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：1E-1000（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "1E-1000"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "1E-1000"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：1E-10（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "1E-10"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.0000000001000000000000000000003333333333333333333353333333333333333333476190476190476190477301587301587301587310678210678210678210755133755133755133755800421800421800421806304153362976892388709726118394849045004319955929863050606"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：0.099（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "0.099"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.09932534839764172406789711147223533621557379747427457702110446988450410070388487308120672429583782282191188891636496644447814500422868724701935810128816870400083270569091002287789293863466590132839224615006851537419697853"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：-0.099（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "-0.099"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-0.09932534839764172406789711147223533621557379747427457702110446988450410070388487308120672429583782282191188891636496644447814500422868724701935810128816870400083270569091002287789293863466590132839224615006851537419697853"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：0.1（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "0.1"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.1003353477310755806357265520600389452633628691459591358745895209277925187380093896639115991875853069193878338781111335187597803533673738766248493246332766219226581841569561811153566351246081634307847615860477319765529912"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：-0.1（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      "-0.1"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-0.1003353477310755806357265520600389452633628691459591358745895209277925187380093896639115991875853069193878338781111335187597803533673738766248493246332766219226581841569561811153566351246081634307847615860477319765529912"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：(0.099)+(0.099)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      {
+        "expr": "(0.099)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.09834563419891475843312704222588651966516716765925167069003085198102703527705216846186721754990586361633493368371178099235014633146487707453789575653347768355581303580048118509918573907982097597066045284485156628369895367+0.09963915320748439904929711771140607136646590831914994107310653577816483583224015707365248643557750228682496126801465658061035225364474862377065972808146556346979037572152384014573337187297908319748121261532719043993432534[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：(0.1)+(0.099)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      {
+        "expr": "(0.1)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.09934534544733566623907675372571991031552187582926243856206314049758336596084961415913071895933993005108059429331769922574717088899983677936992670127826958748663080954421706884041357704881491697837895994637104323003433412+0.09965885048194743400838982608960596239988718828926669566932586416494752881734852262729133462335661336302719144466918409606221967728231810998300996020495210229778338711331986019992593737764311328185631309284111250359493427[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：(0)+(0.099)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      {
+        "expr": "(0)+(0.099)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.09867845576557521002145106161366647944676929715418696823841037932237779600604262819080726943962538123527840734113621051132745713117633488893350049263409622983146613131548517633901239661780643339928580142596659052777094335[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：(0)+(0.1)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      {
+        "expr": "(0)+(0.1)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "0.09966865249116202737844611987802059024327832250431464801550877681002774744755065442061262443428637157955838640882739896956792706656315691279030207208528390283124322341314520899912031177645188075427113828112882359360517311[i]"
+  },
+  {
+    "description": [
+      "[small-hyperbolic] arth 零附近与 0.1 分支边界：(0)+(-1E-240)[i]（220 位）",
+      "期望值由 mpmath 1.3.0 在 2400 位十进制精度下独立计算并按输出精度舍入。"
+    ],
+    "function": "arth",
+    "args": [
+      {
+        "expr": "(0)+(-1E-240)[i]"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 220
+    },
+    "expected": "-1E-240*[i]"
   }
 ]

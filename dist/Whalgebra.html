@@ -2525,6 +2525,54 @@
                 }
 
                 /**
+                 * 在零附近用奇次幂级数计算反双曲函数，避免先与 1 相加减而丢失有效数字。
+                 * @private
+                 * @param {ComplexNumber} input - 实部和虚部的绝对值均小于 0.1 的输入。
+                 * @param {'arsh'|'arth'} name - 需要计算的反双曲函数。
+                 * @returns {ComplexNumber} 按输入精度舍入的级数和。
+                 */
+                static _inverseHyperbolicSeries(input, name) {
+                    const acc = input.acc;
+                    const workAcc = acc + 6;
+                    const workInput = MathPlus._complexInput(input, workAcc);
+                    const mag = Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im));
+
+                    // 三次及更高次修正已低于工作精度时直接保留输入，避免极小参数的平方下溢。
+                    if (2 * (mag + 1) <= -workAcc) {
+                        return new ComplexNumber([
+                            MathPlus._withNoise(input.re, BigNumber.getMag(input.re) + 2 * (mag + 1) + 1),
+                            MathPlus._withNoise(input.im, BigNumber.getMag(input.im) + 2 * (mag + 1) + 1)
+                        ], {acc});
+                    }
+
+                    const square = MathPlus.times(workInput, workInput);
+                    const minReMag = BigNumber.getMag(input.re) - workAcc - 1;
+                    const minImMag = BigNumber.getMag(input.im) - workAcc - 1;
+                    const max = Math.max(workAcc, CalcConfig.globalCalcAccuracy, 16) + 5;
+                    let result = workInput;
+                    let term = workInput;
+                    let i = 1;
+                    // arth 的相邻项比为 z²(2i-1)/(2i+1)，arsh 为 -z²(2i-1)²/(2i(2i+1))。
+                    // 分别检查实部和虚部的相对精度，避免较小分量被较大分量掩盖。
+                    for (; (BigNumber.getMag(term.re) > minReMag || BigNumber.getMag(term.im) > minImMag) && i < max; i++) {
+                        const odd = BigInt(2 * i - 1);
+                        term = MathPlus.divide(
+                            MathPlus.times(MathPlus.times(term, square), [0, name === 'arsh' ? -odd * odd : odd, workAcc]),
+                            [0, BigInt(2 * i + 1) * (name === 'arsh' ? BigInt(2 * i) : 1n), workAcc]
+                        );
+                        result = MathPlus.plus(result, term);
+                    }
+                    if (i >= max) {
+                        throw new Error(`[MathPlus] mathematical error: Unreliable result, error source: ${name}. Input: ${input.toString()}`);
+                    }
+
+                    return new ComplexNumber([
+                        MathPlus._withNoise(result.re, Math.max(BigNumber.getMag(term.re), term.re.noiseMag)),
+                        MathPlus._withNoise(result.im, Math.max(BigNumber.getMag(term.im), term.im.noiseMag))
+                    ], {acc});
+                }
+
+                /**
                  * 计算一个 BigNumber 或 ComplexNumber 的相反数。
                  *
                  * @param {BigNumber|ComplexNumber|string|number} x - 需要取反的值；`BigNumber` 返回同类型新实例，
@@ -4751,7 +4799,7 @@
 
                 /**
                  * 计算 x 的反双曲正弦。
-                 * - 该方法基于反双曲正弦的对数定义：arsinh(x) = ln(x + sqrt(x² + 1))。
+                 * - 小参数使用奇次幂级数，其余使用对数定义：arsinh(x) = ln(x + sqrt(x² + 1))。
                  * - 能够自动处理实数和复数输入。
                  * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数；按
                  *   `ln(x + sqrt(x² + 1))` 的主分支计算，实数输入始终得到实数结果。
@@ -4761,19 +4809,25 @@
                     const input = MathPlus._complexInput(x);
                     const acc = input.acc;
 
+                    if (Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im)) < -1) {
+                        return MathPlus._inverseHyperbolicSeries(input, 'arsh');
+                    }
+
                     // 负实数利用奇函数性质，避免 x 与 sqrt(x² + 1) 相消。
                     if (input.onlyReal && input.re.isNegative()) {
                         return MathPlus.oppositeNumber(MathPlus.arsh(MathPlus.oppositeNumber(input)));
                     }
 
-                    return MathPlus.ln(
+                    const workAcc = acc + 6;
+                    const workInput = MathPlus._complexInput(input, workAcc);
+                    return new ComplexNumber(MathPlus.ln(
                         MathPlus.plus(
-                            input,
+                            workInput,
                             MathPlus.sqrt(
-                                MathPlus.plus(MathPlus.times(input, input), [0, 1n, acc])
+                                MathPlus.plus(MathPlus.times(workInput, workInput), [0, 1n, workAcc])
                             )
                         )
-                    );
+                    ), {acc});
                 }
 
                 /**
@@ -4845,25 +4899,32 @@
 
                 /**
                  * 计算双曲正切。
-                 * tanh(x) = (e^(2x) - 1) / (e^(2x) + 1)。
+                 * 小参数使用 sinh(x)/cosh(x)，其余使用指数等价公式。
                  *
                  * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数自变量；
-                 *   通过指数等价公式计算，分母为零的复数点会被拒绝。
+                 *   分母为零的复数点会被拒绝。
                  * @returns {ComplexNumber} tanh(x)。
                  * @alias tanh
                  */
                 static th(x) {
                     const input = MathPlus._complexInput(x);
                     const acc = input.acc;
-                    const one = [0, 1n, acc];
+                    const workAcc = acc + 6;
+                    const workInput = MathPlus._complexInput(input, workAcc);
+
+                    if (Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im)) < -1) {
+                        return new ComplexNumber(MathPlus.divide(MathPlus.sh(workInput), MathPlus.ch(workInput)), {acc});
+                    }
+
+                    const one = [0, 1n, workAcc];
 
                     // 实部为正时用 (1 - exp(-2x)) / (1 + exp(-2x))，避免中间指数溢出。
                     const useNegativeExponent = input.re.isPositive();
-                    const mid = MathPlus.exp(MathPlus.times([0, useNegativeExponent ? -2n : 2n, acc], input));
-                    return MathPlus.divide(
-                        useNegativeExponent ? MathPlus.minus(one, mid) : MathPlus.plus(mid, [0, -1n, acc]),
+                    const mid = MathPlus.exp(MathPlus.times([0, useNegativeExponent ? -2n : 2n, workAcc], workInput));
+                    return new ComplexNumber(MathPlus.divide(
+                        useNegativeExponent ? MathPlus.minus(one, mid) : MathPlus.plus(mid, [0, -1n, workAcc]),
                         Public.zeroCorrect(MathPlus.plus(mid, one), mid, one)
-                    );
+                    ), {acc});
                 }
 
                 /**
@@ -4877,18 +4938,25 @@
                 static arth(x) {
                     const input = MathPlus._complexInput(x);
                     const acc = input.acc;
-                    const one = new ComplexNumber([0, 1n, acc]);
 
-                    return MathPlus.divide(
+                    if (Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im)) < -1) {
+                        return MathPlus._inverseHyperbolicSeries(input, 'arth');
+                    }
+
+                    const workAcc = acc + 6;
+                    const workInput = MathPlus._complexInput(input, workAcc);
+                    const one = new ComplexNumber([0, 1n, workAcc]);
+
+                    return new ComplexNumber(MathPlus.divide(
                         MathPlus.ln(
                             MathPlus.divide(
-                                MathPlus.plus(one, input),
+                                MathPlus.plus(one, workInput),
                                 // 按差值自身的噪声判零，保留精确输入与 1 之间的微小差值。
-                                Public.zeroCorrect(MathPlus.minus(one, input))
+                                Public.zeroCorrect(MathPlus.minus(one, workInput))
                             )
                         ),
-                        [0, 2n, acc]
-                    );
+                        [0, 2n, workAcc]
+                    ), {acc});
                 }
 
                 /**
