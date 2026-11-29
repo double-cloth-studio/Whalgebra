@@ -1,3 +1,5 @@
+import {runCaseSteps} from "./case_steps.js";
+
 const TEST_SUITES_URL = "../cases/test_suites.json";
 const NOOP = () => {
 };
@@ -288,13 +290,26 @@ async function runCalcNormalCases(win, cases, signal, logResult, assignCaseCalcC
         }
         pass = pass && idealPass;
 
+        let referencePass = true;
+        if (c.referenceExpr) {
+            const reference = await win.WorkerTools.exec(c.referenceExpr, opts);
+            const echoed = await win.WorkerTools.exec(res.expr, opts);
+            const [placeholder, syntaxExpr] = win.MathPlus.calc(c.coeffs[0], {
+                mode: "syntaxCheck", acc: opts.calcAcc
+            });
+            throwIfAborted(signal);
+            referencePass = reference.result === c.expected.result && echoed.result === c.expected.result
+                && placeholder.toString() === "0" && placeholder.acc === opts.calcAcc && syntaxExpr === c.expected.expr;
+            pass = pass && referencePass;
+        }
+
         logResult(
             `Case ${i + 1}: ${c.description[0]}`,
             pass,
             c.coeffs,
             c.expected,
             res,
-            {SyntaxCheck: idealPass}
+            {SyntaxCheck: idealPass, ReferenceCheck: referencePass}
         );
         allPass = allPass && pass;
         await yieldToUi(signal);
@@ -304,6 +319,7 @@ async function runCalcNormalCases(win, cases, signal, logResult, assignCaseCalcC
 
 async function runCalcErrorCases(win, cases, signal, logResult, assignCaseCalcConfig = NOOP) {
     return runExpectedCases(cases, signal, logResult, assignCaseCalcConfig, {
+        win,
         run: async (c) => {
             const opts = createCalcOptions(win, c);
             try {
@@ -317,17 +333,18 @@ async function runCalcErrorCases(win, cases, signal, logResult, assignCaseCalcCo
     });
 }
 
-async function runExpectedCases(cases, signal, logResult, assignCaseCalcConfig = NOOP, {run, title, input}) {
+async function runExpectedCases(cases, signal, logResult, assignCaseCalcConfig = NOOP, {win, run, title, input}) {
     let allPass = true;
     for (let i = 0; i < cases.length; i++) {
         throwIfAborted(signal);
         const c = cases[i];
         assignCaseCalcConfig(c);
-        const actual = await run(c, i);
+        const stepResult = c.steps ? runCaseSteps(win, c, deepEqual) : null;
+        const actual = stepResult ?? await run(c, i);
         throwIfAborted(signal);
-        const pass = deepEqual(c.expected, actual);
+        const pass = stepResult ? stepResult.pass : deepEqual(c.expected, actual);
         allPass = allPass && pass;
-        logResult(title(c, i), pass, input(c, i), c.expected, actual);
+        logResult(title(c, i), pass, c.steps ?? input(c, i), c.expected ?? stepResult?.checks.map((check) => check.expected), actual);
         await yieldToUi(signal);
     }
     return allPass;
@@ -403,6 +420,7 @@ function serializeMathPlusValue(win, value) {
 async function runMathPlusFunctionCases(win, cases, signal, logResult, assignCaseCalcConfig = NOOP) {
     const assignNestedCaseCalcConfig = (c) => assignCaseCalcConfig(getNestedCalcConfigSource(c));
     return runExpectedCases(cases, signal, logResult, assignNestedCaseCalcConfig, {
+        win,
         run: (c) => {
             try {
                 const args = (c.args ?? []).map((value) => resolveMathPlusCaseValue(win, value));
@@ -412,7 +430,7 @@ async function runMathPlusFunctionCases(win, cases, signal, logResult, assignCas
                 return {error: error.message};
             }
         },
-        title: (c, i) => `Case ${i + 1}: ${c.function} - ${c.description[0]}`,
+        title: (c, i) => `Case ${i + 1}: ${c.function ?? "core"} - ${c.description[0]}`,
         input: (c) => c.args
     });
 }
@@ -425,6 +443,7 @@ async function runConfiguredCaseSuite({win, signal, logResult, logger}, suiteId,
 async function runExpectedCaseSuite({win, signal, logResult, logger}, suiteId, definition) {
     const {cases, assignCaseCalcConfig} = await loadConfiguredSuiteCasesById(win, suiteId, {signal, logger});
     return runExpectedCases(cases, signal, logResult, assignCaseCalcConfig, {
+        win,
         run: async (c, i) => {
             try {
                 return await definition.run(win, c, i);

@@ -4365,6 +4365,3622 @@
           "-0.000000001"
         ]
       }
+    },
+    {
+      "description": [
+        "[roots] 36 位近重根二次方程判别式 -"
+      ],
+      "steps": [
+        {
+          "let": "inputs",
+          "value": [
+            {
+              "$get": {
+                "value": {
+                  "$call": "MathPlus.calc",
+                  "args": [
+                    "1",
+                    {
+                      "acc": 36
+                    }
+                  ]
+                },
+                "path": "0"
+              }
+            },
+            {
+              "$get": {
+                "value": {
+                  "$call": "MathPlus.calc",
+                  "args": [
+                    "-2",
+                    {
+                      "acc": 36
+                    }
+                  ]
+                },
+                "path": "0"
+              }
+            },
+            {
+              "$get": {
+                "value": {
+                  "$call": "MathPlus.calc",
+                  "args": [
+                    "1-1E-34",
+                    {
+                      "acc": 36
+                    }
+                  ]
+                },
+                "path": "0"
+              }
+            }
+          ]
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveQuadratic",
+            "args": [
+              {
+                "$ref": "inputs"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "roots.length"
+          },
+          "expected": 2
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.onlyReal"
+              }
+            }
+          },
+          "expected": [
+            true,
+            true
+          ]
+        },
+        {
+          "let": "expectedRoot",
+          "value": {
+            "$get": {
+              "value": {
+                "$call": "MathPlus.calc",
+                "args": [
+                  "1-1E-17",
+                  {
+                    "acc": 36
+                  }
+                ]
+              },
+              "path": "0"
+            }
+          }
+        },
+        {
+          "actual": {
+            "$call": "roots.0.re.toString",
+            "args": []
+          },
+          "expected": {
+            "$call": "expectedRoot.toString",
+            "args": []
+          }
+        },
+        {
+          "let": "expectedRoot",
+          "value": {
+            "$get": {
+              "value": {
+                "$call": "MathPlus.calc",
+                "args": [
+                  "1+1E-17",
+                  {
+                    "acc": 36
+                  }
+                ]
+              },
+              "path": "0"
+            }
+          }
+        },
+        {
+          "actual": {
+            "$call": "roots.1.re.toString",
+            "args": []
+          },
+          "expected": {
+            "$call": "expectedRoot.toString",
+            "args": []
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[roots] 36 位近重根二次方程判别式 +"
+      ],
+      "steps": [
+        {
+          "let": "inputs",
+          "value": [
+            {
+              "$get": {
+                "value": {
+                  "$call": "MathPlus.calc",
+                  "args": [
+                    "1",
+                    {
+                      "acc": 36
+                    }
+                  ]
+                },
+                "path": "0"
+              }
+            },
+            {
+              "$get": {
+                "value": {
+                  "$call": "MathPlus.calc",
+                  "args": [
+                    "-2",
+                    {
+                      "acc": 36
+                    }
+                  ]
+                },
+                "path": "0"
+              }
+            },
+            {
+              "$get": {
+                "value": {
+                  "$call": "MathPlus.calc",
+                  "args": [
+                    "1+1E-34",
+                    {
+                      "acc": 36
+                    }
+                  ]
+                },
+                "path": "0"
+              }
+            }
+          ]
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveQuadratic",
+            "args": [
+              {
+                "$ref": "inputs"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "roots.length"
+          },
+          "expected": 3
+        },
+        {
+          "actual": {
+            "$ref": "roots.2"
+          },
+          "expected": null
+        },
+        {
+          "actual": {
+            "$call": "roots.0.re.toString",
+            "args": []
+          },
+          "expected": "1"
+        },
+        {
+          "let": "magnitude",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$ref": "roots.0.im"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "magnitude.toString",
+            "args": []
+          },
+          "expected": "1E-17"
+        },
+        {
+          "actual": {
+            "$call": "roots.1.re.toString",
+            "args": []
+          },
+          "expected": "1"
+        },
+        {
+          "let": "magnitude",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$ref": "roots.1.im"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "magnitude.toString",
+            "args": []
+          },
+          "expected": "1E-17"
+        }
+      ]
+    },
+    {
+      "description": [
+        "[roots] 220 位近重根二次方程判别式 -"
+      ],
+      "steps": [
+        {
+          "let": "inputs",
+          "value": [
+            {
+              "$get": {
+                "value": {
+                  "$call": "MathPlus.calc",
+                  "args": [
+                    "1",
+                    {
+                      "acc": 220
+                    }
+                  ]
+                },
+                "path": "0"
+              }
+            },
+            {
+              "$get": {
+                "value": {
+                  "$call": "MathPlus.calc",
+                  "args": [
+                    "-2",
+                    {
+                      "acc": 220
+                    }
+                  ]
+                },
+                "path": "0"
+              }
+            },
+            {
+              "$get": {
+                "value": {
+                  "$call": "MathPlus.calc",
+                  "args": [
+                    "1-1E-218",
+                    {
+                      "acc": 220
+                    }
+                  ]
+                },
+                "path": "0"
+              }
+            }
+          ]
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveQuadratic",
+            "args": [
+              {
+                "$ref": "inputs"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "roots.length"
+          },
+          "expected": 2
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.onlyReal"
+              }
+            }
+          },
+          "expected": [
+            true,
+            true
+          ]
+        },
+        {
+          "let": "expectedRoot",
+          "value": {
+            "$get": {
+              "value": {
+                "$call": "MathPlus.calc",
+                "args": [
+                  "1-1E-109",
+                  {
+                    "acc": 220
+                  }
+                ]
+              },
+              "path": "0"
+            }
+          }
+        },
+        {
+          "actual": {
+            "$call": "roots.0.re.toString",
+            "args": []
+          },
+          "expected": {
+            "$call": "expectedRoot.toString",
+            "args": []
+          }
+        },
+        {
+          "let": "expectedRoot",
+          "value": {
+            "$get": {
+              "value": {
+                "$call": "MathPlus.calc",
+                "args": [
+                  "1+1E-109",
+                  {
+                    "acc": 220
+                  }
+                ]
+              },
+              "path": "0"
+            }
+          }
+        },
+        {
+          "actual": {
+            "$call": "roots.1.re.toString",
+            "args": []
+          },
+          "expected": {
+            "$call": "expectedRoot.toString",
+            "args": []
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[roots] 220 位近重根二次方程判别式 +"
+      ],
+      "steps": [
+        {
+          "let": "inputs",
+          "value": [
+            {
+              "$get": {
+                "value": {
+                  "$call": "MathPlus.calc",
+                  "args": [
+                    "1",
+                    {
+                      "acc": 220
+                    }
+                  ]
+                },
+                "path": "0"
+              }
+            },
+            {
+              "$get": {
+                "value": {
+                  "$call": "MathPlus.calc",
+                  "args": [
+                    "-2",
+                    {
+                      "acc": 220
+                    }
+                  ]
+                },
+                "path": "0"
+              }
+            },
+            {
+              "$get": {
+                "value": {
+                  "$call": "MathPlus.calc",
+                  "args": [
+                    "1+1E-218",
+                    {
+                      "acc": 220
+                    }
+                  ]
+                },
+                "path": "0"
+              }
+            }
+          ]
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveQuadratic",
+            "args": [
+              {
+                "$ref": "inputs"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "roots.length"
+          },
+          "expected": 3
+        },
+        {
+          "actual": {
+            "$ref": "roots.2"
+          },
+          "expected": null
+        },
+        {
+          "actual": {
+            "$call": "roots.0.re.toString",
+            "args": []
+          },
+          "expected": "1"
+        },
+        {
+          "let": "magnitude",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$ref": "roots.0.im"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "magnitude.toString",
+            "args": []
+          },
+          "expected": "1E-109"
+        },
+        {
+          "actual": {
+            "$call": "roots.1.re.toString",
+            "args": []
+          },
+          "expected": "1"
+        },
+        {
+          "let": "magnitude",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$ref": "roots.1.im"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "magnitude.toString",
+            "args": []
+          },
+          "expected": "1E-109"
+        }
+      ]
+    },
+    {
+      "description": [
+        "[roots] 近似对称四次多项式开方舍入保留四个纯实根"
+      ],
+      "steps": [
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveQuartic",
+            "args": [
+              [
+                {
+                  "$new": "BigNumber",
+                  "args": [
+                    "1",
+                    {}
+                  ]
+                },
+                {
+                  "$new": "BigNumber",
+                  "args": [
+                    "-1E-13",
+                    {}
+                  ]
+                },
+                {
+                  "$new": "BigNumber",
+                  "args": [
+                    "-20",
+                    {}
+                  ]
+                },
+                {
+                  "$new": "BigNumber",
+                  "args": [
+                    "4E-13",
+                    {}
+                  ]
+                },
+                {
+                  "$new": "BigNumber",
+                  "args": [
+                    "64",
+                    {}
+                  ]
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.onlyReal"
+              }
+            }
+          },
+          "expected": [
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.toString",
+                "args": [
+                  {
+                    "acc": 12
+                  }
+                ]
+              }
+            }
+          },
+          "expected": [
+            "4",
+            "-4",
+            "2",
+            "-2"
+          ]
+        }
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 20
+      }
+    },
+    {
+      "description": [
+        "[roots] 36 位量级悬殊 Cubic 的回代与韦达乘积"
+      ],
+      "steps": [
+        {
+          "let": "inputs",
+          "value": [
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                1,
+                {}
+              ]
+            },
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                "-1E12",
+                {}
+              ]
+            },
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                0,
+                {}
+              ]
+            },
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                1,
+                {}
+              ]
+            }
+          ]
+        },
+        {
+          "let": "original",
+          "value": {
+            "$map": {
+              "items": {
+                "$ref": "inputs"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.toString",
+                "args": []
+              }
+            }
+          }
+        },
+        {
+          "let": "atZero",
+          "value": {
+            "$call": "PowerFunctionTools._getPowerFunctionValue",
+            "args": [
+              {
+                "$ref": "inputs"
+              },
+              0
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "atZero.re.toString",
+            "args": []
+          },
+          "expected": "1"
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveCubic",
+            "args": [
+              {
+                "$ref": "inputs"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "roots.length"
+          },
+          "expected": 3
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.onlyReal"
+              }
+            }
+          },
+          "expected": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.isZero",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "let": "magnitudes",
+          "value": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "MathPlus.abs",
+                "args": [
+                  {
+                    "$ref": "item"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "let": "differences",
+          "value": {
+            "$map": {
+              "items": {
+                "$ref": "magnitudes"
+              },
+              "as": "item",
+              "value": {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$ref": "item"
+                  },
+                  1
+                ]
+              }
+            }
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "differences"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.isNegative",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "let": "signs",
+          "value": [
+            {
+              "$call": "roots.0.re.isPositive",
+              "args": []
+            },
+            {
+              "$call": "roots.1.re.isPositive",
+              "args": []
+            }
+          ]
+        },
+        {
+          "actual": {
+            "$call": "signs.sort",
+            "args": []
+          },
+          "expected": [
+            false,
+            true
+          ]
+        },
+        {
+          "let": "relativeError",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$call": "MathPlus.divide",
+                    "args": [
+                      {
+                        "$call": "MathPlus.abs",
+                        "args": [
+                          {
+                            "$ref": "roots.0"
+                          }
+                        ]
+                      },
+                      "1E-6"
+                    ]
+                  },
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "relativeBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "relativeError"
+              },
+              "1E-17"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "relativeBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "residual",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "PowerFunctionTools._getPowerFunctionValue",
+                "args": [
+                  {
+                    "$ref": "inputs"
+                  },
+                  {
+                    "$ref": "roots.0"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "residualBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "residual"
+              },
+              "1E-24"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "residualBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "relativeError",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$call": "MathPlus.divide",
+                    "args": [
+                      {
+                        "$call": "MathPlus.abs",
+                        "args": [
+                          {
+                            "$ref": "roots.1"
+                          }
+                        ]
+                      },
+                      "1E-6"
+                    ]
+                  },
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "relativeBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "relativeError"
+              },
+              "1E-17"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "relativeBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "residual",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "PowerFunctionTools._getPowerFunctionValue",
+                "args": [
+                  {
+                    "$ref": "inputs"
+                  },
+                  {
+                    "$ref": "roots.1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "residualBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "residual"
+              },
+              "1E-24"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "residualBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "product",
+          "value": {
+            "$new": "ComplexNumber",
+            "args": [
+              1,
+              {}
+            ]
+          }
+        },
+        {
+          "let": "product",
+          "value": {
+            "$call": "MathPlus.times",
+            "args": [
+              {
+                "$ref": "product"
+              },
+              {
+                "$ref": "roots.0"
+              }
+            ]
+          }
+        },
+        {
+          "let": "product",
+          "value": {
+            "$call": "MathPlus.times",
+            "args": [
+              {
+                "$ref": "product"
+              },
+              {
+                "$ref": "roots.1"
+              }
+            ]
+          }
+        },
+        {
+          "let": "product",
+          "value": {
+            "$call": "MathPlus.times",
+            "args": [
+              {
+                "$ref": "product"
+              },
+              {
+                "$ref": "roots.2"
+              }
+            ]
+          }
+        },
+        {
+          "let": "productError",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$ref": "product"
+                  },
+                  -1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "productBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "productError"
+              },
+              "1E-24"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "productBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 36
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.outputAccuracy"
+          },
+          "expected": 12
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "inputs"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.toString",
+                "args": []
+              }
+            }
+          },
+          "expected": {
+            "$ref": "original"
+          }
+        }
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      }
+    },
+    {
+      "description": [
+        "[roots] 只读全局配置下 36 位 Cubic 使用实例精度自适应重算"
+      ],
+      "steps": [
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "PowerFunctionTools._solveCubicFormula"
+          }
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveCubic",
+            "args": [
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1,
+                    {
+                      "acc": 36
+                    }
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    "-1E12",
+                    {
+                      "acc": 36
+                    }
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0,
+                    {
+                      "acc": 36
+                    }
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1,
+                    {
+                      "acc": 36
+                    }
+                  ]
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "roots.length"
+          },
+          "expected": 3
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.onlyReal"
+              }
+            }
+          },
+          "expected": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.isZero",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.acc"
+              }
+            }
+          },
+          "expected": [
+            36,
+            36,
+            36
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "calls.0.args.0.0.acc"
+          },
+          "expected": 36
+        },
+        {
+          "actual": {
+            "$ref": "calls.length"
+          },
+          "expected": 2,
+          "compare": "gte"
+        },
+        {
+          "actual": {
+            "$ref": "calls.1.args.0.0.acc"
+          },
+          "expected": 37,
+          "compare": "gte"
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "calls"
+              },
+              "as": "item",
+              "value": {
+                "$map": {
+                  "items": {
+                    "$ref": "item.result"
+                  },
+                  "as": "root",
+                  "value": {
+                    "$ref": "root.acc"
+                  }
+                }
+              }
+            }
+          },
+          "expected": {
+            "$map": {
+              "items": {
+                "$ref": "calls"
+              },
+              "as": "item",
+              "value": {
+                "$map": {
+                  "items": {
+                    "$ref": "item.result"
+                  },
+                  "as": "root",
+                  "value": {
+                    "$ref": "item.args.0.0.acc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 20
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.outputAccuracy"
+          },
+          "expected": 12
+        }
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 20,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true
+    },
+    {
+      "description": [
+        "[roots] 36 位量级悬殊 Quartic 的回代与韦达乘积"
+      ],
+      "steps": [
+        {
+          "let": "inputs",
+          "value": [
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                1,
+                {}
+              ]
+            },
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                0,
+                {}
+              ]
+            },
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                "-1E18",
+                {}
+              ]
+            },
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                0,
+                {}
+              ]
+            },
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                1,
+                {}
+              ]
+            }
+          ]
+        },
+        {
+          "let": "original",
+          "value": {
+            "$map": {
+              "items": {
+                "$ref": "inputs"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.toString",
+                "args": []
+              }
+            }
+          }
+        },
+        {
+          "let": "atZero",
+          "value": {
+            "$call": "PowerFunctionTools._getPowerFunctionValue",
+            "args": [
+              {
+                "$ref": "inputs"
+              },
+              0
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "atZero.re.toString",
+            "args": []
+          },
+          "expected": "1"
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveQuartic",
+            "args": [
+              {
+                "$ref": "inputs"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "roots.length"
+          },
+          "expected": 4
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.onlyReal"
+              }
+            }
+          },
+          "expected": [
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.isZero",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            false,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "let": "magnitudes",
+          "value": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "MathPlus.abs",
+                "args": [
+                  {
+                    "$ref": "item"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "let": "differences",
+          "value": {
+            "$map": {
+              "items": {
+                "$ref": "magnitudes"
+              },
+              "as": "item",
+              "value": {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$ref": "item"
+                  },
+                  1
+                ]
+              }
+            }
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "differences"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.isNegative",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            false,
+            false,
+            true,
+            true
+          ]
+        },
+        {
+          "let": "signs",
+          "value": [
+            {
+              "$call": "roots.2.re.isPositive",
+              "args": []
+            },
+            {
+              "$call": "roots.3.re.isPositive",
+              "args": []
+            }
+          ]
+        },
+        {
+          "actual": {
+            "$call": "signs.sort",
+            "args": []
+          },
+          "expected": [
+            false,
+            true
+          ]
+        },
+        {
+          "let": "relativeError",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$call": "MathPlus.divide",
+                    "args": [
+                      {
+                        "$call": "MathPlus.abs",
+                        "args": [
+                          {
+                            "$ref": "roots.2"
+                          }
+                        ]
+                      },
+                      "1E-9"
+                    ]
+                  },
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "relativeBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "relativeError"
+              },
+              "1E-17"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "relativeBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "residual",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "PowerFunctionTools._getPowerFunctionValue",
+                "args": [
+                  {
+                    "$ref": "inputs"
+                  },
+                  {
+                    "$ref": "roots.2"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "residualBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "residual"
+              },
+              "1E-24"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "residualBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "relativeError",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$call": "MathPlus.divide",
+                    "args": [
+                      {
+                        "$call": "MathPlus.abs",
+                        "args": [
+                          {
+                            "$ref": "roots.3"
+                          }
+                        ]
+                      },
+                      "1E-9"
+                    ]
+                  },
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "relativeBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "relativeError"
+              },
+              "1E-17"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "relativeBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "residual",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "PowerFunctionTools._getPowerFunctionValue",
+                "args": [
+                  {
+                    "$ref": "inputs"
+                  },
+                  {
+                    "$ref": "roots.3"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "residualBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "residual"
+              },
+              "1E-24"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "residualBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "product",
+          "value": {
+            "$new": "ComplexNumber",
+            "args": [
+              1,
+              {}
+            ]
+          }
+        },
+        {
+          "let": "product",
+          "value": {
+            "$call": "MathPlus.times",
+            "args": [
+              {
+                "$ref": "product"
+              },
+              {
+                "$ref": "roots.0"
+              }
+            ]
+          }
+        },
+        {
+          "let": "product",
+          "value": {
+            "$call": "MathPlus.times",
+            "args": [
+              {
+                "$ref": "product"
+              },
+              {
+                "$ref": "roots.1"
+              }
+            ]
+          }
+        },
+        {
+          "let": "product",
+          "value": {
+            "$call": "MathPlus.times",
+            "args": [
+              {
+                "$ref": "product"
+              },
+              {
+                "$ref": "roots.2"
+              }
+            ]
+          }
+        },
+        {
+          "let": "product",
+          "value": {
+            "$call": "MathPlus.times",
+            "args": [
+              {
+                "$ref": "product"
+              },
+              {
+                "$ref": "roots.3"
+              }
+            ]
+          }
+        },
+        {
+          "let": "productError",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$ref": "product"
+                  },
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "productBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "productError"
+              },
+              "1E-24"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "productBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 36
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.outputAccuracy"
+          },
+          "expected": 12
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "inputs"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.toString",
+                "args": []
+              }
+            }
+          },
+          "expected": {
+            "$ref": "original"
+          }
+        }
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      }
+    },
+    {
+      "description": [
+        "[roots] 只读全局配置下 36 位 Quartic 使用实例精度自适应重算"
+      ],
+      "steps": [
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "PowerFunctionTools._solveQuarticFormula"
+          }
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveQuartic",
+            "args": [
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1,
+                    {
+                      "acc": 36
+                    }
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0,
+                    {
+                      "acc": 36
+                    }
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    "-1E18",
+                    {
+                      "acc": 36
+                    }
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0,
+                    {
+                      "acc": 36
+                    }
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1,
+                    {
+                      "acc": 36
+                    }
+                  ]
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "roots.length"
+          },
+          "expected": 4
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.onlyReal"
+              }
+            }
+          },
+          "expected": [
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.isZero",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            false,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.acc"
+              }
+            }
+          },
+          "expected": [
+            36,
+            36,
+            36,
+            36
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "calls.0.args.0.0.acc"
+          },
+          "expected": 36
+        },
+        {
+          "actual": {
+            "$ref": "calls.length"
+          },
+          "expected": 2,
+          "compare": "gte"
+        },
+        {
+          "actual": {
+            "$ref": "calls.1.args.0.0.acc"
+          },
+          "expected": 37,
+          "compare": "gte"
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "calls"
+              },
+              "as": "item",
+              "value": {
+                "$map": {
+                  "items": {
+                    "$ref": "item.result"
+                  },
+                  "as": "root",
+                  "value": {
+                    "$ref": "root.acc"
+                  }
+                }
+              }
+            }
+          },
+          "expected": {
+            "$map": {
+              "items": {
+                "$ref": "calls"
+              },
+              "as": "item",
+              "value": {
+                "$map": {
+                  "items": {
+                    "$ref": "item.result"
+                  },
+                  "as": "root",
+                  "value": {
+                    "$ref": "item.args.0.0.acc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 20
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.outputAccuracy"
+          },
+          "expected": 12
+        }
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 20,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true
+    },
+    {
+      "description": [
+        "[roots] 220 位量级悬殊 Cubic 的回代与韦达乘积"
+      ],
+      "steps": [
+        {
+          "let": "inputs",
+          "value": [
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                1,
+                {}
+              ]
+            },
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                "-1E12",
+                {}
+              ]
+            },
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                0,
+                {}
+              ]
+            },
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                1,
+                {}
+              ]
+            }
+          ]
+        },
+        {
+          "let": "original",
+          "value": {
+            "$map": {
+              "items": {
+                "$ref": "inputs"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.toString",
+                "args": []
+              }
+            }
+          }
+        },
+        {
+          "let": "atZero",
+          "value": {
+            "$call": "PowerFunctionTools._getPowerFunctionValue",
+            "args": [
+              {
+                "$ref": "inputs"
+              },
+              0
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "atZero.re.toString",
+            "args": []
+          },
+          "expected": "1"
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveCubic",
+            "args": [
+              {
+                "$ref": "inputs"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "roots.length"
+          },
+          "expected": 3
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.onlyReal"
+              }
+            }
+          },
+          "expected": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.isZero",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "let": "magnitudes",
+          "value": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "MathPlus.abs",
+                "args": [
+                  {
+                    "$ref": "item"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "let": "differences",
+          "value": {
+            "$map": {
+              "items": {
+                "$ref": "magnitudes"
+              },
+              "as": "item",
+              "value": {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$ref": "item"
+                  },
+                  1
+                ]
+              }
+            }
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "differences"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.isNegative",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "let": "signs",
+          "value": [
+            {
+              "$call": "roots.0.re.isPositive",
+              "args": []
+            },
+            {
+              "$call": "roots.1.re.isPositive",
+              "args": []
+            }
+          ]
+        },
+        {
+          "actual": {
+            "$call": "signs.sort",
+            "args": []
+          },
+          "expected": [
+            false,
+            true
+          ]
+        },
+        {
+          "let": "relativeError",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$call": "MathPlus.divide",
+                    "args": [
+                      {
+                        "$call": "MathPlus.abs",
+                        "args": [
+                          {
+                            "$ref": "roots.0"
+                          }
+                        ]
+                      },
+                      "1E-6"
+                    ]
+                  },
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "relativeBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "relativeError"
+              },
+              "1E-17"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "relativeBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "residual",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "PowerFunctionTools._getPowerFunctionValue",
+                "args": [
+                  {
+                    "$ref": "inputs"
+                  },
+                  {
+                    "$ref": "roots.0"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "residualBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "residual"
+              },
+              "1E-24"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "residualBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "relativeError",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$call": "MathPlus.divide",
+                    "args": [
+                      {
+                        "$call": "MathPlus.abs",
+                        "args": [
+                          {
+                            "$ref": "roots.1"
+                          }
+                        ]
+                      },
+                      "1E-6"
+                    ]
+                  },
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "relativeBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "relativeError"
+              },
+              "1E-17"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "relativeBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "residual",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "PowerFunctionTools._getPowerFunctionValue",
+                "args": [
+                  {
+                    "$ref": "inputs"
+                  },
+                  {
+                    "$ref": "roots.1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "residualBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "residual"
+              },
+              "1E-24"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "residualBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "product",
+          "value": {
+            "$new": "ComplexNumber",
+            "args": [
+              1,
+              {}
+            ]
+          }
+        },
+        {
+          "let": "product",
+          "value": {
+            "$call": "MathPlus.times",
+            "args": [
+              {
+                "$ref": "product"
+              },
+              {
+                "$ref": "roots.0"
+              }
+            ]
+          }
+        },
+        {
+          "let": "product",
+          "value": {
+            "$call": "MathPlus.times",
+            "args": [
+              {
+                "$ref": "product"
+              },
+              {
+                "$ref": "roots.1"
+              }
+            ]
+          }
+        },
+        {
+          "let": "product",
+          "value": {
+            "$call": "MathPlus.times",
+            "args": [
+              {
+                "$ref": "product"
+              },
+              {
+                "$ref": "roots.2"
+              }
+            ]
+          }
+        },
+        {
+          "let": "productError",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$ref": "product"
+                  },
+                  -1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "productBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "productError"
+              },
+              "1E-24"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "productBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 220
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.outputAccuracy"
+          },
+          "expected": 12
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "inputs"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.toString",
+                "args": []
+              }
+            }
+          },
+          "expected": {
+            "$ref": "original"
+          }
+        }
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      }
+    },
+    {
+      "description": [
+        "[roots] 只读全局配置下 220 位 Cubic 使用实例精度自适应重算"
+      ],
+      "steps": [
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "PowerFunctionTools._solveCubicFormula"
+          }
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveCubic",
+            "args": [
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1,
+                    {
+                      "acc": 220
+                    }
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    "-1E12",
+                    {
+                      "acc": 220
+                    }
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0,
+                    {
+                      "acc": 220
+                    }
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1,
+                    {
+                      "acc": 220
+                    }
+                  ]
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "roots.length"
+          },
+          "expected": 3
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.onlyReal"
+              }
+            }
+          },
+          "expected": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.isZero",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.acc"
+              }
+            }
+          },
+          "expected": [
+            220,
+            220,
+            220
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "calls.0.args.0.0.acc"
+          },
+          "expected": 220
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "calls"
+              },
+              "as": "item",
+              "value": {
+                "$map": {
+                  "items": {
+                    "$ref": "item.result"
+                  },
+                  "as": "root",
+                  "value": {
+                    "$ref": "root.acc"
+                  }
+                }
+              }
+            }
+          },
+          "expected": {
+            "$map": {
+              "items": {
+                "$ref": "calls"
+              },
+              "as": "item",
+              "value": {
+                "$map": {
+                  "items": {
+                    "$ref": "item.result"
+                  },
+                  "as": "root",
+                  "value": {
+                    "$ref": "item.args.0.0.acc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 20
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.outputAccuracy"
+          },
+          "expected": 12
+        }
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 20,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true
+    },
+    {
+      "description": [
+        "[roots] 220 位量级悬殊 Quartic 的回代与韦达乘积"
+      ],
+      "steps": [
+        {
+          "let": "inputs",
+          "value": [
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                1,
+                {}
+              ]
+            },
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                0,
+                {}
+              ]
+            },
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                "-1E18",
+                {}
+              ]
+            },
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                0,
+                {}
+              ]
+            },
+            {
+              "$new": "ComplexNumber",
+              "args": [
+                1,
+                {}
+              ]
+            }
+          ]
+        },
+        {
+          "let": "original",
+          "value": {
+            "$map": {
+              "items": {
+                "$ref": "inputs"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.toString",
+                "args": []
+              }
+            }
+          }
+        },
+        {
+          "let": "atZero",
+          "value": {
+            "$call": "PowerFunctionTools._getPowerFunctionValue",
+            "args": [
+              {
+                "$ref": "inputs"
+              },
+              0
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "atZero.re.toString",
+            "args": []
+          },
+          "expected": "1"
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveQuartic",
+            "args": [
+              {
+                "$ref": "inputs"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "roots.length"
+          },
+          "expected": 4
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.onlyReal"
+              }
+            }
+          },
+          "expected": [
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.isZero",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            false,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "let": "magnitudes",
+          "value": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "MathPlus.abs",
+                "args": [
+                  {
+                    "$ref": "item"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "let": "differences",
+          "value": {
+            "$map": {
+              "items": {
+                "$ref": "magnitudes"
+              },
+              "as": "item",
+              "value": {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$ref": "item"
+                  },
+                  1
+                ]
+              }
+            }
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "differences"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.isNegative",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            false,
+            false,
+            true,
+            true
+          ]
+        },
+        {
+          "let": "signs",
+          "value": [
+            {
+              "$call": "roots.2.re.isPositive",
+              "args": []
+            },
+            {
+              "$call": "roots.3.re.isPositive",
+              "args": []
+            }
+          ]
+        },
+        {
+          "actual": {
+            "$call": "signs.sort",
+            "args": []
+          },
+          "expected": [
+            false,
+            true
+          ]
+        },
+        {
+          "let": "relativeError",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$call": "MathPlus.divide",
+                    "args": [
+                      {
+                        "$call": "MathPlus.abs",
+                        "args": [
+                          {
+                            "$ref": "roots.2"
+                          }
+                        ]
+                      },
+                      "1E-9"
+                    ]
+                  },
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "relativeBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "relativeError"
+              },
+              "1E-17"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "relativeBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "residual",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "PowerFunctionTools._getPowerFunctionValue",
+                "args": [
+                  {
+                    "$ref": "inputs"
+                  },
+                  {
+                    "$ref": "roots.2"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "residualBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "residual"
+              },
+              "1E-24"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "residualBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "relativeError",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$call": "MathPlus.divide",
+                    "args": [
+                      {
+                        "$call": "MathPlus.abs",
+                        "args": [
+                          {
+                            "$ref": "roots.3"
+                          }
+                        ]
+                      },
+                      "1E-9"
+                    ]
+                  },
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "relativeBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "relativeError"
+              },
+              "1E-17"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "relativeBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "residual",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "PowerFunctionTools._getPowerFunctionValue",
+                "args": [
+                  {
+                    "$ref": "inputs"
+                  },
+                  {
+                    "$ref": "roots.3"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "residualBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "residual"
+              },
+              "1E-24"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "residualBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "let": "product",
+          "value": {
+            "$new": "ComplexNumber",
+            "args": [
+              1,
+              {}
+            ]
+          }
+        },
+        {
+          "let": "product",
+          "value": {
+            "$call": "MathPlus.times",
+            "args": [
+              {
+                "$ref": "product"
+              },
+              {
+                "$ref": "roots.0"
+              }
+            ]
+          }
+        },
+        {
+          "let": "product",
+          "value": {
+            "$call": "MathPlus.times",
+            "args": [
+              {
+                "$ref": "product"
+              },
+              {
+                "$ref": "roots.1"
+              }
+            ]
+          }
+        },
+        {
+          "let": "product",
+          "value": {
+            "$call": "MathPlus.times",
+            "args": [
+              {
+                "$ref": "product"
+              },
+              {
+                "$ref": "roots.2"
+              }
+            ]
+          }
+        },
+        {
+          "let": "product",
+          "value": {
+            "$call": "MathPlus.times",
+            "args": [
+              {
+                "$ref": "product"
+              },
+              {
+                "$ref": "roots.3"
+              }
+            ]
+          }
+        },
+        {
+          "let": "productError",
+          "value": {
+            "$call": "MathPlus.abs",
+            "args": [
+              {
+                "$call": "MathPlus.minus",
+                "args": [
+                  {
+                    "$ref": "product"
+                  },
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "let": "productBound",
+          "value": {
+            "$call": "MathPlus.minus",
+            "args": [
+              {
+                "$ref": "productError"
+              },
+              "1E-24"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "productBound.re.isNegative",
+            "args": []
+          },
+          "expected": true
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 220
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.outputAccuracy"
+          },
+          "expected": 12
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "inputs"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.re.toString",
+                "args": []
+              }
+            }
+          },
+          "expected": {
+            "$ref": "original"
+          }
+        }
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      }
+    },
+    {
+      "description": [
+        "[roots] 只读全局配置下 220 位 Quartic 使用实例精度自适应重算"
+      ],
+      "steps": [
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "PowerFunctionTools._solveQuarticFormula"
+          }
+        },
+        {
+          "let": "roots",
+          "value": {
+            "$call": "PowerFunctionTools._solveQuartic",
+            "args": [
+              [
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1,
+                    {
+                      "acc": 220
+                    }
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0,
+                    {
+                      "acc": 220
+                    }
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    "-1E18",
+                    {
+                      "acc": 220
+                    }
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    0,
+                    {
+                      "acc": 220
+                    }
+                  ]
+                },
+                {
+                  "$new": "ComplexNumber",
+                  "args": [
+                    1,
+                    {
+                      "acc": 220
+                    }
+                  ]
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "roots.length"
+          },
+          "expected": 4
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.onlyReal"
+              }
+            }
+          },
+          "expected": [
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$call": "item.isZero",
+                "args": []
+              }
+            }
+          },
+          "expected": [
+            false,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "roots"
+              },
+              "as": "item",
+              "value": {
+                "$ref": "item.acc"
+              }
+            }
+          },
+          "expected": [
+            220,
+            220,
+            220,
+            220
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "calls.0.args.0.0.acc"
+          },
+          "expected": 220
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "calls"
+              },
+              "as": "item",
+              "value": {
+                "$map": {
+                  "items": {
+                    "$ref": "item.result"
+                  },
+                  "as": "root",
+                  "value": {
+                    "$ref": "root.acc"
+                  }
+                }
+              }
+            }
+          },
+          "expected": {
+            "$map": {
+              "items": {
+                "$ref": "calls"
+              },
+              "as": "item",
+              "value": {
+                "$map": {
+                  "items": {
+                    "$ref": "item.result"
+                  },
+                  "as": "root",
+                  "value": {
+                    "$ref": "item.args.0.0.acc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 20
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.outputAccuracy"
+          },
+          "expected": 12
+        }
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 20,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true
+    },
+    {
+      "description": [
+        "[roots] 自适应重算异常不修改全局配置且保留原异常"
+      ],
+      "steps": [
+        {
+          "let": "failure",
+          "value": {
+            "$new": "Error",
+            "args": [
+              "模拟高精度求根失败"
+            ]
+          }
+        },
+        {
+          "let": "solve",
+          "value": {
+            "$sequence": [
+              {
+                "steps": [
+                  {
+                    "actual": {
+                      "$map": {
+                        "items": {
+                          "$ref": "args.0"
+                        },
+                        "as": "item",
+                        "value": {
+                          "$ref": "item.acc"
+                        }
+                      }
+                    },
+                    "expected": [
+                      36,
+                      36,
+                      36,
+                      36
+                    ]
+                  },
+                  {
+                    "actual": {
+                      "$ref": "CalcConfig.globalCalcAccuracy"
+                    },
+                    "expected": 36
+                  },
+                  {
+                    "actual": {
+                      "$ref": "CalcConfig.outputAccuracy"
+                    },
+                    "expected": 12
+                  }
+                ],
+                "result": [
+                  0
+                ]
+              },
+              {
+                "steps": [
+                  {
+                    "actual": {
+                      "$map": {
+                        "items": {
+                          "$ref": "args.0"
+                        },
+                        "as": "item",
+                        "value": {
+                          "$ref": "item.acc"
+                        }
+                      }
+                    },
+                    "expected": [
+                      72,
+                      72,
+                      72,
+                      72
+                    ]
+                  },
+                  {
+                    "actual": {
+                      "$ref": "CalcConfig.globalCalcAccuracy"
+                    },
+                    "expected": 36
+                  },
+                  {
+                    "actual": {
+                      "$ref": "CalcConfig.outputAccuracy"
+                    },
+                    "expected": 12
+                  }
+                ],
+                "error": {
+                  "$ref": "failure"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "let": "solveCalls",
+          "value": {
+            "$spy": "solve"
+          }
+        },
+        {
+          "actual": {
+            "$call": "PowerFunctionTools._solveWithPrecisionCheck",
+            "args": [
+              [
+                1,
+                0,
+                0,
+                1
+              ],
+              {
+                "$ref": "solve"
+              }
+            ]
+          },
+          "expected": {
+            "$ref": "failure"
+          },
+          "compare": "throws"
+        },
+        {
+          "actual": {
+            "$ref": "solveCalls.length"
+          },
+          "expected": 2
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.globalCalcAccuracy"
+          },
+          "expected": 36
+        },
+        {
+          "actual": {
+            "$ref": "CalcConfig.outputAccuracy"
+          },
+          "expected": 12
+        }
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "readonlyConfig": true
     }
   ]
 }

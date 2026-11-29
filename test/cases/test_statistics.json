@@ -4334,6 +4334,2748 @@
       "expected": {
         "error": "[StatisticsTools] Complex number appear in the inputB."
       }
+    },
+    {
+      "description": [
+        "[statistics-zero] 正数常量自变量且因变量全零"
+      ],
+      "steps": [
+        {
+          "let": "a",
+          "value": [
+            2,
+            2,
+            2
+          ]
+        },
+        {
+          "let": "b",
+          "value": [
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              {
+                "$ref": "a"
+              },
+              {
+                "$ref": "b"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.model"
+          },
+          "expected": "linear"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.parameter"
+          },
+          "expected": [
+            "error",
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.square.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.model"
+          },
+          "expected": "square"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.model"
+          },
+          "expected": "ln"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.model"
+          },
+          "expected": "reciprocal"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.model"
+          },
+          "expected": "exp"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.model"
+          },
+          "expected": "abx"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.model"
+          },
+          "expected": "axb"
+        },
+        {
+          "actual": {
+            "$ref": "result.bestModel"
+          },
+          "expected": "linear",
+          "label": "bestModel"
+        },
+        {
+          "actual": {
+            "$ref": "result.averageB"
+          },
+          "expected": "0",
+          "label": "averageB"
+        },
+        {
+          "actual": {
+            "$ref": "result.sumB"
+          },
+          "expected": "0",
+          "label": "sumB"
+        },
+        {
+          "actual": {
+            "$ref": "result.r"
+          },
+          "expected": "error",
+          "label": "r"
+        },
+        {
+          "actual": {
+            "$ref": "a"
+          },
+          "expected": [
+            2,
+            2,
+            2
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "b"
+          },
+          "expected": [
+            "0",
+            "0",
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics-zero] 负数常量自变量且因变量全零"
+      ],
+      "steps": [
+        {
+          "let": "a",
+          "value": [
+            -2,
+            -2,
+            -2
+          ]
+        },
+        {
+          "let": "b",
+          "value": [
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              {
+                "$ref": "a"
+              },
+              {
+                "$ref": "b"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.model"
+          },
+          "expected": "linear"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.parameter"
+          },
+          "expected": [
+            "error",
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.square.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.model"
+          },
+          "expected": "square"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.model"
+          },
+          "expected": "ln"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.model"
+          },
+          "expected": "reciprocal"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.model"
+          },
+          "expected": "exp"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.model"
+          },
+          "expected": "abx"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.model"
+          },
+          "expected": "axb"
+        },
+        {
+          "actual": {
+            "$ref": "result.bestModel"
+          },
+          "expected": "linear",
+          "label": "bestModel"
+        },
+        {
+          "actual": {
+            "$ref": "result.averageB"
+          },
+          "expected": "0",
+          "label": "averageB"
+        },
+        {
+          "actual": {
+            "$ref": "result.sumB"
+          },
+          "expected": "0",
+          "label": "sumB"
+        },
+        {
+          "actual": {
+            "$ref": "result.r"
+          },
+          "expected": "error",
+          "label": "r"
+        },
+        {
+          "actual": {
+            "$ref": "a"
+          },
+          "expected": [
+            -2,
+            -2,
+            -2
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "b"
+          },
+          "expected": [
+            "0",
+            "0",
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics-zero] 全零自变量且因变量全零"
+      ],
+      "steps": [
+        {
+          "let": "a",
+          "value": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "let": "b",
+          "value": [
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              {
+                "$ref": "a"
+              },
+              {
+                "$ref": "b"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.model"
+          },
+          "expected": "linear"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.parameter"
+          },
+          "expected": [
+            "error",
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.square.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.model"
+          },
+          "expected": "square"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.model"
+          },
+          "expected": "ln"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.model"
+          },
+          "expected": "reciprocal"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.model"
+          },
+          "expected": "exp"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.model"
+          },
+          "expected": "abx"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.model"
+          },
+          "expected": "axb"
+        },
+        {
+          "actual": {
+            "$ref": "result.bestModel"
+          },
+          "expected": "linear",
+          "label": "bestModel"
+        },
+        {
+          "actual": {
+            "$ref": "result.averageB"
+          },
+          "expected": "0",
+          "label": "averageB"
+        },
+        {
+          "actual": {
+            "$ref": "result.sumB"
+          },
+          "expected": "0",
+          "label": "sumB"
+        },
+        {
+          "actual": {
+            "$ref": "result.r"
+          },
+          "expected": "error",
+          "label": "r"
+        },
+        {
+          "actual": {
+            "$ref": "a"
+          },
+          "expected": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "b"
+          },
+          "expected": [
+            "0",
+            "0",
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics-zero] 等值表达式自变量且因变量全零"
+      ],
+      "steps": [
+        {
+          "let": "a",
+          "value": [
+            "2",
+            "1+1",
+            "4/2"
+          ]
+        },
+        {
+          "let": "b",
+          "value": [
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              {
+                "$ref": "a"
+              },
+              {
+                "$ref": "b"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.model"
+          },
+          "expected": "linear"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.parameter"
+          },
+          "expected": [
+            "error",
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.square.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.model"
+          },
+          "expected": "square"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.model"
+          },
+          "expected": "ln"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.model"
+          },
+          "expected": "reciprocal"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.model"
+          },
+          "expected": "exp"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.model"
+          },
+          "expected": "abx"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.model"
+          },
+          "expected": "axb"
+        },
+        {
+          "actual": {
+            "$ref": "result.bestModel"
+          },
+          "expected": "linear",
+          "label": "bestModel"
+        },
+        {
+          "actual": {
+            "$ref": "result.averageB"
+          },
+          "expected": "0",
+          "label": "averageB"
+        },
+        {
+          "actual": {
+            "$ref": "result.sumB"
+          },
+          "expected": "0",
+          "label": "sumB"
+        },
+        {
+          "actual": {
+            "$ref": "result.r"
+          },
+          "expected": "error",
+          "label": "r"
+        },
+        {
+          "actual": {
+            "$ref": "a"
+          },
+          "expected": [
+            "2",
+            "1+1",
+            "4/2"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "b"
+          },
+          "expected": [
+            "0",
+            "0",
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics-zero] 仅两个不同取值的重复样本且因变量全零"
+      ],
+      "steps": [
+        {
+          "let": "a",
+          "value": [
+            1,
+            1,
+            2,
+            2
+          ]
+        },
+        {
+          "let": "b",
+          "value": [
+            "0",
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              {
+                "$ref": "a"
+              },
+              {
+                "$ref": "b"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.parameter"
+          },
+          "expected": [
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.model"
+          },
+          "expected": "linear"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.parameter"
+          },
+          "expected": [
+            "error",
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.square.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.model"
+          },
+          "expected": "square"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.parameter"
+          },
+          "expected": [
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.model"
+          },
+          "expected": "ln"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.parameter"
+          },
+          "expected": [
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.model"
+          },
+          "expected": "reciprocal"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.model"
+          },
+          "expected": "exp"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.model"
+          },
+          "expected": "abx"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.model"
+          },
+          "expected": "axb"
+        },
+        {
+          "actual": {
+            "$ref": "result.bestModel"
+          },
+          "expected": "linear",
+          "label": "bestModel"
+        },
+        {
+          "actual": {
+            "$ref": "result.averageB"
+          },
+          "expected": "0",
+          "label": "averageB"
+        },
+        {
+          "actual": {
+            "$ref": "result.sumB"
+          },
+          "expected": "0",
+          "label": "sumB"
+        },
+        {
+          "actual": {
+            "$ref": "result.r"
+          },
+          "expected": "error",
+          "label": "r"
+        },
+        {
+          "actual": {
+            "$ref": "a"
+          },
+          "expected": [
+            1,
+            1,
+            2,
+            2
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "b"
+          },
+          "expected": [
+            "0",
+            "0",
+            "0",
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics-zero] 两个样本且因变量全零"
+      ],
+      "steps": [
+        {
+          "let": "a",
+          "value": [
+            1,
+            2
+          ]
+        },
+        {
+          "let": "b",
+          "value": [
+            "0",
+            "0"
+          ]
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              {
+                "$ref": "a"
+              },
+              {
+                "$ref": "b"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.parameter"
+          },
+          "expected": [
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.model"
+          },
+          "expected": "linear"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.parameter"
+          },
+          "expected": [
+            "error",
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.square.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.model"
+          },
+          "expected": "square"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.parameter"
+          },
+          "expected": [
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.model"
+          },
+          "expected": "ln"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.parameter"
+          },
+          "expected": [
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.model"
+          },
+          "expected": "reciprocal"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.model"
+          },
+          "expected": "exp"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.model"
+          },
+          "expected": "abx"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.model"
+          },
+          "expected": "axb"
+        },
+        {
+          "actual": {
+            "$ref": "result.bestModel"
+          },
+          "expected": "linear",
+          "label": "bestModel"
+        },
+        {
+          "actual": {
+            "$ref": "result.averageB"
+          },
+          "expected": "0",
+          "label": "averageB"
+        },
+        {
+          "actual": {
+            "$ref": "result.sumB"
+          },
+          "expected": "0",
+          "label": "sumB"
+        },
+        {
+          "actual": {
+            "$ref": "result.r"
+          },
+          "expected": "error",
+          "label": "r"
+        },
+        {
+          "actual": {
+            "$ref": "a"
+          },
+          "expected": [
+            1,
+            2
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "b"
+          },
+          "expected": [
+            "0",
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics-zero] 三个不同正数且因变量全零"
+      ],
+      "steps": [
+        {
+          "let": "a",
+          "value": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "let": "b",
+          "value": [
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              {
+                "$ref": "a"
+              },
+              {
+                "$ref": "b"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.parameter"
+          },
+          "expected": [
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.model"
+          },
+          "expected": "linear"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.parameter"
+          },
+          "expected": [
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.square.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.model"
+          },
+          "expected": "square"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.parameter"
+          },
+          "expected": [
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.model"
+          },
+          "expected": "ln"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.parameter"
+          },
+          "expected": [
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.model"
+          },
+          "expected": "reciprocal"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.model"
+          },
+          "expected": "exp"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.model"
+          },
+          "expected": "abx"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.model"
+          },
+          "expected": "axb"
+        },
+        {
+          "actual": {
+            "$ref": "result.bestModel"
+          },
+          "expected": "linear",
+          "label": "bestModel"
+        },
+        {
+          "actual": {
+            "$ref": "result.averageB"
+          },
+          "expected": "0",
+          "label": "averageB"
+        },
+        {
+          "actual": {
+            "$ref": "result.sumB"
+          },
+          "expected": "0",
+          "label": "sumB"
+        },
+        {
+          "actual": {
+            "$ref": "result.r"
+          },
+          "expected": "error",
+          "label": "r"
+        },
+        {
+          "actual": {
+            "$ref": "a"
+          },
+          "expected": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "b"
+          },
+          "expected": [
+            "0",
+            "0",
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics-zero] 含零和负数且因变量全零"
+      ],
+      "steps": [
+        {
+          "let": "a",
+          "value": [
+            -1,
+            0,
+            1
+          ]
+        },
+        {
+          "let": "b",
+          "value": [
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              {
+                "$ref": "a"
+              },
+              {
+                "$ref": "b"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.parameter"
+          },
+          "expected": [
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.model"
+          },
+          "expected": "linear"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.parameter"
+          },
+          "expected": [
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.square.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.model"
+          },
+          "expected": "square"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.model"
+          },
+          "expected": "ln"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.model"
+          },
+          "expected": "reciprocal"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.model"
+          },
+          "expected": "exp"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.model"
+          },
+          "expected": "abx"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.model"
+          },
+          "expected": "axb"
+        },
+        {
+          "actual": {
+            "$ref": "result.bestModel"
+          },
+          "expected": "linear",
+          "label": "bestModel"
+        },
+        {
+          "actual": {
+            "$ref": "result.averageB"
+          },
+          "expected": "0",
+          "label": "averageB"
+        },
+        {
+          "actual": {
+            "$ref": "result.sumB"
+          },
+          "expected": "0",
+          "label": "sumB"
+        },
+        {
+          "actual": {
+            "$ref": "result.r"
+          },
+          "expected": "error",
+          "label": "r"
+        },
+        {
+          "actual": {
+            "$ref": "a"
+          },
+          "expected": [
+            -1,
+            0,
+            1
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "b"
+          },
+          "expected": [
+            "0",
+            "0",
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics-zero] 负数样本且因变量全零"
+      ],
+      "steps": [
+        {
+          "let": "a",
+          "value": [
+            -3,
+            -2,
+            -1
+          ]
+        },
+        {
+          "let": "b",
+          "value": [
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              {
+                "$ref": "a"
+              },
+              {
+                "$ref": "b"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.parameter"
+          },
+          "expected": [
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.model"
+          },
+          "expected": "linear"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.parameter"
+          },
+          "expected": [
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.square.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.model"
+          },
+          "expected": "square"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.model"
+          },
+          "expected": "ln"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.parameter"
+          },
+          "expected": [
+            "0",
+            "0"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.regressionEquation"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.model"
+          },
+          "expected": "reciprocal"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.model"
+          },
+          "expected": "exp"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.model"
+          },
+          "expected": "abx"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.model"
+          },
+          "expected": "axb"
+        },
+        {
+          "actual": {
+            "$ref": "result.bestModel"
+          },
+          "expected": "linear",
+          "label": "bestModel"
+        },
+        {
+          "actual": {
+            "$ref": "result.averageB"
+          },
+          "expected": "0",
+          "label": "averageB"
+        },
+        {
+          "actual": {
+            "$ref": "result.sumB"
+          },
+          "expected": "0",
+          "label": "sumB"
+        },
+        {
+          "actual": {
+            "$ref": "result.r"
+          },
+          "expected": "error",
+          "label": "r"
+        },
+        {
+          "actual": {
+            "$ref": "a"
+          },
+          "expected": [
+            -3,
+            -2,
+            -1
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "b"
+          },
+          "expected": [
+            "0",
+            "0",
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics-zero] 单个样本且因变量全零"
+      ],
+      "steps": [
+        {
+          "let": "a",
+          "value": [
+            2
+          ]
+        },
+        {
+          "let": "b",
+          "value": [
+            "0"
+          ]
+        },
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              {
+                "$ref": "a"
+              },
+              {
+                "$ref": "b"
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.linear.model"
+          },
+          "expected": "linear"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.parameter"
+          },
+          "expected": [
+            "error",
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.square.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.square.model"
+          },
+          "expected": "square"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.ln.model"
+          },
+          "expected": "ln"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.reciprocal.model"
+          },
+          "expected": "reciprocal"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.exp.model"
+          },
+          "expected": "exp"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.abx.model"
+          },
+          "expected": "abx"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.parameter"
+          },
+          "expected": [
+            "error",
+            "error"
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.regressionEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "result.axb.model"
+          },
+          "expected": "axb"
+        },
+        {
+          "actual": {
+            "$ref": "result.bestModel"
+          },
+          "expected": "linear",
+          "label": "bestModel"
+        },
+        {
+          "actual": {
+            "$ref": "result.averageB"
+          },
+          "expected": "0",
+          "label": "averageB"
+        },
+        {
+          "actual": {
+            "$ref": "result.sumB"
+          },
+          "expected": "0",
+          "label": "sumB"
+        },
+        {
+          "actual": {
+            "$ref": "result.r"
+          },
+          "expected": "error",
+          "label": "r"
+        },
+        {
+          "actual": {
+            "$ref": "a"
+          },
+          "expected": [
+            2
+          ]
+        },
+        {
+          "actual": {
+            "$ref": "b"
+          },
+          "expected": [
+            "0"
+          ]
+        }
+      ]
     }
   ]
 }
