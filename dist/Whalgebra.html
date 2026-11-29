@@ -15227,7 +15227,7 @@
                     }
 
                     const requestId = ++this.exeRequestId;
-                    HtmlTools.getHtml('#load_cover').classList.remove('NoDisplay');
+                    PageControlTools.startLoading();
                     HtmlTools.getHtml('#main').classList.remove('Input');
                     try {
                         switch (currentMode) {
@@ -15257,7 +15257,7 @@
                         }
                     } finally {
                         if (requestId === this.exeRequestId) {
-                            HtmlTools.getHtml('#load_cover').classList.add('NoDisplay');
+                            PageControlTools.stopLoading();
                         }
                     }
                 }
@@ -15293,6 +15293,44 @@
                  */
                 static _inputSyncRequestId = 0n;
 
+                /** @private @type {boolean} */
+                static _isLoading = false;
+                /** @private @type {number|null} */
+                static _loadCoverTimer = null;
+
+                /**
+                 * 是否正在等待提交或正式计算；不依赖遮罩是否已经显示。
+                 * @readonly
+                 * @type {boolean}
+                 */
+                static get isLoading() {
+                    return this._isLoading;
+                }
+
+                /**
+                 * 立即进入等待状态，超过 150 毫秒才显示遮罩，避免快速任务闪屏。
+                 * @returns {void}
+                 */
+                static startLoading() {
+                    this.stopLoading();
+                    this._isLoading = true;
+                    this._loadCoverTimer = setTimeout(() => {
+                        this._loadCoverTimer = null;
+                        HtmlTools.getHtml('#load_cover').classList.remove('NoDisplay');
+                    }, 150);
+                }
+
+                /**
+                 * 结束等待并清除待显示任务，防止完成或取消后遮罩重新出现。
+                 * @returns {void}
+                 */
+                static stopLoading() {
+                    clearTimeout(this._loadCoverTimer);
+                    this._loadCoverTimer = null;
+                    this._isLoading = false;
+                    HtmlTools.getHtml('#load_cover').classList.add('NoDisplay');
+                }
+
                 /**
                  * 阻止实例化静态页面控制器。
                  *
@@ -15320,7 +15358,7 @@
                     this._inputSyncRequestId++;
                     if (this._inputSyncInProgress) {
                         this._inputSyncInProgress = false;
-                        HtmlTools.getHtml('#load_cover').classList.add('NoDisplay');
+                        this.stopLoading();
                     }
                 }
 
@@ -15850,7 +15888,7 @@
                     PrintManager.mode0ScreenInCalc = false;
 
                     PageControlTools.closePrint();
-                    HtmlTools.getHtml('#load_cover').classList.add('NoDisplay');
+                    this.stopLoading();
                 }
 
                 /**
@@ -16137,9 +16175,8 @@
                         throw new Error('[PageControlTools] There is no active area on the current screen.');
                     }
 
-                    const loadCover = HtmlTools.getHtml('#load_cover');
                     this._inputSyncInProgress = true;
-                    loadCover.classList.remove('NoDisplay');
+                    this.startLoading();
 
                     try {
                         const inputEl = HtmlTools.getHtml('#input');
@@ -16233,7 +16270,7 @@
                         // 失效请求不能解锁或隐藏后续请求的加载遮罩。
                         if (requestId === this._inputSyncRequestId) {
                             this._inputSyncInProgress = false;
-                            loadCover.classList.add('NoDisplay');
+                            this.stopLoading();
                         }
                     }
                 }
@@ -16252,6 +16289,15 @@
         // 监听全局点击事件，按点击目标的 ID、类名和父容器分发页面操作。
         document.addEventListener('click', (event) => {
             "use strict";
+
+            // 等待期间立即冻结点击；遮罩尚未显示时，结果页的返回按钮也可取消。
+            if (PageControlTools.isLoading) {
+                if (event.composedPath().some(target => target instanceof Element &&
+                    (target.id === 'load_cancel' || target.id === 'print_close'))) {
+                    PageControlTools.cancelPrint();
+                }
+                return;
+            }
 
             // 从点击节点向上分发，首个匹配的控件负责处理事件。
             for (const target of event.composedPath()) {
@@ -16481,8 +16527,8 @@
             const coverShown = !HtmlTools.getHtml('#main_cover').classList.contains('NoDisplay');
             const inputMode = HtmlTools.getHtml('#main').classList.contains('Input');
 
-            // 输入同步期间遮罩同样拦截物理键盘，Escape 仍可取消当前任务。
-            if (inputMode && !HtmlTools.getHtml('#load_cover').classList.contains('NoDisplay')) {
+            // 提交开始后立即拦截物理键盘，不等待遮罩显示；Escape 仍可取消。
+            if (inputMode && PageControlTools.isLoading) {
                 event.preventDefault();
                 if (key === 'Escape') {
                     return PageControlTools.cancelPrint();
@@ -16513,7 +16559,7 @@
 
                 if (!inputMode) {
                     event.preventDefault();
-                    if (!HtmlTools.getHtml('#load_cover').classList.contains('NoDisplay')) {
+                    if (PageControlTools.isLoading) {
                         return PageControlTools.cancelPrint();
                     }
                     return PageControlTools.closePrint();
@@ -19497,7 +19543,7 @@
         /* 加载动画 */
 
         #load_cover {
-            position: absolute;
+            position: fixed;
             z-index: 3;
             top: 0;
             left: 0;
@@ -20726,6 +20772,35 @@
 <!-- 全屏交互遮罩 -->
 <div class="NoDisplay" id="main_cover"></div>
 
+<!-- 输入页与结果页共用的异步计算遮罩 -->
+<div class="NoDisplay" id="load_cover">
+    <div id="load">
+        <div id="load_box">
+            <svg class="pl" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="pl-grad" x1="0" x2="0" y1="0" y2="1">
+                        <stop offset="0%" stop-color="hsl(var(--loading-gradient-start-color))"/>
+                        <stop offset="100%" stop-color="hsl(var(--loading-gradient-end-color))"/>
+                    </linearGradient>
+                </defs>
+                <circle class="plRing" cx="64" cy="64" fill="none" r="56"
+                        stroke="hsl(var(--loading-ring-color) / 0.1)" stroke-linecap="round"
+                        stroke-width="16"/>
+                <path class="plWorm"
+                      d="M92,15.492S78.194,4.967,66.743,16.887c-17.231,17.938-28.26,96.974-28.26,96.974L119.85,59.892l-99-31.588,57.528,89.832L97.8,19.349,13.636,88.51l89.012,16.015S81.908,38.332,66.1,22.337C50.114,6.156,36,15.492,36,15.492a56,56,0,1,0,56,0Z"
+                      fill="none" stroke="url(#pl-grad)" stroke-dasharray="44 1111" stroke-dashoffset="10"
+                      stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
+            </svg>
+        </div>
+        <div id="loading">
+            <p class="_loading_"></p>
+        </div>
+        <div class="LoadText" id="load_cancel">
+            <p class="_cancel_"></p>
+        </div>
+    </div>
+</div>
+
 <!-- 输入页与结果页共用的横向滑动容器 -->
 <div class="Input" id="main">
     <!-- 输入与键盘视图 -->
@@ -21137,34 +21212,6 @@
     </div>
     <!-- 计算结果视图 -->
     <div id="main_print">
-        <!-- 异步计算遮罩 -->
-        <div class="NoDisplay" id="load_cover">
-            <div id="load">
-                <div id="load_box">
-                    <svg class="pl" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
-                        <defs>
-                            <linearGradient id="pl-grad" x1="0" x2="0" y1="0" y2="1">
-                                <stop offset="0%" stop-color="hsl(var(--loading-gradient-start-color))"/>
-                                <stop offset="100%" stop-color="hsl(var(--loading-gradient-end-color))"/>
-                            </linearGradient>
-                        </defs>
-                        <circle class="plRing" cx="64" cy="64" fill="none" r="56"
-                                stroke="hsl(var(--loading-ring-color) / 0.1)" stroke-linecap="round"
-                                stroke-width="16"/>
-                        <path class="plWorm"
-                              d="M92,15.492S78.194,4.967,66.743,16.887c-17.231,17.938-28.26,96.974-28.26,96.974L119.85,59.892l-99-31.588,57.528,89.832L97.8,19.349,13.636,88.51l89.012,16.015S81.908,38.332,66.1,22.337C50.114,6.156,36,15.492,36,15.492a56,56,0,1,0,56,0Z"
-                              fill="none" stroke="url(#pl-grad)" stroke-dasharray="44 1111" stroke-dashoffset="10"
-                              stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
-                    </svg>
-                </div>
-                <div id="loading">
-                    <p class="_loading_"></p>
-                </div>
-                <div class="LoadText" id="load_cancel">
-                    <p class="_cancel_"></p>
-                </div>
-            </div>
-        </div>
         <div id="print_title">
             <p class="_print_title_"></p>
         </div>
