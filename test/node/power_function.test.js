@@ -19,8 +19,8 @@ test("求根仅在达到精度上限且残差不合格时警告一次", async ()
     });
     assert.deepEqual(workAccuracies, [36, 72, 144, maxAcc]);
     assert.equal(warnings.length, 1);
-    assert.match(warnings[0][0], /PowerFunctionTools.*残差检查仍未通过.*精度不足/u);
-    assert.ok(warnings[0][0].includes(`${maxAcc} 位`));
+    assert.match(warnings[0][0], /PowerFunctionTools.*residual check still fails.*insufficient precision/u);
+    assert.ok(warnings[0][0].includes(`${maxAcc} digits`));
     assert.equal(roots[0].toString(), "0");
     assert.equal(roots[0].acc, 36);
     assert.equal(roots[1], null);

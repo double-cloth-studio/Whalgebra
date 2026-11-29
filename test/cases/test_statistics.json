@@ -7912,6 +7912,1124 @@
           "compare": "throws"
         }
       ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 36 位精度：X、Y 均有大偏移的精确直线",
+        "X、Y 每步均增加 1，线性斜率为 1；二次项为零，两个模型的 R2 均为 1，优先选择 linear。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "10^18",
+                "10^18+1",
+                "10^18+2"
+              ],
+              [
+                "10^34",
+                "10^34+1",
+                "10^34+2"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "r": {
+              "$ref": "result.r"
+            },
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "r": "1",
+            "linear.parameter": [
+              "9.999999999999999E+33",
+              "1"
+            ],
+            "linear.R2": "1",
+            "square.parameter": [
+              "9.999999999999999E+33",
+              "1",
+              "0"
+            ],
+            "square.R2": "1",
+            "bestModel": "linear"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 36 位精度：负 Y 大偏移及负斜率",
+        "Y 每步减少 1，斜率为 -1；还原截距时必须保留负号。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "10^18",
+                "10^18+1",
+                "10^18+2"
+              ],
+              [
+                "-10^34",
+                "-10^34-1",
+                "-10^34-2"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "-9.999999999999999E+33",
+              "-1"
+            ],
+            "linear.R2": "1",
+            "square.parameter": [
+              "-9.999999999999999E+33",
+              "-1",
+              "0"
+            ],
+            "square.R2": "1",
+            "bestModel": "linear"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 36 位精度：仅 Y 大偏移的两点直线",
+        "X=[0,1]、Y=M+[0,1]，截距 M、斜率 1；二次模型仍因样本不足返回 error。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                0,
+                1
+              ],
+              [
+                "10^34",
+                "10^34+1"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "1E+34",
+              "1"
+            ],
+            "linear.R2": "1",
+            "square.parameter": [
+              "error",
+              "error",
+              "error"
+            ],
+            "square.R2": "error",
+            "bestModel": "linear"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 36 位精度：仅 Y 大偏移的精确二次曲线",
+        "Y=M+X²；线性 R2=12/13，二次系数为 [M,0,1]、R2=1。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                0,
+                1,
+                2
+              ],
+              [
+                "10^34",
+                "10^34+1",
+                "10^34+4"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "1E+34",
+              "2"
+            ],
+            "linear.R2": "0.92307692307692307692",
+            "square.parameter": [
+              "1E+34",
+              "0",
+              "1"
+            ],
+            "square.R2": "1",
+            "bestModel": "square"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 36 位精度：X、Y 均有大偏移的精确二次曲线",
+        "Y=M+(X-N)²，展开系数为 [M+N²,-2N,1]；在局部坐标计算残差后再还原系数。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "10^18",
+                "10^18+1",
+                "10^18+2"
+              ],
+              [
+                "10^34",
+                "10^34+1",
+                "10^34+4"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "linear.R2": "0.92307692307692307692",
+            "square.parameter": [
+              "1.01E+36",
+              "-2E+18",
+              "1"
+            ],
+            "square.R2": "1",
+            "bestModel": "square"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 36 位精度：大偏移下线性模型的真实残差",
+        "平移后 Y=[0,2,2]，线性 SS_res=2/3、SS_tot=8/3，R2=3/4；原始 Y 的均值舍入不能改变分母。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "10^18",
+                "10^18+1",
+                "10^18+2"
+              ],
+              [
+                "10^34",
+                "10^34+2",
+                "10^34+2"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "9.999999999999999E+33",
+              "1"
+            ],
+            "linear.R2": "0.75",
+            "square.R2": "1",
+            "bestModel": "square"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 36 位精度：大偏移下二次模型的真实残差与零线性斜率",
+        "Y=M+[4,1,1,1,4]；二次拟合为 M+17/35+(6/7)X²，SS_res=18/35、SS_tot=54/5，R2=20/21。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                -2,
+                -1,
+                0,
+                1,
+                2
+              ],
+              [
+                "10^34+4",
+                "10^34+1",
+                "10^34+1",
+                "10^34+1",
+                "10^34+4"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "1E+34",
+              "0"
+            ],
+            "linear.R2": "0",
+            "square.parameter": [
+              "1E+34",
+              "0",
+              "0.85714285714285714286"
+            ],
+            "square.R2": "0.95238095238095238095",
+            "bestModel": "square"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 36 位精度：大偏移的常量 Y 保持 R2 不可定义",
+        "去掉公共偏移后 Y 全零；两个模型保留常数截距、零斜率，SS_tot=0 时 R2 为 error。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "10^18",
+                "10^18+1",
+                "10^18+2"
+              ],
+              [
+                "10^34",
+                "10^34",
+                "10^34"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "1E+34",
+              "0"
+            ],
+            "linear.R2": "error",
+            "square.parameter": [
+              "1E+34",
+              "0",
+              "0"
+            ],
+            "square.R2": "error"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 36 位精度：大偏移的重复 X 仍然判为秩不足",
+        "所有 X 相等，平移 Y 不能使不可唯一求解的模型变为有效模型。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "10^18",
+                "10^18",
+                "10^18"
+              ],
+              [
+                "10^34",
+                "10^34+1",
+                "10^34+2"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "error",
+              "error"
+            ],
+            "linear.R2": "error",
+            "square.parameter": [
+              "error",
+              "error",
+              "error"
+            ],
+            "square.R2": "error"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 220 位精度：X、Y 均有大偏移的精确直线",
+        "X、Y 每步均增加 1，线性斜率为 1；二次项为零，两个模型的 R2 均为 1，优先选择 linear。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "10^120",
+                "10^120+1",
+                "10^120+2"
+              ],
+              [
+                "10^218",
+                "10^218+1",
+                "10^218+2"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "r": {
+              "$ref": "result.r"
+            },
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "r": "1",
+            "linear.parameter": [
+              "1E+218",
+              "1"
+            ],
+            "linear.R2": "1",
+            "square.parameter": [
+              "1E+218",
+              "1",
+              "0"
+            ],
+            "square.R2": "1",
+            "bestModel": "linear"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 220 位精度：负 Y 大偏移及负斜率",
+        "Y 每步减少 1，斜率为 -1；还原截距时必须保留负号。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "10^120",
+                "10^120+1",
+                "10^120+2"
+              ],
+              [
+                "-10^218",
+                "-10^218-1",
+                "-10^218-2"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "-1E+218",
+              "-1"
+            ],
+            "linear.R2": "1",
+            "square.parameter": [
+              "-1E+218",
+              "-1",
+              "0"
+            ],
+            "square.R2": "1",
+            "bestModel": "linear"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 220 位精度：仅 Y 大偏移的两点直线",
+        "X=[0,1]、Y=M+[0,1]，截距 M、斜率 1；二次模型仍因样本不足返回 error。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                0,
+                1
+              ],
+              [
+                "10^218",
+                "10^218+1"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "1E+218",
+              "1"
+            ],
+            "linear.R2": "1",
+            "square.parameter": [
+              "error",
+              "error",
+              "error"
+            ],
+            "square.R2": "error",
+            "bestModel": "linear"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 220 位精度：仅 Y 大偏移的精确二次曲线",
+        "Y=M+X²；线性 R2=12/13，二次系数为 [M,0,1]、R2=1。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                0,
+                1,
+                2
+              ],
+              [
+                "10^218",
+                "10^218+1",
+                "10^218+4"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "1E+218",
+              "2"
+            ],
+            "linear.R2": "0.92307692307692307692",
+            "square.parameter": [
+              "1E+218",
+              "0",
+              "1"
+            ],
+            "square.R2": "1",
+            "bestModel": "square"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 220 位精度：X、Y 均有大偏移的精确二次曲线",
+        "Y=M+(X-N)²，展开系数为 [M+N²,-2N,1]；在局部坐标计算残差后再还原系数。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "10^120",
+                "10^120+1",
+                "10^120+2"
+              ],
+              [
+                "10^218",
+                "10^218+1",
+                "10^218+4"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "linear.R2": "0.92307692307692307692",
+            "square.parameter": [
+              "1E+240",
+              "-2E+120",
+              "1"
+            ],
+            "square.R2": "1",
+            "bestModel": "square"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 220 位精度：大偏移下线性模型的真实残差",
+        "平移后 Y=[0,2,2]，线性 SS_res=2/3、SS_tot=8/3，R2=3/4；原始 Y 的均值舍入不能改变分母。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "10^120",
+                "10^120+1",
+                "10^120+2"
+              ],
+              [
+                "10^218",
+                "10^218+2",
+                "10^218+2"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "1E+218",
+              "1"
+            ],
+            "linear.R2": "0.75",
+            "square.R2": "1",
+            "bestModel": "square"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 220 位精度：大偏移下二次模型的真实残差与零线性斜率",
+        "Y=M+[4,1,1,1,4]；二次拟合为 M+17/35+(6/7)X²，SS_res=18/35、SS_tot=54/5，R2=20/21。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                -2,
+                -1,
+                0,
+                1,
+                2
+              ],
+              [
+                "10^218+4",
+                "10^218+1",
+                "10^218+1",
+                "10^218+1",
+                "10^218+4"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "1E+218",
+              "0"
+            ],
+            "linear.R2": "0",
+            "square.parameter": [
+              "1E+218",
+              "0",
+              "0.85714285714285714286"
+            ],
+            "square.R2": "0.95238095238095238095",
+            "bestModel": "square"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 220 位精度：大偏移的常量 Y 保持 R2 不可定义",
+        "去掉公共偏移后 Y 全零；两个模型保留常数截距、零斜率，SS_tot=0 时 R2 为 error。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "10^120",
+                "10^120+1",
+                "10^120+2"
+              ],
+              [
+                "10^218",
+                "10^218",
+                "10^218"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "1E+218",
+              "0"
+            ],
+            "linear.R2": "error",
+            "square.parameter": [
+              "1E+218",
+              "0",
+              "0"
+            ],
+            "square.R2": "error"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset] 220 位精度：大偏移的重复 X 仍然判为秩不足",
+        "所有 X 相等，平移 Y 不能使不可唯一求解的模型变为有效模型。"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 20,
+        "globalPrintMode": "algebra"
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "10^120",
+                "10^120",
+                "10^120"
+              ],
+              [
+                "10^218",
+                "10^218+1",
+                "10^218+2"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square.parameter": {
+              "$ref": "result.square.parameter"
+            },
+            "square.R2": {
+              "$ref": "result.square.R2"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "error",
+              "error"
+            ],
+            "linear.R2": "error",
+            "square.parameter": [
+              "error",
+              "error",
+              "error"
+            ],
+            "square.R2": "error"
+          }
+        }
+      ]
     }
   ]
 }

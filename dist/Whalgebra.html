@@ -6654,7 +6654,8 @@
                  * @param {Array<ComplexNumber|string|number>} listA - 送入回归求解器的自变量；可为原值或模型要求的变换值。
                  * @param {Array<ComplexNumber|string|number>} listB - 送入最小二乘求解器的因变量；对数/指数模型中可能已变换。
                  * @param {number} power - 传给多项式回归的非负整数阶数，也决定失败时生成的参数占位数。
-                 * @param {Array<ComplexNumber|string|number>} originalListB - 未变换的实际因变量；仅用于在原始量纲上计算 R²。
+                 * @param {Array<ComplexNumber|string|number>} originalListB - 与预测函数处于同一坐标的实际因变量；
+                 *   可整体平移，但对数/指数模型仍需使用原始量纲计算 R²。
                  * @param {function(ComplexNumber|string|number, Array<ComplexNumber|string|number>): ComplexNumber} func -
                  *   模型预测函数，参数依次为原始 `x` 和已求得的系数数组；返回值用于和 `originalListB` 比较。
                  * @param {ComplexNumber|string|number|null} [ssTot=null] - 可复用的原始因变量总平方和；`null` 时重新计算。
@@ -6675,7 +6676,7 @@
                     }
 
                     try {
-                        // R² 使用未变换的原始 y 值，并复用外部预计算的 SS_tot。
+                        // R² 在预测函数对应的因变量坐标中计算；无缓存时在该坐标中计算 SS_tot。
                         result.R2 = Public.zeroCorrect(StatisticsTools._calcR2(
                             listA,
                             originalListB,
@@ -6691,64 +6692,64 @@
                 }
 
                 /**
-                 * 在平移后的坐标中拟合直线并计算 R²，避免大偏移放大拟合与残差的传播误差。
+                 * 同时平移自变量和因变量后拟合直线并计算 R²，避免大偏移放大拟合与残差的传播误差。
                  *
                  * @private
                  * @param {Array<ComplexNumber|string|number>} listA - 非空自变量样本；以首项为原点。
-                 * @param {Array<ComplexNumber|string|number>} listB - 与自变量逐项对应的原始因变量。
-                 * @param {ComplexNumber|null} ssTot - 因变量的总平方和；`null` 时按原始因变量计算。
+                 * @param {Array<ComplexNumber|string|number>} listB - 与自变量逐项对应的原始因变量；以首项为原点。
                  * @returns {{parameter:Array<ComplexNumber|'error'>,R2:ComplexNumber|'error'}} 原坐标下按常数项、一次项
                  *   排列的系数及决定系数；拟合失败时保留 `_getRegressionInfo` 生成的错误占位。
                  */
-                static _getLinearRegressionInfo(listA, listB, ssTot) {
+                static _getLinearRegressionInfo(listA, listB) {
                     const origin = listA[0];
                     const offsets = this._changeInner(listA, (x) => MathPlus.minus(x, origin));
-                    const result = this._getRegressionInfo(offsets, listB, 1, listB,
-                        (t, [a, b]) => MathPlus.plus(a, MathPlus.times(b, t)),
-                        ssTot
+                    const originB = listB[0];
+                    const offsetsB = this._changeInner(listB, (y) => MathPlus.minus(y, originB));
+                    const result = this._getRegressionInfo(offsets, offsetsB, 1, offsetsB,
+                        (t, [a, b]) => MathPlus.plus(a, MathPlus.times(b, t))
                     );
                     if (result.parameter[0] === 'error') {
                         return result;
                     }
 
-                    // 将 t = x - origin 代入；R² 保留平移坐标中的残差结果。
+                    // 将 t = x - origin、y = originB + a + b*t 代入；先合并大项，再加局部截距。
                     const [a, b] = result.parameter.map((value) => Public.zeroCorrect(value));
-                    result.parameter = [MathPlus.minus(a, MathPlus.times(b, origin)), b];
+                    result.parameter = [MathPlus.plus(MathPlus.minus(originB, MathPlus.times(b, origin)), a), b];
                     return result;
                 }
 
                 /**
-                 * 在平移和缩放后的坐标中拟合二次曲线并计算 R²，最后将系数换回原坐标。
+                 * 平移因变量，在平移和缩放后的自变量坐标中拟合二次曲线并计算 R²，最后将系数换回原坐标。
                  *
                  * @private
                  * @param {Array<ComplexNumber|string|number>} listA - 非空自变量样本；以首项为原点，以最大绝对偏移为尺度。
-                 * @param {Array<ComplexNumber|string|number>} listB - 与自变量逐项对应的原始因变量。
-                 * @param {ComplexNumber|null} ssTot - 因变量的总平方和；`null` 时按原始因变量计算。
+                 * @param {Array<ComplexNumber|string|number>} listB - 与自变量逐项对应的原始因变量；以首项为原点。
                  * @returns {{parameter:Array<ComplexNumber|'error'>,R2:ComplexNumber|'error'}} 原坐标下按常数项、一次项、
                  *   二次项排列的系数及决定系数；拟合失败时保留 `_getRegressionInfo` 生成的错误占位。
                  */
-                static _getQuadraticRegressionInfo(listA, listB, ssTot) {
+                static _getQuadraticRegressionInfo(listA, listB) {
                     const origin = listA[0];
                     const offsets = this._changeInner(listA, (x) => MathPlus.minus(x, origin));
                     const {max: scale} = this._getMaxAndMin(this._getAbsList(offsets));
                     const scaledA = scale.isZero()
                                     ? offsets
                                     : this._changeInner(offsets, (x) => MathPlus.divide(x, scale));
-                    const result = this._getRegressionInfo(scaledA, listB, 2, listB,
-                        (t, [a, b, c]) => MathPlus.plus(a, MathPlus.times(t, MathPlus.plus(b, MathPlus.times(t, c)))),
-                        ssTot
+                    const originB = listB[0];
+                    const offsetsB = this._changeInner(listB, (y) => MathPlus.minus(y, originB));
+                    const result = this._getRegressionInfo(scaledA, offsetsB, 2, offsetsB,
+                        (t, [a, b, c]) => MathPlus.plus(a, MathPlus.times(t, MathPlus.plus(b, MathPlus.times(t, c))))
                     );
                     if (result.parameter[0] === 'error') {
                         return result;
                     }
 
-                    // 将 t = x / scale - origin / scale 代入。换算前清理拟合产生的系数底噪。
+                    // 将 t = x / scale - origin / scale 代入并补回 originB；换算前清理系数底噪。
                     const [a, b, c] = result.parameter.map((value) => Public.zeroCorrect(value));
                     const shift = MathPlus.divide(MathPlus.minus(0, origin), scale);
                     const cross = MathPlus.times(c, shift);
                     const quadratic = MathPlus.divide(c, scale);
                     result.parameter = [
-                        MathPlus.plus(a, MathPlus.times(shift, MathPlus.plus(b, cross))),
+                        MathPlus.plus(MathPlus.plus(originB, MathPlus.times(shift, MathPlus.plus(b, cross))), a),
                         MathPlus.divide(MathPlus.plus(b, MathPlus.times(2, cross)), scale),
                         MathPlus.divide(quadratic, scale)
                     ];
@@ -6904,9 +6905,9 @@
                     // 与标准差及相关系数使用同一套零离差判定。
                     const ssTotB = this._sumSquaredDeviations(listB, averageAndSumB.average);
 
-                    result.linear = this._getLinearRegressionInfo(listA, listB, ssTotB);
+                    result.linear = this._getLinearRegressionInfo(listA, listB);
 
-                    result.square = this._getQuadraticRegressionInfo(listA, listB, ssTotB);
+                    result.square = this._getQuadraticRegressionInfo(listA, listB);
                     result.bestModel = this._findBestModel(result, 'square');
 
                     // 对数模型 y=a+b·ln(x) 要求所有 x>0。
