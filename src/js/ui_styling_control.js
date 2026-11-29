@@ -569,7 +569,73 @@
         }
 
         /**
+         * 各输入目标的草稿，独立于已经提交的屏幕数据。
+         * 键 `0` 保存表达式模式，键 `1` 保存统计表的 X、Y 草稿；其余键与 screenData 一致。
+         * 草稿仅保存在内存中，页面重新加载后由初始空值重建；只有当前输入内容单独持久化。
+         *
+         * @private
+         * @type {Object<string, string|Array<[string, string]>>}
+         */
+        static _inputCache = {'0': '', ...structuredClone(this._screenData)};
+
+        /**
+         * 获取所有输入目标的草稿缓存。
+         *
+         * @returns {Object<string, string|Array<[string, string]>>} 当前缓存对象本身，非防御性副本；
+         *   单个目标通过 cachedInput 更新，批量替换通过 inputCache setter 隔离数组引用。
+         */
+        static get inputCache() {
+            return this._inputCache;
+        }
+
+        /**
+         * 将内部方法生成的草稿补丁深拷贝后合并到内存缓存，缺失字段保留原值。
+         * 数据结构由调用方保证，不做存档校验，也不读写 localStorage。
+         *
+         * @param {Object<string, string|Array<[string, string]>>} data - 使用已有目标键的草稿补丁；
+         *   键 `1` 对应统计表的 X、Y 草稿数组，其余值为内部表达式字符串，空字符串表示清空。
+         * @returns {void}
+         */
+        static set inputCache(data) {
+            Object.assign(this._inputCache, structuredClone(data));
+        }
+
+        /**
+         * 根据当前主模式和活动位置读取对应草稿，不读取屏幕内容。
+         *
+         * @returns {string} 当前目标的内部表达式字符串；统计行尚无缓存时返回空字符串。
+         *   模式 0 使用键 `0`，统计模式按行列定位，其余模式使用主模式与子模式拼接的键。
+         */
+        static get cachedInput() {
+            const mode = this.currentMode;
+            if (mode === '1') {
+                const [row, col] = this.subModes['1'];
+                return this._inputCache['1'][row]?.[col] || '';
+            }
+            return this._inputCache[mode === '0' ? '0' : mode + this.subModes[mode]];
+        }
+
+        /**
+         * 更新当前目标的内存草稿，不修改屏幕数据或 localStorage。
+         * 统计缓存按需创建当前行，直接更新单元格，避免每次输入都复制整表。
+         *
+         * @param {string} value - 当前目标的内部表达式字符串；空字符串表示清空草稿。
+         * @returns {void}
+         */
+        static set cachedInput(value) {
+            const mode = this.currentMode;
+            if (mode === '1') {
+                const [row, col] = this.subModes['1'];
+                const cachedRow = this._inputCache['1'][row] ??= ['', ''];
+                cachedRow[col] = value;
+            } else {
+                this._inputCache[mode === '0' ? '0' : mode + this.subModes[mode]] = value;
+            }
+        }
+
+        /**
          * 切换主模式；仅显式初始化时允许重放当前模式的界面更新。
+         * 普通切换会恢复目标的屏幕内容或草稿；初始化须等屏幕、子模式加载后再恢复输入快照。
          * @param {'0'|'1'|'2_0'|'2_1'|'3'|'4'} mode - 目标主模式。
          * @param {Object} [options={}] - 切换选项。
          * @param {boolean} [options.initialize=false] - 是否强制初始化界面。
@@ -628,8 +694,9 @@
             PageControlTools.keyboardFuncBecomeX();
             PageControlTools.changeInputTip();
             PageControlTools.changeSubKeyboard('allNotShow');
-            if (!HtmlTools.getHtml('.InputTip')) {
-                InputManager.ac();
+            // 初始化时存档尚未全部加载，此处恢复会把默认空输入写回缓存。
+            if (!initialize) {
+                PageControlTools.syncScreenToInput();
             }
             try {
                 localStorage.setItem('currentMode', mode);
@@ -666,6 +733,33 @@
                 localStorage.setItem('screenData', JSON.stringify(PageConfig._screenData));
             } catch {
                 console.warn('[PageConfig] "screenData" storage failed');
+            }
+        }
+
+        /**
+         * 从主输入区提取当前内容，持久化输入快照，并按需更新当前目标的草稿。
+         * 提示态保存为空字符串；提取时去除光标、排版空格及错误标记，不修改已提交的屏幕数据。
+         *
+         * @param {object} [options={}] - 草稿更新选项。
+         * @param {boolean} [options.preserveCache=false] - 仅更新 currentInput 快照，保留各目标草稿；
+         *   提交后自动清空输入时使用，确保刷新恢复空输入而不会重新显示已提交的表达式。
+         * @returns {void}
+         */
+        static syncInputCache({preserveCache = false} = {}) {
+            const input = HtmlTools.getHtml('#input');
+            const value = HtmlTools.getHtml('.InputTip') ? '' : HtmlTools.htmlClassToText(
+                HtmlTools.deleteIllegal(HtmlTools.getClassList(input, {ignoreSpace: true}))
+            );
+
+            // 快照记录输入框的实际状态，独立于可能保留旧草稿的各目标缓存。
+            try {
+                localStorage.setItem('currentInput', JSON.stringify(value));
+            } catch {
+                console.warn('[PageConfig] "currentInput" storage failed');
+            }
+
+            if (!preserveCache) {
+                this.cachedInput = value;
             }
         }
     }
@@ -717,7 +811,7 @@
          * @private
          */
         static _ILLEGAL_TOKEN_REGEX = new RegExp(
-            `\\[(${[...this._ILLEGAL_TOKENS]
+                `\\[(${[...this._ILLEGAL_TOKENS]
                 .sort((a, b) => b.length - a.length)
                 .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
                 .join('|')})\\]`,
@@ -4398,14 +4492,19 @@
 
         /**
          * 清除指定 DOM 区域的内容，或在未指定区域时重置主输入区域。
+         * 主动清空主输入时同步清除当前草稿；提示态清空整个当前模式的屏幕与草稿。
          *
          * @param {object} [options={}] - 清除目标和模式覆盖选项。
          * @param {HTMLElement|string|null} [options.acArea=null] - 明确要清空的容器元素或 `getHtml`
          *   可解析的选择描述；提供时只清空该区域，不执行主输入区的模式联动。
          * @param {boolean} [options.forcedMode=false] - 未指定 `acArea` 时，是否跳过当前页面/遮罩状态限制，
          *   强制按活动子屏幕规则清空；用于模式切换和内部恢复，不应由普通点击随意设置。
+         * @param {boolean} [options.preserveCache=false] - 是否保留现有缓存；内部提交后的编辑区清空使用
+         *   `true`，以免覆盖原目标草稿或清除自动前进后目标的草稿；输入快照仍同步清空。
+         *   指定 `acArea` 时不影响缓存和输入快照。
+         * @returns {void}
          */
-        static ac({acArea = null, forcedMode = false} = {}) {
+        static ac({acArea = null, forcedMode = false, preserveCache = false} = {}) {
             // 指定区域时执行纯 DOM 清空，不触发主输入区的模式联动。
             if (acArea) {
                 const target = typeof acArea === 'string' ? HtmlTools.getHtml(acArea) : acArea;
@@ -4428,6 +4527,9 @@
                 if (currentMode === '1') {
                     PageConfig.subModes = {'1': [0, 0]};
                     PageConfig.screenData = {'1': [['', '']]};
+                    if (!preserveCache) {
+                        PageConfig.inputCache = {'1': [['', '']]};
+                    }
                 } else if (currentMode !== '0') {
                     const len = HtmlTools.getHtml(`#screen_${currentMode}`).children.length;
                     for (let i = 0; i < len; i++) {
@@ -4436,7 +4538,15 @@
                         PageConfig.syncScreenData(area);
                     }
                     PageConfig.subModes = {'default': '0'};
+                    if (!preserveCache) {
+                        // 同一模式的子屏幕共享键前缀，只清除该模式的缓存。
+                        PageConfig.inputCache = Object.fromEntries(Object.keys(PageConfig.inputCache)
+                            .filter(key => key.startsWith(currentMode)).map(key => [key, '']));
+                    }
+                } else if (!preserveCache) {
+                    PageConfig.inputCache = {'0': ''};
                 }
+                PageConfig.syncInputCache({preserveCache: true});
                 return;
             }
 
@@ -4459,6 +4569,7 @@
 
             PageControlTools.changeInputTip();
             HtmlTools.getHtml('#screen_0_display').classList.add('NoDisplay');
+            PageConfig.syncInputCache({preserveCache});
             HtmlTools.scrollToView();
         }
 
@@ -4466,6 +4577,7 @@
          * 向主输入区域的光标前插入一个或多个代表数学符号或字符的 DOM 元素。
          * 此方法负责处理用户通过虚拟键盘或物理键盘输入时的 DOM 更新。
          * 它会移除初始的输入提示，将新元素插入到光标位置，并确保光标保持在视图中。
+         * 插入和排版完成后立即保存当前目标的草稿。
          *
          * @param {string[]} classArray - 按输入顺序插入的内部渲染类名；每项创建一个 `<p>` 并放在
          *   当前光标前。方法随后局部重排空格且不修改该数组；调用方应先完成词元到类名的转换。
@@ -4488,13 +4600,15 @@
 
             HtmlTools.appendDOMs(inputArea, classArray, {referenceNode: cursor});
             this.addSpace({rangeLimit: true});
+            PageConfig.syncInputCache();
             HtmlTools.scrollToView();
         }
 
         /**
          * 按词元向指定方向删除输入内容。
+         * 普通编辑态删除后立即保存草稿；提示态或强制模式同步删除子屏幕数据及对应草稿。
          *
-         * @param {'left'|'right'} direction - 相对光标删除的方向；函数名等多节点词元按
+         * @param {'left'|'right'} [direction='left'] - 相对光标删除的方向；函数名等多节点词元按
          *   `inputAreaMoveNum` 给出的完整跨度删除，不会只留下半个词元。
          * @param {boolean} [forcedMode=false] - 是否忽略普通输入状态限制并对当前子屏幕输入区执行删除；
          *   `false` 用于用户编辑主输入，`true` 只供内部同步流程使用。
@@ -4515,10 +4629,13 @@
                     } else {
                         // 统计单元格更新格式为 [行, 列, 值]，由 setter 走 refreshItem 与持久化。
                         PageConfig.screenData = {'1': [...current, '']};
+                        PageConfig.cachedInput = '';
                     }
                 } else {
                     this.ac({acArea: HtmlTools.getCurrentSubscreenArea()});
                     PageConfig.syncScreenData();
+                    // 删除屏幕内容时一并清除草稿，避免重新选中空字段后恢复旧表达式。
+                    PageConfig.cachedInput = '';
                 }
                 return;
             }
@@ -4550,6 +4667,7 @@
             }
 
             this.addSpace({rangeLimit: true});
+            PageConfig.syncInputCache();
             HtmlTools.scrollToView();
         }
 
@@ -4793,17 +4911,16 @@
          * 在统计模式的数据网格中添加一行新的数据。
          * 此方法可以根据指定的位置插入新行，并填充初始的 x 和 y 值。
          * 如果未指定位置，则默认在网格末尾添加。
+         * 缓存按相同位置插入空行，后续草稿随原数据行移动；新行不继承相邻行的草稿。
          *
          * @param {object} [options={}] - 配置选项。
-         * @param {Array<number|string>|null} [options.location=null] - 插入位置；`null` 追加到数据末尾，
-         *   `[rowIndex, columnIndex]` 在指定行前插入并用列索引决定插入后应激活 X 还是 Y 单元格。
-         *   - 如果为 `null`，则在网格末尾添加。
-         *   - 如果为数组 `[rowIndex, colIndex]`，则在指定行之前插入。
+         * @param {Array<number>|number|null} [options.location=null] - 插入位置；`null` 追加到数据末尾，
+         *   数字表示在该零基行号之后插入；数组只使用首项作为行号，列信息不参与插入。
          * @param {string} [options.inputX=''] - X 单元格的内部表达式字符串；会转换为渲染类名，
          *   空字符串表示空单元格而不是数值零。
          * @param {string} [options.inputY=''] - Y 单元格的内部表达式字符串；与 `inputX` 独立处理。
-         * @returns {boolean} 成功写入 `screenData`、刷新虚拟列表并更新活动位置时为 `true`；达到
-         *   `MAX_STATISTICS_ROW`、位置无效或内部插入失败时为 `false`，不会留下半行数据。
+         * @returns {boolean} 屏幕数据和缓存更新完成时为 `true`；达到 `MAX_STATISTICS_ROW`
+         *   或更新过程中抛出异常时为 `false`。本方法不切换活动单元格。
          */
         static statisticsAddLine(
             {
@@ -4826,8 +4943,14 @@
             try {
                 const nextData = gridData.map((row) => [...row]);
                 nextData.splice(position + 1, 0, [inputX, inputY]);
+                // 按屏幕行数补空并调整外层数组，行数组由 inputCache setter 统一深拷贝。
+                const cachedRows = Array.from({length: len}, (_, index) =>
+                    PageConfig.inputCache['1'][index] || ['', '']
+                );
+                cachedRows.splice(position + 1, 0, ['', '']);
                 // 统一由 PageConfig.screenData setter 触发一次虚拟列表刷新与持久化。
                 PageConfig.screenData = {'1': nextData};
+                PageConfig.inputCache = {'1': cachedRows};
             } catch {
                 return false;
             }
@@ -4838,10 +4961,11 @@
         /**
          * 在统计模式的数据网格中删除一行数据。
          * 此方法根据指定的位置删除行。如果未指定位置，则默认删除当前高亮行。
-         * 删除行后，会更新后续行的序号，并确保如果删除的是高亮行，则重新设置高亮。
+         * 删除当前活动行后，重新恢复该位置的主输入；序号随屏幕数据刷新。
+         * 同时删除该行草稿，后续缓存随数据行前移；补回的末尾占位行使用空缓存。
          *
          * @param {Array<number>|number|null} [location=null] - 要删除的零基行位置；`null` 使用当前高亮
-         *   单元格所在行，数字直接指定行，`[rowIndex, columnIndex]` 只用首项定位行并用列信息恢复高亮。
+         *   单元格所在行，数字直接指定行，数组只使用首项定位行，列信息不参与删除。
          *   - 如果为 `null`，则删除当前高亮行。
          *   - 如果为数组 `[rowIndex, colIndex]`，则删除指定行。
          *   - 如果为数字，则删除指定行。
@@ -4867,13 +4991,20 @@
 
             const nextData = gridData.map((row) => [...row]);
             nextData.splice(position, 1);
+            // 补空后同步移除草稿；只调整外层数组，行数组由 inputCache setter 统一深拷贝。
+            const cachedRows = Array.from({length: len}, (_, index) =>
+                PageConfig.inputCache['1'][index] || ['', '']
+            );
+            cachedRows.splice(position, 1);
 
             // 删除原末行时在同一次更新中补回空占位行，避免嵌套调用 statisticsAddLine()。
             if (nextData.length === position) {
                 nextData.push(['', '']);
+                cachedRows.push(['', '']);
             }
 
             PageConfig.screenData = {'1': nextData};
+            PageConfig.inputCache = {'1': cachedRows};
 
             if (position === PageConfig.subModes['1'][0]) {
                 PageControlTools.syncScreenToInput(false);
@@ -6699,37 +6830,55 @@
         }
 
         /**
-         * 将当前活动子屏幕区域的内容同步到主输入区域。
-         * 此函数用于在用户切换子模式或点击特定区域时，确保主输入区域显示的是当前子模式的正确内容。
-         * 它会清除主输入区域（如果需要），从当前子屏幕区域读取内容，并将其插入到主输入区域。
-         * 对于统计模式（模式 '1'），它还处理添加新行或移动光标的逻辑。
+         * 恢复当前目标的主输入：子屏幕有内容时优先采用并同步缓存，否则使用该目标的缓存。
+         * 模式 0 没有子屏幕表达式，始终从独立缓存恢复。
+         * 恢复时重建光标和提示，清除错误标记并重排空格；模式 0 的非空输入会重新触发实时预览。
          *
-         * @param {boolean} [skipEmpty=true] - 当前子屏幕没有内容时，`true` 保留主输入区现状，
-         *   `false` 仍执行清空与同步；统计模式的空行定位逻辑不完全等同于普通字符串为空。
+         * @param {boolean} [skipEmpty=false] - 屏幕与缓存均为空时，是否保留主输入区现状。
          * @returns {void}
          */
-        static syncScreenToInput(skipEmpty = true) {
-            let classList;
+        static syncScreenToInput(skipEmpty = false) {
+            const mode = PageConfig.currentMode;
+            let classList = [];
             // 统计行可能未挂载在虚拟窗口中，因此从 screenData 读取；普通子屏直接读取 DOM。
-            if (PageConfig.currentMode === '1') {
+            if (mode === '1') {
                 const current = PageConfig.subModes['1'];
                 classList = HtmlTools.textToHtmlClass(PageConfig.screenData['1'][current[0]][current[1]]);
-            } else {
+            } else if (mode !== '0') {
                 const target = HtmlTools.getCurrentSubscreenArea();
                 classList = HtmlTools.getClassList(target, {ignoreSpace: true});
+            }
+            // 屏幕表达式优先；只有空屏幕才使用未提交的草稿。
+            if (classList.length === 0) {
+                classList = HtmlTools.textToHtmlClass(PageConfig.cachedInput);
             }
             if (skipEmpty && classList.length === 0) {
                 return;
             }
+            this.restoreInput(classList);
+        }
 
-            if (!HtmlTools.getHtml('.InputTip')) {
-                InputManager.ac();
-            }
-
-            if (classList.length > 0) {
-                InputManager.input(HtmlTools.deleteIllegal(classList));
-            }
+        /**
+         * 用指定词元重建主输入区，并同步当前输入快照和活动目标草稿。
+         * 重建光标、提示和排版，移除错误标记；非空的模式 0 输入会重新触发实时预览。
+         * 初始化用此方法直接恢复刷新前的输入，避免子屏幕内容覆盖尚未提交的编辑。
+         *
+         * @param {string[]} classList - 按输入顺序排列的内部渲染类名；空数组恢复输入提示。
+         * @returns {void}
+         */
+        static restoreInput(classList) {
+            // 恢复可能发生在设置遮罩开启时，直接重建输入节点，不经过用户输入的遮罩检查。
+            const input = HtmlTools.getHtml('#input');
+            const cursor = document.createElement('div');
+            cursor.id = 'cursor';
+            input.replaceChildren(cursor);
+            HtmlTools.appendDOMs(input, HtmlTools.deleteIllegal(classList), {referenceNode: cursor});
+            PageControlTools.changeInputTip();
             InputManager.addSpace();
+            PageConfig.syncInputCache();
+            if (PageConfig.currentMode === '0' && classList.length > 0) {
+                PrintManager.mode0ShowOnScreen();
+            }
 
             HtmlTools.scrollToView();
         }
@@ -6737,6 +6886,7 @@
         /**
          * 将主输入区的表达式提交到当前活动子屏幕，并通过 Worker 进行语法校验和规范化。
          * 解析器确认语法错误时，保留原输入并添加错误标记。取消、Worker 故障及过期结果均保留现有编辑状态。
+         * 提交成功后清空编辑区但保留缓存；自动前进时不清除新目标的草稿。
          *
          * @param {boolean} [moveCursor=true] - 写回后是否按当前模式进入下一个可编辑位置；统计模式下可能添加新行。
          * @returns {Promise<void>} 本次提交完成或提前结束后兑现。
@@ -6833,7 +6983,8 @@
                         InputManager.moveCursor('down', true, {syncToInput: false});
                     }
 
-                    InputManager.ac();
+                    // 此时可能已进入下一单元格，清空编辑区不能改写任一目标的草稿。
+                    InputManager.ac({preserveCache: true});
                 } else {
                     // 目标节点必须仍是当前活动子屏，避免旧异步结果写入已切换的区域。
                     if (HtmlTools.getCurrentSubscreenArea() !== target) {
@@ -6849,7 +7000,8 @@
                         InputManager.moveCursor('right', true, {syncToInput: false});
                     }
 
-                    InputManager.ac();
+                    // 保留原字段与自动前进后字段各自的草稿。
+                    InputManager.ac({preserveCache: true});
                 }
 
                 HtmlTools.scrollToView();

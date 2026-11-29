@@ -2598,19 +2598,23 @@
             const r = ((sciExpBig % 3n) + 3n) % 3n;
             const k = Number((sciExpBig - r) / 3n);
             const scaled = new ComplexNumber(input, {acc: workAcc, pow: -3 * k});
+
             const nativePart = (part) => {
                 const low = new BigNumber(part, {acc: 15});
                 return Number(low.mantissa) * (10 ** low.power);
             };
+
             const re = nativePart(scaled.re);
             const im = nativePart(scaled.im);
             const radius = Math.cbrt(Math.hypot(re, im));
             // 主辐角的三分之一位于 (-π/3, π/3)；原生三角函数仅提供迭代初值。
             const angle = Math.atan2(im, re) / 3;
+
             let result = new ComplexNumber([
                 new BigNumber(radius * Math.cos(angle), {acc: workAcc}),
                 new BigNumber(radius * Math.sin(angle), {acc: workAcc})
             ]);
+
             const two = [0, 2n, workAcc];
             const three = [0, 3n, workAcc];
             const max = Math.max(20, Math.ceil(Math.log2(workAcc)) + 10);
@@ -2618,19 +2622,23 @@
 
             for (let i = 0; i < max; i++) {
                 const mid = result;
+
                 // w_(n+1) = (2w_n + z/w_n²)/3；保留微小分量，避免经极角还原时相消。
                 result = MathPlus.divide(MathPlus.plus(
                     MathPlus.times(two, mid),
                     MathPlus.divide(scaled, MathPlus.times(mid, mid))
                 ), three);
+
                 const difference = MathPlus.minus(mid, result);
                 const diff = [BigNumber.getMag(difference.re), BigNumber.getMag(difference.im)];
                 const mags = [BigNumber.getMag(result.re), BigNumber.getMag(result.im)];
+
                 // 两个分量分别按相对精度收敛；初值虚部下溢为零时仍需继续细化。
                 if (diff.every((mag, j) => mag === -Infinity ||
                     mag <= mags[j] - acc - 2 || (mag <= mags[j] - acc && mag >= previousDiff[j]))) {
                     return new ComplexNumber(result, {acc, pow: k});
                 }
+
                 previousDiff = diff;
             }
 

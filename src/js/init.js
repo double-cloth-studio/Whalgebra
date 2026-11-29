@@ -386,7 +386,7 @@ window.addEventListener('load', () => {
         }
     };
 
-    // 恢复顺序不可交换：模式先建立页面上下文，输入数据随后决定子模式的合法范围，最后恢复显示选项。
+    // 恢复顺序不可交换：模式建立上下文，屏幕数据决定子模式范围，随后恢复输入快照与显示选项。
     recoverData('currentMode', (data) => {
         PageConfig.setCurrentMode(data, {initialize: true});
     });
@@ -458,6 +458,18 @@ window.addEventListener('load', () => {
         // 只合并已保存的子模式，缺失模式沿用初始选项。
         PageConfig.subModes = data;
     });
+
+    let currentInput = '';
+    recoverData('currentInput', (data) => {
+        const value = JSON.parse(data);
+        if (typeof value !== 'string') {
+            throw new Error('[GLOBAL] Invalid currentInput expression.');
+        }
+        currentInput = value;
+    });
+
+    // 内存缓存沿用初始空值，仅用输入快照回填当前目标；空字符串也是有效快照。
+    PageControlTools.restoreInput(HtmlTools.textToHtmlClass(currentInput));
 
     recoverData('keyboardType', (data) => {
         PageConfig.keyboardType = Number(data);
