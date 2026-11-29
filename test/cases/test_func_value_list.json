@@ -7160,6 +7160,324 @@
           "1"
         ]
       }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] -1E40 按 1E40 采样到 -1，同时校验位移与采样值边界（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        "-1E40",
+        "1E40",
+        -1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "-1E+40"
+        ],
+        "f": [
+          "-1E+40"
+        ],
+        "g": [
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] -1E40 按 1E40 采样到 0，同时校验位移与采样值边界（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        "-1E40",
+        "1E40",
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "-1E+40",
+          "0"
+        ],
+        "f": [
+          "-1E+40",
+          "0"
+        ],
+        "g": [
+          "1",
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] -1E40 按 1E40 采样到 1，同时校验位移与采样值边界（36 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        "-1E40",
+        "1E40",
+        1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "-1E+40",
+          "0"
+        ],
+        "f": [
+          "-1E+40",
+          "0"
+        ],
+        "g": [
+          "1",
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] 恰好采样 999 点后下一点为越界的 0，不追加省略标记（36 位计算精度）"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "FuncValueListTools.valueList",
+            "args": [
+              "[x]",
+              "1",
+              "-999E40",
+              "1E40",
+              "-1"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.varList.length"
+          },
+          "expected": 999
+        },
+        {
+          "actual": {
+            "$ref": "result.f.length"
+          },
+          "expected": 999
+        },
+        {
+          "actual": {
+            "$ref": "result.g.length"
+          },
+          "expected": 999
+        },
+        {
+          "actual": {
+            "$ref": "result.varList.0"
+          },
+          "expected": "-9.99E+42"
+        },
+        {
+          "actual": {
+            "$ref": "result.varList.998"
+          },
+          "expected": "-1E+40"
+        },
+        {
+          "actual": {
+            "$ref": "result.f.0"
+          },
+          "expected": "-9.99E+42"
+        },
+        {
+          "actual": {
+            "$ref": "result.f.998"
+          },
+          "expected": "-1E+40"
+        },
+        {
+          "actual": {
+            "$ref": "result.g.998"
+          },
+          "expected": "1"
+        }
+      ]
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] -1E240 按 1E240 采样到 -1，同时校验位移与采样值边界（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        "-1E240",
+        "1E240",
+        -1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "-1E+240"
+        ],
+        "f": [
+          "-1E+240"
+        ],
+        "g": [
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] -1E240 按 1E240 采样到 0，同时校验位移与采样值边界（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        "-1E240",
+        "1E240",
+        0
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "-1E+240",
+          "0"
+        ],
+        "f": [
+          "-1E+240",
+          "0"
+        ],
+        "g": [
+          "1",
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] -1E240 按 1E240 采样到 1，同时校验位移与采样值边界（220 位计算精度）"
+      ],
+      "coeffs": [
+        "[x]",
+        "1",
+        "-1E240",
+        "1E240",
+        1
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "expected": {
+        "varList": [
+          "-1E+240",
+          "0"
+        ],
+        "f": [
+          "-1E+240",
+          "0"
+        ],
+        "g": [
+          "1",
+          "1"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset-boundary] 恰好采样 999 点后下一点为越界的 0，不追加省略标记（220 位计算精度）"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "FuncValueListTools.valueList",
+            "args": [
+              "[x]",
+              "1",
+              "-999E240",
+              "1E240",
+              "-1"
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "result.varList.length"
+          },
+          "expected": 999
+        },
+        {
+          "actual": {
+            "$ref": "result.f.length"
+          },
+          "expected": 999
+        },
+        {
+          "actual": {
+            "$ref": "result.g.length"
+          },
+          "expected": 999
+        },
+        {
+          "actual": {
+            "$ref": "result.varList.0"
+          },
+          "expected": "-9.99E+242"
+        },
+        {
+          "actual": {
+            "$ref": "result.varList.998"
+          },
+          "expected": "-1E+240"
+        },
+        {
+          "actual": {
+            "$ref": "result.f.0"
+          },
+          "expected": "-9.99E+242"
+        },
+        {
+          "actual": {
+            "$ref": "result.f.998"
+          },
+          "expected": "-1E+240"
+        },
+        {
+          "actual": {
+            "$ref": "result.g.998"
+          },
+          "expected": "1"
+        }
+      ]
     }
   ]
 }

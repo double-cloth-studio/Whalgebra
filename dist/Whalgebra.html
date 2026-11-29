@@ -8113,8 +8113,11 @@
                     let k = 0;
                     let offset = new ComplexNumber(0, {acc});
                     let currentX = start;
-                    // 按相对起点的位移判断边界，避免微小步长与起点相加后舍入回终点。
-                    while (!MathPlus.minus(offset, range).re.isPositive() && k < maxCount) {
+                    // 同时检查位移和采样值，防止加法舍入回终点或区间长度舍入放过越界点。
+                    const isWithinRange = () => !MathPlus.minus(offset, range).re.isPositive()
+                        && !MathPlus.minus(currentX, end).re.isPositive();
+
+                    while (k < maxCount && isWithinRange()) {
                         varList.push(Public.idealizationToString(currentX, formatOptions));
                         resultF.push(formatValue(compiledF, contextF, currentX));
                         resultG.push(formatValue(compiledG, contextG, currentX));
@@ -8128,7 +8131,7 @@
                         }
                     }
 
-                    if (k === maxCount && !MathPlus.minus(offset, range).re.isPositive()) {
+                    if (k === maxCount && isWithinRange()) {
                         varList.push('[print_content_omit]');
                         resultF.push('[not_applicable]');
                         resultG.push('[not_applicable]');
