@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import {once} from "node:events";
 import {mkdir, mkdtemp, readFile, rm, symlink, writeFile} from "node:fs/promises";
+import http from "node:http";
 import path from "node:path";
 import test from "node:test";
-import {createServer, parseArguments} from "../../tools/server/run_server.js";
+import {createRequestHandler, createServer, parseArguments} from "../../tools/server/run_server.js";
 import {PROJECT_ROOT, temporaryDirectory} from "./helpers/temp_directory.js";
 
 async function projectTemporaryDirectory(t, prefix) {
@@ -40,7 +42,7 @@ test("静态服务器默认仅本机监听并提供安全响应头", async (t) =
 
     const options = await fetch(`http://127.0.0.1:${port}/anything`, {method: "OPTIONS"});
     assert.equal(options.status, 204);
-    assert.equal(options.headers.get("allow"), "GET, HEAD, POST, OPTIONS");
+    assert.equal(options.headers.get("allow"), "GET, HEAD, OPTIONS");
 
     const font = await fetch(`http://127.0.0.1:${port}/font.ttf`);
     assert.equal(font.headers.get("content-type"), "font/ttf");
@@ -48,6 +50,13 @@ test("静态服务器默认仅本机监听并提供安全响应头", async (t) =
     const directoryListing = await fetch(`http://127.0.0.1:${port}/empty/`);
     assert.equal(directoryListing.status, 403);
     assert.doesNotMatch(await directoryListing.text(), /Directory listing/u);
+
+    const redirect = await fetch(`http://127.0.0.1:${port}/empty?tab=2`, {redirect: "manual"});
+    assert.equal(redirect.headers.get("location"), "/empty/?tab=2");
+    await mkdir(path.join(directory, "empty", "index.html"));
+    assert.equal((await fetch(`http://127.0.0.1:${port}/empty/`)).status, 404);
+    await writeFile(path.join(directory, "..draft"), "preview");
+    assert.equal(await (await fetch(`http://127.0.0.1:${port}/..draft`)).text(), "preview");
 });
 
 test("工具状态接口不暴露项目绝对路径", async (t) => {
@@ -186,4 +195,60 @@ test("服务器 CLI 参数解析默认关闭访问日志，并支持 --log 与 -
     assert.equal(parseArguments(["--no-log"]).log, false);
     assert.equal(parseArguments(["--log", "--no-log"]).log, false);
     assert.equal(parseArguments(["--no-log", "--log"]).log, true);
+});
+
+test("端口须是完整十进制整数，服务根路径须为目录", async (t) => {
+    for (const value of ["", "3.5", "20x", "1e2", "0x50", "65536"]) {
+        assert.throws(() => parseArguments(["--port", value]), /参数|端口/u);
+    }
+    assert.throws(() => parseArguments(["--dir", "--log"]), /缺少参数/u);
+    assert.equal(parseArguments(["--port", "0"]).port, 0);
+    assert.equal(parseArguments(["--port", "65535"]).port, 65535);
+    const file = path.join(await temporaryDirectory(t), "file");
+    await writeFile(file, "");
+    await assert.rejects(createServer(file, 0, false), /不是目录/u);
+});
+
+test("工具接口分别报告路由、方法、请求大小和字段错误", async (t) => {
+    const {server, port} = await createServer(await temporaryDirectory(t), 0, false, () => {});
+    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const base = `http://127.0.0.1:${port}/api/tools`;
+    const endpoint = `${base}/reverse-build`;
+    const outputDir = await projectTemporaryDirectory(t, "server-invalid-");
+    for (const body of [null, [], "text", {outputDir, force: "false"}, {outputDir, noDedent: 0}, {outputDir, inputFile: " "}]) {
+        const response = await postJson(endpoint, body);
+        assert.equal(response.status, 400);
+        assert.equal((await response.json()).code, "INVALID_ARGUMENT");
+    }
+    const empty = await fetch(endpoint, {method: "POST", headers: {"Content-Type": "application/json"}, body: ""});
+    assert.equal((await empty.json()).code, "INVALID_JSON");
+    const large = await postJson(endpoint, {text: "x".repeat(1024 * 1024)});
+    assert.equal(large.status, 413);
+    assert.equal((await large.json()).code, "BODY_TOO_LARGE");
+    assert.equal((await postJson(`${base}/missing`, {})).status, 404);
+    const wrongMethod = await fetch(endpoint);
+    assert.equal(wrongMethod.status, 405);
+    assert.equal(wrongMethod.headers.get("allow"), "POST, OPTIONS");
+});
+
+test("Web 工具的目录检查包含实际父目录，拒绝链接到允许范围外的目标", async (t) => {
+    const workspace = await projectTemporaryDirectory(t, "server-link-");
+    const external = await temporaryDirectory(t);
+    await symlink(external, path.join(workspace, "linked"), "junction");
+    const {server, port} = await createServer(workspace, 0, false, () => {});
+    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const url = `http://127.0.0.1:${port}`;
+    const response = await postJson(`${url}/api/tools/reverse-build`, {
+        outputDir: path.join(workspace, "linked", "new")
+    });
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).code, "PATH_NOT_ALLOWED");
+    await writeFile(path.join(external, "index.html"), "fixture");
+    assert.equal((await fetch(`${url}/linked/`)).status, 404);
+
+    const preview = http.createServer(createRequestHandler(path.join(workspace, "linked"), () => {}));
+    preview.listen(0, "127.0.0.1");
+    await once(preview, "listening");
+    t.after(() => new Promise((resolve) => preview.close(resolve)));
+    assert.equal(await (await fetch(`http://127.0.0.1:${preview.address().port}/`)).text(), "fixture");
 });

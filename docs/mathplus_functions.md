@@ -22,27 +22,20 @@ console.log(MathPlus.conj("3+4[i]").toString()); // "3-4[i]"
 
 直接调用通常从操作数继承精度，双参数方法通常取两者的较低精度；指定计算精度可使用 `calc(expr, { acc })` 或预先构造指定精度的数值对象。高精度输入优先使用字符串，`toString({ acc })` 只控制显示位数。
 
-下表“表达式”列可作为 `MathPlus.calc` 的第一个参数。结果按 60 位计算、10 位有效数字显示；常数和超越函数的非有限小数结果均为近似值。表达式常数写作 `[pi]`、`[e]`、`[i]`，角度均以弧度计。
-
-## 表达式求值：calc
+下表按 60 位计算，以 10 位有效数字、代数形式显示结果。在计算器控制台可用以下写法核对任一行。表达式常数写作 `[pi]`、`[e]`、`[i]`，角度均以弧度计。
 
 ```javascript
-const [value, normalized] = MathPlus.calc("f(3)+g(2)", {
-    f: "[x]^2+1",
-    g: "2[x]",
-    acc: 60
-});
-console.log(value.toString()); // "14"
-
-const [, syntax] = MathPlus.calc("2(3+4", { mode: 'syntaxCheck' });
-console.log(syntax); // "2[cdot](3+4)"
+const options = { calcAcc: 60, outputAcc: 10, printMode: "algebra" };
+console.log(CalcTools.exec("arctan(1)", options).result); // "0.7853981634"
 ```
+
+## 表达式求值：calc
 
 `calc(expr, { unknown, f, g, mode = 'calc', acc = CalcConfig.globalCalcAccuracy })` 先规范化隐式乘法、正负号、绝对值和缺失括号，再由 Pratt 解析器按绑定优先级生成逆波兰指令（RPN），交给 `evalRPN` 调用下文的数学方法完成求值。函数和幂的显示括号由词元流按需补齐，保留既有规范化文本与报错规则；解析器使用显式调用帧，支持深层嵌套。
 
 - 返回 `[ComplexNumber, canonicalExpr]`，第二项是规范化表达式。
 - `unknown` 为 `[x]` 的代入值；`f`、`g` 为单参数函数体，调用写作 `f(3)`、`g(2)`。可引用另一函数，递归环会报错。
-- `mode: 'syntaxCheck'` 只检查和规范化语法，返回的数值是占位值，不执行函数的数学定义域检查。
+- 对字符串使用 `mode: "syntaxCheck"` 时只检查和规范化语法，数值位置返回零占位。直接传入的数值仍返回其值。自定义函数与语法检查示例见[计算引擎与构造器](./math_engine_and_constructors.md)。
 - 缺少变量、未定义函数、语法错误或无效运算会抛出异常。优先级见[词元配置](./configuration_and_utilities.md)。
 
 同一表达式需要反复求值时，用 `compile(expr)` 保存 `{expr,rpn}`，再用 `evalRPN(rpn, {unknown,f,g,acc})` 更换上下文。字符串函数体也可换为编译对象；内部缓存只保留最近使用的两份字符串函数体，不缓存函数值。完整示例见[编译与复用](./math_engine_and_constructors.md#编译与复用)。

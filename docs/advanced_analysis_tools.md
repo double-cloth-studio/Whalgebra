@@ -116,18 +116,7 @@ if (best.R2 !== 'error') {
 
 ## CalcTools.exec：同步格式化计算
 
-```javascript
-CalcTools.exec(expr, {
-    printMode: CalcConfig.globalPrintMode,
-    calcAcc: CalcConfig.globalCalcAccuracy,
-    outputAcc: CalcConfig.outputAccuracy,
-    calcMode: 'calc',
-    outputMode: 'output',
-    f, g
-});
-```
-
-返回 `{result,expr}`。`calcAcc` 控制本次计算精度，不修改全局配置；`outputAcc>=1` 表示输出有效位数，`0<outputAcc<1` 表示比例，`outputAcc<=0` 表示沿用计算精度。`printMode` 为 `algebra` 或 `polar`；`calcMode` 为 `calc` 或 `syntaxCheck`。
+`CalcTools.exec(expr, options)` 默认执行计算并返回 `{ result, expr }`。可选的 `calcAcc`、`outputAcc` 和 `printMode` 默认读取当前 `CalcConfig`，只对本次调用生效。`outputAcc >= 1` 指定输出有效位数，`0 < outputAcc < 1` 指定比例，`outputAcc <= 0` 沿用计算精度。`printMode` 可选 `algebra` 或 `polar`，`calcMode` 可选 `calc` 或 `syntaxCheck`。`f`、`g` 用于传入自定义函数体。
 
 ```javascript
 const r = CalcTools.exec("1/3", { calcAcc: 60, outputAcc: 8 });

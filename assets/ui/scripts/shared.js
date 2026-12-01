@@ -47,10 +47,12 @@
 
     async function requestJson(url, options) {
         const response = await fetch(url, options);
-        const body = await response.json().catch(() => ({}));
-        if (!response.ok) {
-            const error = new Error(body.error || `请求失败：HTTP ${response.status}`);
-            Object.assign(error, body);
+        const body = await response.json().catch(() => null);
+        if (!response.ok || body?.ok !== true) {
+            const fallback = response.ok ? "工具 API 返回了无效响应。" : `请求失败：HTTP ${response.status}`;
+            const error = new Error(typeof body?.error === "string" ? body.error : fallback);
+            error.code = body?.code;
+            error.logs = Array.isArray(body?.logs) ? body.logs : [];
             throw error;
         }
         return body;

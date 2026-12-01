@@ -24,13 +24,13 @@ npm start
 访问终端显示的地址。服务默认仅监听 `127.0.0.1`，从 `8000` 开始查找可用端口。
 
 ```powershell
-npm start -- --open          # 启动并打开工作台
-npm start -- --lan           # 允许局域网设备访问
-npm start -- --log           # 输出 HTTP 访问日志
-npm test                    # 运行 Node 回归测试及 JSON 计算用例
+npm start -- --open   # 启动并打开工作台
+npm start -- --lan    # 向局域网提供静态预览，工具 API 仅在本机模式启用
+npm start -- --log    # 输出 HTTP 访问日志
+npm test              # 运行 Node 回归测试及 JSON 计算用例
 ```
 
-工作台提供计算器、测试控制台、逆向构建和 SVG 压缩入口。
+工作台的“当前发行版”入口打开单文件计算器。可在同一服务下访问 `/src/` 预览 Pages 部署版，或从工作台进入测试控制台、逆向构建和 SVG 压缩页面。
 
 ## 计算示例
 
@@ -40,7 +40,7 @@ npm test                    # 运行 Node 回归测试及 JSON 计算用例
 const { result } = await WorkerTools.exec("2^10 + 24");
 console.log(result); // "1048"
 
-const complex = await WorkerTools.exec("sqrt(-1)");
+const complex = await WorkerTools.exec("sqrt(-1)", { printMode: "algebra" });
 console.log(complex.result); // "[i]"
 
 const custom = await WorkerTools.exec("f(3)", { f: "[x]^2+1" });
@@ -63,15 +63,7 @@ console.log(custom.result); // "10"
 | `test/` | Node 测试、浏览器控制台与 JSON 用例 |
 | `docs/` | 计算接口与实现说明 |
 
-当前工具链仅提供 **`dist/Whalgebra.html` → `src/`** 的逆向拆分，没有将 `src` 打包回单文件的 npm 脚本。修改计算器时需保持两者一致：只改 `src` 不会进入现有计算核心测试，只改 `dist` 不会更新 Pages。
-
-```powershell
-# 建议先拆到临时目录核对。使用 --force 时，构建成功后会整体替换指定输出目录。
-npm run reverse-build -- --out tmp/reverse-preview --force
-# 确认单文件包含需保留的修改后，再同步部署源码
-npm run reverse-build -- --force
-npm test
-```
+计算核心测试读取 `dist/Whalgebra.html`，GitHub Pages 部署 `src/`。修改计算器时先核对两份实现，再从单文件逆向拆分。维护工具、测试页或文档时可直接运行 `npm test`。临时目录预览和同步命令见[开发流程](./docs/toolchain_and_testing.md#日常开发)。
 
 ## 文档
 

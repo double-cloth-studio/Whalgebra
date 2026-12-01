@@ -23,7 +23,6 @@
 <header class="test-header glass-panel">
     <div class="test-heading">
         <h1 class="test-title">Whalgebra SVG 压缩</h1>
-        <span class="test-version">Core v2.2</span>
     </div>
     <div class="test-header-actions">
         <div class="status-pill" data-state="loading" data-tool-status role="status">
@@ -39,23 +38,23 @@
         <form class="tool-form" data-endpoint="/api/tools/svg-compressor" data-tool-form>
             <section class="control-group">
                 <h2 class="section-title">路径设置</h2>
-                <p class="field-hint">Web 工具输入、输出和临时目录仅限 <code>tmp</code>。</p>
+                <p class="field-hint">请在 <code>tmp</code> 内选择目录。生成成功后会替换 CSS 和优化后 SVG 的输出目录。</p>
                 <div class="field">
                     <label for="svg-input">输入目录</label>
-                    <input id="svg-input" name="inputDir" required type="text" value="tmp/input">
+                    <input id="svg-input" name="inputDir" pattern=".*\S.*" required type="text" value="tmp/input">
                 </div>
                 <div class="field">
                     <label for="svg-output">CSS 输出目录</label>
-                    <input id="svg-output" name="outputDir" required type="text" value="tmp/output-css">
+                    <input id="svg-output" name="outputDir" pattern=".*\S.*" required type="text" value="tmp/output-css">
                 </div>
                 <div class="field">
                     <label for="svg-temp">优化后 SVG 目录</label>
-                    <input id="svg-temp" name="tempDir" required type="text" value="tmp/output-svg">
+                    <input id="svg-temp" name="tempDir" pattern=".*\S.*" required type="text" value="tmp/output-svg">
                 </div>
             </section>
             <section class="control-group">
                 <h2 class="section-title">全局操作</h2>
-                <button class="button button--primary test-button" type="submit">压缩并生成 CSS</button>
+                <button class="button button--primary test-button" disabled type="submit">压缩并生成 CSS</button>
             </section>
         </form>
     </aside>

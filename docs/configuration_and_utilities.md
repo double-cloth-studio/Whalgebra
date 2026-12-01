@@ -10,7 +10,7 @@
 | `outputAccuracy` | `0.9` | 输出精度策略 |
 | `globalPrintMode` | `'algebra'` | `'algebra'` 或 `'polar'` |
 
-输出策略：`>=1` 为绝对有效位数，`0<acc<1` 为计算精度的比例，`<=0` 为沿用计算精度。绝对输出精度受计算精度限制。页面会在初始化时应用保存的精度档位，不能把核心默认值等同于界面当前值。
+`outputAccuracy` 大于或等于 1 时须为整数，且不能超过全局计算精度。介于 0 和 1 之间时按数值对象精度的比例输出，小于或等于 0 时沿用该对象的精度。页面初始化时会应用保存的精度档位。
 
 ```javascript
 // 单次调用覆盖配置，便于得到可复现结果
@@ -22,7 +22,9 @@ CalcConfig.setAccuracy(120, 30);
 CalcConfig.globalPrintMode = 'algebra';
 ```
 
-主线程 setter 在 Worker 已就绪且未重启时异步同步配置；尚未创建、首次同步或重启期间仅更新主线程状态，由 `_restoreState()` 读取并核对最新快照。`WorkerTools.isReady` 包含当前轮环境同步已完成这一条件，详见[Worker 架构](./architecture_and_worker.md)。降低计算精度也会收紧已有绝对输出精度。单次计算优先使用调用参数，界面精度档位由 `PageConfig` 管理。
+`CalcConfig.setAccuracy(calcAcc, outputAcc)` 先验证两项参数，再一起生效。任一参数无效时，原配置保持不变。省略 `outputAcc` 会设为本次计算位数。单独调低 `globalCalcAccuracy` 则会将现有的绝对输出位数收紧至新上限。
+
+主线程 setter 在 Worker 就绪时异步同步配置。首次初始化或重启期间，`_restoreState()` 按最新快照恢复。界面精度档位由 `PageConfig` 管理。见 [Worker 架构](./architecture_and_worker.md)。
 
 ### 当前边界
 

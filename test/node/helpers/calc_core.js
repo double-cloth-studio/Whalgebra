@@ -16,20 +16,11 @@ function extractScript(html, id) {
     return match[1];
 }
 
-// WorkerTools 在浏览器里通过 Web Worker 执行，Node 环境没有 Worker。
-// 这里按照 asynchronous_logic.js 中 SyncWorker 的 callableFunctions 定义，
-// 提供一份等价的同步委派，确保测试逻辑调用的入口和参数与浏览器完全一致。
+// 复用计算入口，同步执行浏览器测试提交给 WorkerTools 的参数。
 function attachWorkerToolsShim(sandbox) {
     sandbox.WorkerTools = {
         isReady: false,
-        exec: (expr, options = {}) => sandbox.CalcTools.exec(expr, {
-            calcAcc: options.calcAcc,
-            outputAcc: options.outputAcc,
-            calcMode: options.calcMode,
-            outputMode: options.outputMode,
-            f: options.f,
-            g: options.g
-        }),
+        exec: (expr, options) => sandbox.CalcTools.exec(expr, options),
         powerFunctionAnalysis: (list) => sandbox.PowerFunctionTools.powerFunctionAnalysis(list),
         statisticsCalc: (listA, listB) => sandbox.StatisticsTools.statisticsCalc(listA, listB),
         radicalFunctionAnalysis: (z, n) => sandbox.RadicalFunctionTools.radicalFunctionAnalysis(z, n),

@@ -55,7 +55,7 @@ test("强制逆向构建在输入无效或提取失败时保留旧产物", async
     await mkdir(inputDir);
     await mkdir(outputDir);
     await writeFile(oldFile, "旧产物", "utf8");
-    await writeFile(inputFile, `<style>body{}</style><script id="${"a".repeat(300)}">true;</script>`, "utf8");
+    await writeFile(inputFile, "<style>body{}</style>", "utf8");
 
     const options = {
         outputDir, force: true, logger: () => {
@@ -65,11 +65,52 @@ test("强制逆向构建在输入无效或提取失败时保留旧产物", async
         code: "INPUT_NOT_FOUND"
     });
     await assert.rejects(reverseBuild({...options, inputFile: inputDir}), {code: "INVALID_INPUT_FILE"});
-    await assert.rejects(reverseBuild({...options, inputFile}), {syscall: "open"});
+    await assert.rejects(reverseBuild({...options, inputFile, logger(line) {
+        if (line.includes("[CSS]")) throw new Error("测试中断提取");
+    }}), /测试中断提取/u);
 
     assert.equal(await readFile(oldFile, "utf8"), "旧产物");
     assert.deepEqual(await readdir(outputDir), ["index.html"]);
     assert.deepEqual((await readdir(directory)).sort(), ["input-dir", "output", "single.html"]);
+});
+
+test("拆分时区分属性、注释与原文元素，保留显式缩进和可访问的资源地址", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const inputFile = path.join(directory, "single.html");
+    const outputDir = path.join(directory, "output");
+    const untouched = `<!-- <script> -->
+<textarea><script>示例</script></textarea>
+<title><style>示例</style></title>
+<template><template><script>不执行</script></template><style>模板样式</style></template>
+<div title="<style>示例</style>"></div>
+<script src>无效外部地址</script><script src="">同上</script>
+<style type="text/less">.example {}</style>`;
+    const script = '\n    const example = "<!--";\n';
+    await writeFile(inputFile, untouched + `<script data-note="a > b src=ignored" id="a#b">${script}</script>
+<style media="screen and (width &gt; 0px)">body{}</style><script id="${"a".repeat(300)}">1</script>`);
+    const result = await reverseBuild({inputFile, outputDir, noDedent: true, logger() {}});
+    assert.equal(result.cssCount, 1);
+    assert.equal(result.jsCount, 2);
+    const html = await readFile(result.outputHtmlPath, "utf8");
+    assert.ok(html.startsWith(untouched));
+    assert.match(html, /src="\.\/js\/a%23b\.js"/u);
+    assert.match(html, /src="\.\/js\/extracted_[a-f0-9]{8}\.js"/u);
+    assert.match(html, /media="screen and \(width &gt; 0px\)"/u);
+    assert.equal((await readFile(path.join(outputDir, "js", "a#b.js"), "utf8")).replaceAll("\r\n", "\n"), script);
+});
+
+test("逆向构建识别以双点开头的普通子目录，并保护现有的普通文件", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const nested = path.join(directory, "..data");
+    await mkdir(nested);
+    const inputFile = path.join(nested, "input.html");
+    await writeFile(inputFile, "<style>body{}</style>");
+    const options = {inputFile, force: true, logger() {}};
+    await assert.rejects(reverseBuild({...options, outputDir: directory}), {code: "UNSAFE_OUTPUT"});
+    const outputFile = path.join(directory, "keep.txt");
+    await writeFile(outputFile, "保留内容");
+    await assert.rejects(reverseBuild({...options, outputDir: outputFile}), {code: "INVALID_OUTPUT_DIRECTORY"});
+    assert.equal(await readFile(outputFile, "utf8"), "保留内容");
 });
 
 test("逆向构建拒绝可能清理输入数据的输出路径", async (t) => {

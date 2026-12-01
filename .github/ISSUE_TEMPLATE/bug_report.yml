@@ -57,7 +57,7 @@ body:
     attributes:
       label: 问题描述 / Description
       description: 请清晰、简要地描述您所遇到的异常现象。
-      placeholder: 例如：在复数模式下计算特定三角函数时得到非预期的 NaN，或者在移动端窄屏下数表按钮溢出...
+      placeholder: 例如，输入复数表达式后结果与预期不同，或在手机竖屏时数表按钮溢出。
     validations:
       required: true
 
@@ -67,8 +67,8 @@ body:
       label: 复现步骤与测试用例 / Reproduction Steps & Test Case
       description: 请提供具体的复现步骤、输入的数学表达式及相关的计算配置。
       placeholder: |
-        1. 设置计算器参数：精度 = [如 20 位]，角度模式 = [弧度/角度]，复数模式 = [开启/关闭]
-        2. 输入测试表达式: `...`
+        1. 选择计算精度（普通 / 高精度）和复数显示形式（代数 / 极坐标）
+        2. 填写实际输入的完整表达式，例如 `sin(30[degree])`
         3. 点击计算或触发对应操作
         4. 观察到异常现象
     validations:

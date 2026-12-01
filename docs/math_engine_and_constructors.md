@@ -4,15 +4,7 @@
 
 ## MathPlus.calc：表达式求值
 
-```javascript
-MathPlus.calc(expr, {
-    unknown, f, g,
-    mode: 'calc',
-    acc: CalcConfig.globalCalcAccuracy
-});
-```
-
-返回 `[ComplexNumber, canonicalExpr]`。`unknown` 为 `[x]` 的代入值，`f`、`g` 为单参数函数体；`acc` 是本次计算的有效位数。`mode: 'syntaxCheck'` 仅检查并规范化语法，数值位置返回占位值，不能作为计算结果使用。
+`MathPlus.calc(expr, options)` 返回 `[ComplexNumber, canonicalExpr]`。`unknown` 为 `[x]` 的代入值，`f`、`g` 为单参数函数体。`acc` 默认为当前全局计算有效位数，`mode` 默认为 `"calc"`。用 `mode: "syntaxCheck"` 检查**字符串表达式**时，仅规范化语法并返回零占位；直接传入数值时仍返回该数值。
 
 ```javascript
 const [value] = MathPlus.calc("f(3)+g(2)", {
@@ -66,11 +58,7 @@ console.log(MathPlus.evalRPN(compiled.rpn, { unknown: 3, acc: 60 }).toString());
 
 ## BigNumber：十进制数
 
-```javascript
-new BigNumber(x, { acc, pow: 0, noiseMag });
-```
-
-内部表示为 `mantissa × 10^power`，其中 `mantissa` 为 `bigint`、`power` 为安全整数，`acc` 为有效位数，`noiseMag` 跟踪舍入噪声量级。支持十进制/科学记数法字符串、有限 `number`、`bigint`、已有实例、`[power, mantissa, acc?]` 元组和 `{ power, mantissa, acc }` 对象。元组和普通对象的整数尾数会转换为 `bigint`，按目标精度舍入并移除尾随零。
+`new BigNumber(x, options)` 接受 `acc`、`pow`（默认 `0`）和 `noiseMag`。内部表示为 `mantissa × 10^power`，其中 `mantissa` 为 `bigint`、`power` 为安全整数，`acc` 为有效位数，`noiseMag` 跟踪舍入噪声量级。支持十进制/科学记数法字符串、有限 `number`、`bigint`、已有实例、`[power, mantissa, acc?]` 元组和 `{ power, mantissa, acc }` 对象。元组和普通对象的整数尾数会转换为 `bigint`，按目标精度舍入并移除尾随零。
 
 科学记数法的指数只接受可带正负号的整数。字符串舍入后的数量级低于 `CalcConfig.MIN_INPUT_EXPONENT` 时按零处理，归一化指数高于 `CalcConfig.MAX_INPUT_EXPONENT` 时抛错；这些输入限制与内部元组的安全整数指数范围不同。
 
@@ -91,11 +79,7 @@ console.log(new BigNumber("3.14159265").toString({ acc: 5 })); // "3.1416"
 
 ## ComplexNumber：复数
 
-```javascript
-new ComplexNumber(x, { acc, pow: 0, noiseMag });
-```
-
-支持 `"3+4[i]"`、`"3+4i"` 等复数字符串、实数、`BigNumber`、`[real, imag]`、内部元组和已有复数实例。`re`、`im` 均为 `BigNumber`，`onlyReal` 表示虚部为零，分量精度按较低值对齐。
+`new ComplexNumber(x, options)` 同样接受 `acc`、`pow` 和 `noiseMag`。支持 `"3+4[i]"`、`"3+4i"` 等复数字符串、实数、`BigNumber`、`[real, imag]`、内部元组和已有复数实例。`re`、`im` 均为 `BigNumber`，`onlyReal` 表示虚部为零，分量精度按较低值对齐。
 
 ```javascript
 const z = new ComplexNumber("3+4[i]", { acc: 50 });

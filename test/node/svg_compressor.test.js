@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import {mkdir, readFile, writeFile} from "node:fs/promises";
+import {writeFileSync} from "node:fs";
+import {mkdir, readdir, readFile, symlink, writeFile} from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import {compressSvg} from "../../tools/cli/svg_compressor.js";
@@ -17,6 +18,70 @@ test("SVG 工具拒绝可能清理输入数据的输出路径", async (t) => {
         }),
         {code: "UNSAFE_OUTPUT"}
     );
+});
+
+test("输入为空、无效或发布失败时保留上一批 SVG 产物", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const inputDir = path.join(directory, "input");
+    const outputDir = path.join(directory, "css");
+    const tempDir = path.join(directory, "svg");
+    const options = {inputDir, outputDir, tempDir, logger() {}, colors: false};
+    await mkdir(outputDir);
+    const oldCss = path.join(outputDir, "old.css");
+    await writeFile(oldCss, "上一批 CSS");
+    await assert.rejects(compressSvg(options), {code: "INPUT_CREATED"});
+    assert.equal((await compressSvg(options)).totalFiles, 0);
+    await writeFile(path.join(inputDir, "broken.svg"), "<svg>");
+    await writeFile(path.join(inputDir, "other.svg"), "<html/>");
+    await assert.rejects(compressSvg(options), {code: "NO_VALID_SVG"});
+
+    await writeFile(path.join(inputDir, "ok.svg"), '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h2v2z"/></svg>');
+    await assert.rejects(compressSvg({...options, logger(line) {
+        // 模拟第二个目标在生成期间被占用，触发第一个目标的回滚。
+        if (line.includes(" DONE ")) writeFileSync(tempDir, "外部文件");
+    }}), {code: "INVALID_OUTPUT_DIRECTORY"});
+    assert.equal(await readFile(oldCss, "utf8"), "上一批 CSS");
+    assert.equal(await readFile(tempDir, "utf8"), "外部文件");
+    assert.deepEqual((await readdir(directory)).sort(), ["css", "input", "svg"]);
+});
+
+test("混合输入只统计成功项，并为同名 CSS 选择器分配稳定后缀", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const inputDir = path.join(directory, "input");
+    const outputDir = path.join(directory, "css");
+    const tempDir = path.join(directory, "svg");
+    await mkdir(inputDir);
+    const source = '<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="_图层_1"><stop stop-color="red"/></linearGradient></defs><path fill="url(#_图层_1)" d="M0 0h2v2z"/></svg>';
+    await writeFile(path.join(inputDir, "a_b.SVG"), source);
+    await writeFile(path.join(inputDir, "a b.svg"), source);
+    await writeFile(path.join(inputDir, "broken.svg"), "<svg>");
+    const options = {inputDir, outputDir, tempDir, logger() {}, colors: false};
+    const result = await compressSvg(options);
+    assert.equal(result.successCount, 2);
+    assert.equal(result.totalFiles, 3);
+    assert.equal(result.totalOriginalSize, Buffer.byteLength(source) * 2);
+    assert.deepEqual((await readdir(tempDir)).sort(), ["a b.svg", "a_b.SVG"]);
+    const svg = await readFile(path.join(tempDir, "a b.svg"), "utf8");
+    const referenced = svg.match(/url\(#([^)]*)\)/u)[1];
+    assert.ok(svg.includes(`id="${referenced}"`));
+    const css = await readFile(result.outputFile, "utf8");
+    assert.deepEqual([...css.matchAll(/^(\.[\w-]+) \{/gmu)].map((match) => match[1]), ["._a_b_", "._a_b_2_"]);
+    await assert.rejects(compressSvg({...options, outputCssName: "../escape.css"}), /单个文件名/u);
+    assert.equal(await readFile(result.outputFile, "utf8"), css);
+});
+
+test("SVG 工具检查路径别名所指向的实际输入与输出目录", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const shared = path.join(directory, "shared");
+    const alias = path.join(directory, "alias");
+    await mkdir(shared);
+    await symlink(shared, alias, "junction");
+    const inputDir = path.join(alias, "input");
+    await mkdir(inputDir);
+    await assert.rejects(compressSvg({inputDir, outputDir: shared, tempDir: path.join(directory, "tmp")}),
+        {code: "UNSAFE_OUTPUT"});
+    await assert.rejects(compressSvg({inputDir, outputDir: path.join(alias, "out"), tempDir: path.join(shared, "out")}),
+        {code: "UNSAFE_OUTPUT"});
 });
 
 test("SVG 工具会输出优化文件和 Base64 CSS", async (t) => {

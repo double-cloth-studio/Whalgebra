@@ -45,7 +45,7 @@ console.log(r.result); // "1.4142136[toPolar]0.78539816"
 
 ## 超时、取消与恢复
 
-- `SyncWorker.exec(name, {args, transfer, timeout, cancellable})` 在发送任务时开始计时，默认 `timeout: 0`，非正值不设超时。超时以 `TimeoutError` 拒绝该任务并发送协作式取消信号，迟到响应会被忽略。
+- `SyncWorker.exec(name, { args, transfer, timeout, cancellable })` 要求函数已注册，`args` 和 `transfer` 为数组，`timeout` 为有限毫秒数，`cancellable` 为布尔值。无效参数在派发前同步抛错。默认 `timeout: 0`，有限非正值关闭计时；正数从发送任务时开始计时。超时以 `TimeoutError` 拒绝该任务并发送协作式取消信号，迟到响应会被忽略。
 - `WorkerTools` 通常在初始化、重启和取消探测完成后派发任务，派发后使用 60 秒超时。首次启动或重启时，每次环境快照同步使用 10 秒超时。
 - `SyncWorker.cancel()` 拒绝可取消任务，并发送取消信号；同步数学运算运行期间无法处理消息，软取消本身不能立即停止它。
 - 发行版的 `WorkerTools.valueList()` 约每 16 毫秒在采样点之间让出事件循环，使 Worker 能接收取消消息并停止后续采样。单点计算阻塞时仍由宽限期保障恢复。

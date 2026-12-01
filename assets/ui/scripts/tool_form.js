@@ -81,6 +81,9 @@ WhalgebraUI.ready(() => {
 
     async function submitForm(event) {
         event.preventDefault();
+        if (submitButton.disabled) {
+            return;
+        }
         const payload = createPayload();
         submitButton.disabled = true;
         submitButton.setAttribute("aria-busy", "true");
@@ -92,17 +95,25 @@ WhalgebraUI.ready(() => {
             try {
                 result = await execute(payload);
             } catch (error) {
-                const shouldRetry = form.hasAttribute("data-confirm-overwrite")
-                    && error.code === "OUTPUT_EXISTS"
-                    && !payload.force
-                    && window.confirm(`${error.message}\n\n是否覆盖并继续？`);
-                if (!shouldRetry) {
+                if (!form.hasAttribute("data-confirm-overwrite") || error.code !== "OUTPUT_EXISTS" || payload.force) {
                     throw error;
+                }
+                if (!window.confirm(`${error.message}\n\n是否整体替换该目录并继续？`)) {
+                    renderLogLines([], "已取消覆盖。");
+                    WhalgebraUI.setStatus(status, "ready", "已取消覆盖");
+                    return;
                 }
                 result = await execute({...payload, force: true});
             }
-            renderLogLines(result.logs || [], "执行完成。");
-            WhalgebraUI.setStatus(status, "success", "任务执行完成");
+            renderLogLines(Array.isArray(result.logs) ? result.logs : [], "执行完成。");
+            const {totalFiles, successCount} = result.result ?? {};
+            if (totalFiles === 0) {
+                WhalgebraUI.setStatus(status, "warning", "输入目录中没有 SVG 文件");
+            } else if (successCount < totalFiles) {
+                WhalgebraUI.setStatus(status, "warning", `已处理 ${successCount}/${totalFiles} 个 SVG 文件，请检查日志`);
+            } else {
+                WhalgebraUI.setStatus(status, "success", "任务执行完成");
+            }
         } catch (error) {
             renderLogLines([...(error.logs || []), `[ERROR] ${error.message}`], "任务执行失败");
             WhalgebraUI.setStatus(status, "error", "任务执行失败，请检查日志");
@@ -116,9 +127,10 @@ WhalgebraUI.ready(() => {
         try {
             await WhalgebraUI.requestJson("/api/tools/status");
             WhalgebraUI.setStatus(status, "ready", "工具服务已连接");
-        } catch {
+            submitButton.disabled = false;
+        } catch (error) {
             WhalgebraUI.setStatus(status, "error", "工具服务不可用");
-            submitButton.disabled = true;
+            renderLogLines([`[ERROR] ${error.message}`, "请在项目根目录运行 npm start，再从终端显示的本机地址打开工具页。"], "工具服务不可用");
         }
     }
 

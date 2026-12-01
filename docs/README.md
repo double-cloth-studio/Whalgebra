@@ -31,6 +31,6 @@ console.log(value.toString()); // "7"
 
 ## 维护原则
 
-接口参数和返回结构可在 `src/js/` 中查阅。计算器代码及注释直接修改 `dist/Whalgebra.html`，再按[开发流程](./toolchain_and_testing.md#日常开发)同步到 `src/`：前者供计算测试使用，后者供 Pages 部署。工具参数集中在工具手册，用例格式集中在测试手册，其他页面通过链接引用。
+计算器接口参数和返回结构可在 [src/js/](../src/js/) 中查阅。计算器改动先更新单文件，再同步 Pages 源码。工具、测试和文档可以独立维护。具体命令见[开发流程](./toolchain_and_testing.md#日常开发)。
 
 数值对象的 `noiseMag` 会影响后续判零和角度归约。继续计算时优先传递对象，跨 Worker 时可用 `outputMode: 'mid'` 返回的 `result` 和 `noiseMag` 恢复对象。具体约束见[数值构造器](./math_engine_and_constructors.md)和[公共归整工具](./configuration_and_utilities.md)。

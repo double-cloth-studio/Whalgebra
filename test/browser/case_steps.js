@@ -63,6 +63,10 @@ export function runCaseSteps(win, c, deepEqual) {
         if (Object.hasOwn(value, "$spy")) {
             const {owner, key} = locate(value.$spy, scope);
             const original = owner[key];
+            const ownMethod = Object.hasOwn(owner, key);
+            if (typeof original !== "function") {
+                throw new Error(`无法监听方法：${value.$spy}`);
+            }
             const calls = [];
             owner[key] = function (...args) {
                 const record = {args};
@@ -71,7 +75,11 @@ export function runCaseSteps(win, c, deepEqual) {
                 return record.result;
             };
             cleanups.push(() => {
-                owner[key] = original;
+                if (ownMethod) {
+                    owner[key] = original;
+                } else {
+                    delete owner[key];
+                }
             });
             return calls;
         }
@@ -82,11 +90,12 @@ export function runCaseSteps(win, c, deepEqual) {
                 if (!entry) {
                     throw new Error("回调调用次数超出用例定义");
                 }
-                runSteps(entry.steps ?? [], {...scope, args});
-                if (entry.error) {
-                    throw resolve(entry.error, scope);
+                const callbackScope = {...scope, args};
+                runSteps(entry.steps ?? [], callbackScope);
+                if (Object.hasOwn(entry, "error")) {
+                    throw resolve(entry.error, callbackScope);
                 }
-                return resolve(entry.result, scope);
+                return resolve(entry.result, callbackScope);
             };
         }
         return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolve(item, scope)]));
@@ -95,8 +104,14 @@ export function runCaseSteps(win, c, deepEqual) {
     function runSteps(steps, scope) {
         for (const step of steps) {
             if (step.let) {
+                if (!Object.hasOwn(step, "value")) {
+                    throw new Error(`步骤变量缺少 value：${step.let}`);
+                }
                 scope[step.let] = resolve(step.value, scope);
                 continue;
+            }
+            if (!Object.hasOwn(step, "actual") || !Object.hasOwn(step, "expected")) {
+                throw new Error("断言必须同时提供 actual 和 expected");
             }
             const expected = resolve(step.expected, scope);
             let actual;
@@ -106,8 +121,9 @@ export function runCaseSteps(win, c, deepEqual) {
                     resolve(step.actual, scope);
                     pass = false;
                 } catch (error) {
-                    actual = {name: error.name, message: error.message};
-                    pass = typeof expected === "string" ? error.message.includes(expected) : error === expected;
+                    const message = error?.message ?? String(error);
+                    actual = {name: error?.name, message};
+                    pass = typeof expected === "string" ? message.includes(expected) : error === expected;
                 }
             } else {
                 actual = resolve(step.actual, scope);

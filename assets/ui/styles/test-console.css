@@ -40,11 +40,6 @@
     letter-spacing: 0;
 }
 
-.test-version {
-    font-size: 0.74rem;
-    color: var(--color-text-muted);
-}
-
 .test-header-actions {
     display: flex;
     align-items: center;
@@ -119,6 +114,7 @@
     gap: 10px;
 }
 
+.test-button[hidden],
 .run-status[hidden] {
     display: none;
 }
@@ -314,7 +310,18 @@
 
 .jv-header {
     display: inline-block;
+}
+
+button.jv-header {
+    padding: 0;
     cursor: pointer;
+    border: 0;
+    background: none;
+}
+
+button.jv-header:focus-visible {
+    outline: 2px solid var(--json-key);
+    outline-offset: 2px;
 }
 
 .jv-spacer {

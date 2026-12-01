@@ -17,8 +17,8 @@ const CALC_CONFIG_ALIASES = Object.freeze({
     outputAccuracy: Object.freeze(["outputAccuracy", "outputAcc"]),
     globalPrintMode: Object.freeze(["globalPrintMode", "printMode"])
 });
-let whalgebraTestSuitesPromise = null;
-let WhalgebraTestSuiteById = Object.freeze({});
+let cachedSuites;
+const runningEngines = new WeakSet();
 
 function createLogger(logger = console) {
     const fallback = console;
@@ -33,28 +33,30 @@ function isPlainObject(value) {
     return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-export async function loadWhalgebraTestSuites({signal, logger} = {}) {
-    if (!whalgebraTestSuitesPromise) {
-        whalgebraTestSuitesPromise = fetchJson(TEST_SUITES_URL, {signal, logger})
-            .then((suites) => {
-                const frozenSuites = Object.freeze(suites.map((suite) => Object.freeze({...suite})));
-                WhalgebraTestSuiteById = Object.freeze(Object.fromEntries(
-                    frozenSuites.map((suite) => [suite.id, suite])
-                ));
-                globalThis.WhalgebraTestSuites = frozenSuites;
-                return frozenSuites;
-            })
-            .catch((error) => {
-                whalgebraTestSuitesPromise = null;
-                throw error;
-            });
+export async function loadWhalgebraTestSuites({signal} = {}) {
+    throwIfAborted(signal);
+    if (cachedSuites) {
+        return cachedSuites;
     }
-    return whalgebraTestSuitesPromise;
-}
-
-async function loadSuiteById(id, {signal, logger} = {}) {
-    await loadWhalgebraTestSuites({signal, logger});
-    return WhalgebraTestSuiteById[id];
+    const suites = await fetchJson(TEST_SUITES_URL, signal);
+    if (!Array.isArray(suites) || suites.length === 0) {
+        throw new Error(`${TEST_SUITES_URL} 必须包含非空测试集数组。`);
+    }
+    const ids = new Set();
+    for (const suite of suites) {
+        if (!isPlainObject(suite) || !(caseRunners.has(suite.id) || suite.id === BENCHMARK_ID) || ids.has(suite.id)) {
+            throw new Error(`${TEST_SUITES_URL} 中的测试集编号无效或重复：${suite?.id}`);
+        }
+        const validFile = suite.id === BENCHMARK_ID ? suite.file === null
+            : typeof suite.file === "string" && /^[^/\\]+\.json$/u.test(suite.file);
+        if (!validFile || typeof suite.includeInAll !== "boolean" || typeof suite.title !== "string" || !suite.title.trim()) {
+            throw new Error(`${TEST_SUITES_URL} 中测试集 ${suite.id} 的标题、文件名或 includeInAll 无效。`);
+        }
+        ids.add(suite.id);
+    }
+    cachedSuites = Object.freeze(suites.map((suite) => Object.freeze(suite)));
+    globalThis.WhalgebraTestSuites = cachedSuites;
+    return cachedSuites;
 }
 
 function createAbortError() {
@@ -172,10 +174,10 @@ async function yieldToUi(signal, index = 0, interval = 1) {
 
 function measureTime(func, signal) {
     throwIfAborted(signal);
-    const start = Date.now();
+    const start = performance.now();
     func();
     throwIfAborted(signal);
-    return Date.now() - start;
+    return performance.now() - start;
 }
 
 function deepEqual(obj1, obj2) {
@@ -188,8 +190,15 @@ function deepEqual(obj1, obj2) {
     if (obj1 === null || typeof obj1 !== "object" || obj2 === null || typeof obj2 !== "object") {
         return false;
     }
-    if (obj1 instanceof Date && obj2 instanceof Date) {
+    const tag = Object.prototype.toString.call(obj1);
+    if (tag !== Object.prototype.toString.call(obj2)) {
+        return false;
+    }
+    if (tag === "[object Date]") {
         return obj1.getTime() === obj2.getTime();
+    }
+    if (Array.isArray(obj1) && obj1.length !== obj2.length) {
+        return false;
     }
     const keys1 = Object.keys(obj1);
     const keys2 = Object.keys(obj2);
@@ -197,54 +206,45 @@ function deepEqual(obj1, obj2) {
         return false;
     }
     for (const key of keys1) {
-        if (!keys2.includes(key) || !deepEqual(obj1[key], obj2[key])) {
+        if (!Object.hasOwn(obj2, key) || !deepEqual(obj1[key], obj2[key])) {
             return false;
         }
     }
     return true;
 }
 
-async function fetchJson(url, {signal, logger} = {}) {
-    const outputLogger = createLogger(logger);
+async function fetchJson(url, signal) {
     try {
-        return await (await fetch(`${url}?t=${Date.now()}`, {signal})).json();
+        const response = await fetch(url, {signal, cache: "no-store"});
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        const json = await response.json();
+        throwIfAborted(signal);
+        return json;
     } catch (error) {
         if (signal?.aborted || error?.name === "AbortError") {
             throw createAbortError();
         }
-        outputLogger.error("Fetch error:", error);
-        return [];
+        throw new Error(`无法读取 ${url}：${error.message}`, {cause: error});
     }
 }
 
-function normalizeCaseFile(json) {
-    if (Array.isArray(json)) {
-        return {cases: json, configSource: null};
+async function loadConfiguredSuiteCases(win, suite, signal) {
+    const json = await fetchJson(`../cases/${encodeURIComponent(suite.file)}`, signal);
+    const cases = Array.isArray(json) ? json : json?.cases;
+    if (!Array.isArray(cases) || cases.length === 0) {
+        throw new Error(`${suite.file} 必须包含非空用例数组。`);
     }
-    if (isPlainObject(json) && Array.isArray(json.cases)) {
-        return {cases: json.cases, configSource: json};
+    for (const [index, item] of cases.entries()) {
+        if (!isPlainObject(item) || !Array.isArray(item.description) || typeof item.description[0] !== "string"
+            || !(Array.isArray(item.steps) || Object.hasOwn(item, "expected"))) {
+            throw new Error(`${suite.file} 第 ${index + 1} 条用例缺少说明、步骤或期望值。`);
+        }
     }
-    return {cases: [], configSource: json};
-}
-
-function caseUrl(suite) {
-    return `../cases/${suite.file}`;
-}
-
-async function loadCaseFile(suite, {signal, logger} = {}) {
-    return normalizeCaseFile(await fetchJson(caseUrl(suite), {signal, logger}));
-}
-
-async function loadConfiguredSuiteCases(win, suite, {signal, logger} = {}) {
-    const caseFile = await loadCaseFile(suite, {signal, logger});
-    const assignCaseCalcConfig = createCalcConfigAssigner(win, suite, caseFile.configSource);
+    const assignCaseCalcConfig = createCalcConfigAssigner(win, suite, json);
     assignCaseCalcConfig();
-    return {cases: caseFile.cases, assignCaseCalcConfig};
-}
-
-async function loadConfiguredSuiteCasesById(win, id, {signal, logger} = {}) {
-    const suite = await loadSuiteById(id, {signal, logger});
-    return loadConfiguredSuiteCases(win, suite, {signal, logger});
+    return {cases, assignCaseCalcConfig};
 }
 
 function createTestLogger(logger = console) {
@@ -263,6 +263,7 @@ function createCalcOptions(win, c) {
     return {
         calcAcc: c.coeffs[1] ?? win.CalcConfig.globalCalcAccuracy,
         outputAcc: c.coeffs[2] ?? win.CalcConfig.outputAccuracy,
+        printMode: win.CalcConfig.globalPrintMode,
         calcMode: c.coeffs[3],
         outputMode: c.coeffs[4],
         f: c.coeffs[5],
@@ -282,10 +283,11 @@ async function runCalcNormalCases(win, cases, signal, logResult, assignCaseCalcC
         let pass = deepEqual(c.expected, res);
 
         let idealPass = true;
-        if (win.Public) {
+        if (win.Public && (opts.outputMode ?? "output") === "output") {
             const midRes = await win.WorkerTools.exec(c.coeffs[0], {...opts, outputMode: "mid"});
             throwIfAborted(signal);
-            const idealized = win.Public.idealizationToString(new win.ComplexNumber(midRes.result), {acc: c.coeffs[2]});
+            const restored = new win.ComplexNumber(midRes.result, {noiseMag: midRes.noiseMag});
+            const idealized = win.Public.idealizationToString(restored, {acc: opts.outputAcc, printMode: opts.printMode});
             idealPass = idealized === res.result;
         }
         pass = pass && idealPass;
@@ -309,7 +311,7 @@ async function runCalcNormalCases(win, cases, signal, logResult, assignCaseCalcC
             c.coeffs,
             c.expected,
             res,
-            {SyntaxCheck: idealPass, ReferenceCheck: referencePass}
+            {MidResultCheck: idealPass, ReferenceCheck: referencePass}
         );
         allPass = allPass && pass;
         await yieldToUi(signal);
@@ -435,84 +437,58 @@ async function runMathPlusFunctionCases(win, cases, signal, logResult, assignCas
     });
 }
 
-async function runConfiguredCaseSuite({win, signal, logResult, logger}, suiteId, runCases) {
-    const {cases, assignCaseCalcConfig} = await loadConfiguredSuiteCasesById(win, suiteId, {signal, logger});
-    return runCases(win, cases, signal, logResult, assignCaseCalcConfig);
-}
-
-async function runExpectedCaseSuite({win, signal, logResult, logger}, suiteId, definition) {
-    const {cases, assignCaseCalcConfig} = await loadConfiguredSuiteCasesById(win, suiteId, {signal, logger});
-    return runExpectedCases(cases, signal, logResult, assignCaseCalcConfig, {
+function analysisCases(calculate, input = (c) => c.coeffs) {
+    return (win, cases, signal, logResult, assignConfig) => runExpectedCases(cases, signal, logResult, assignConfig, {
         win,
-        run: async (c, i) => {
+        run: async (c) => {
             try {
-                return await definition.run(win, c, i);
+                return await calculate(win.WorkerTools, c.coeffs);
             } catch (error) {
                 return {error: error.message};
             }
         },
-        title: definition.title,
-        input: definition.input
+        title: (c, i) => `Case ${i + 1}: ${c.description[0]}`,
+        input
     });
 }
 
-async function runBenchmarkSuite({win, signal, logger}) {
-    assignCalcConfigFromJson(win, await loadSuiteById(9, {signal, logger}));
-    await runPerformanceBenchmark(win, signal, logger);
-    return true;
+const BENCHMARK_ID = 9;
+const caseRunners = new Map([
+    [1, runCalcNormalCases],
+    [2, runCalcNormalCases],
+    [3, runCalcErrorCases],
+    [4, runMathPlusFunctionCases],
+    [5, analysisCases((tools, coeffs) => tools.powerFunctionAnalysis(coeffs))],
+    [6, analysisCases((tools, [z, n]) => tools.radicalFunctionAnalysis(z, n), (c) => ({z: c.coeffs[0], n: c.coeffs[1]}))],
+    [7, analysisCases((tools, coeffs) => tools.valueList(...coeffs))],
+    [8, analysisCases((tools, [xs, ys]) => tools.statisticsCalc(xs, ys))]
+]);
+
+async function runSuite(suite, {win, signal, logger, logResult}) {
+    if (suite.id === BENCHMARK_ID) {
+        assignCalcConfigFromJson(win, suite);
+        await runPerformanceBenchmark(win, signal, logger);
+        return true;
+    }
+    const {cases, assignCaseCalcConfig} = await loadConfiguredSuiteCases(win, suite, signal);
+    const runCases = caseRunners.get(suite.id);
+    return runCases(win, cases, signal, logResult, assignCaseCalcConfig);
 }
 
-async function runAllIncludedSuites(engineFrame, signal, logger) {
-    const outputLogger = createLogger(logger);
+async function runAllIncludedSuites(suites, context) {
     let result = true;
-    const runOrder = (await loadWhalgebraTestSuites({signal, logger})).filter((suite) => suite.includeInAll);
+    const runOrder = suites.filter((suite) => suite.includeInAll);
+    if (runOrder.length === 0) {
+        throw new Error("测试清单中没有参与全部运行的测试集。");
+    }
     for (const suite of runOrder) {
-        throwIfAborted(signal);
-        outputLogger.info(`\n============== [${suite.id}] ${suite.title} ==============`);
-        const subResult = await test(suite.id, engineFrame, {signal, logger});
+        throwIfAborted(context.signal);
+        context.logger.info(`\n============== [${suite.id}] ${suite.title} ==============`);
+        const subResult = await runSuite(suite, context);
         result = subResult && result;
-        await yieldToUi(signal);
+        await yieldToUi(context.signal);
     }
     return result;
-}
-
-const EXPECTED_CASE_SUITES = Object.freeze({
-    5: Object.freeze({
-        run: (win, c) => win.WorkerTools.powerFunctionAnalysis(c.coeffs),
-        title: (c, i) => `Case ${i + 1}: ${c.description[0]}`,
-        input: (c) => c.coeffs
-    }),
-    6: Object.freeze({
-        run: (win, c) => win.WorkerTools.radicalFunctionAnalysis(c.coeffs[0], c.coeffs[1]),
-        title: (c, i) => `Case ${i + 1}: ${c.description[0]}`,
-        input: (c) => ({z: c.coeffs[0], n: c.coeffs[1]})
-    }),
-    7: Object.freeze({
-        run: (win, c) => win.WorkerTools.valueList(...c.coeffs),
-        title: (c, i) => `Case ${i + 1}: ${c.description[0]}`,
-        input: (c) => c.coeffs
-    }),
-    8: Object.freeze({
-        run: (win, c) => win.WorkerTools.statisticsCalc(c.coeffs[0], c.coeffs[1]),
-        title: (c, i) => `Case ${i + 1}: ${c.description[0]}`,
-        input: (c) => c.coeffs
-    })
-});
-
-const TEST_MODE_RUNNERS = Object.freeze({
-    1: (context) => runConfiguredCaseSuite(context, 1, runCalcNormalCases),
-    2: (context) => runConfiguredCaseSuite(context, 2, runCalcNormalCases),
-    3: (context) => runConfiguredCaseSuite(context, 3, runCalcErrorCases),
-    4: (context) => runConfiguredCaseSuite(context, 4, runMathPlusFunctionCases),
-    5: (context) => runExpectedCaseSuite(context, 5, EXPECTED_CASE_SUITES[5]),
-    6: (context) => runExpectedCaseSuite(context, 6, EXPECTED_CASE_SUITES[6]),
-    7: (context) => runExpectedCaseSuite(context, 7, EXPECTED_CASE_SUITES[7]),
-    8: (context) => runExpectedCaseSuite(context, 8, EXPECTED_CASE_SUITES[8]),
-    9: (context) => runBenchmarkSuite(context)
-});
-
-function getTestModeRunner(mode) {
-    return Number.isInteger(mode) ? TEST_MODE_RUNNERS[mode] : undefined;
 }
 
 export async function test(mode = 0, engineFrame = document.getElementById("logicEngine"), {signal, logger} = {}) {
@@ -523,22 +499,33 @@ export async function test(mode = 0, engineFrame = document.getElementById("logi
     throwIfAborted(signal);
 
     const outputLogger = createLogger(logger);
+    if (runningEngines.has(win)) {
+        throw new Error("此计算核心已有测试正在运行。");
+    }
     const originalCalcConfig = captureCalcConfig(win);
-    assignCalcConfigFromJson(win);
-
+    runningEngines.add(win);
     try {
+        assignCalcConfigFromJson(win);
         const context = {
             win,
             signal,
             logger: outputLogger,
             logResult: createTestLogger(outputLogger)
         };
-        const runner = getTestModeRunner(mode);
-        if (runner) {
-            return await runner(context);
+        const suites = await loadWhalgebraTestSuites({signal});
+        if (mode === 0) {
+            return await runAllIncludedSuites(suites, context);
         }
-        return await runAllIncludedSuites(engineFrame, signal, outputLogger);
+        const suite = suites.find((entry) => entry.id === mode);
+        if (!suite) {
+            throw new Error(`未知测试集编号：${mode}`);
+        }
+        return await runSuite(suite, context);
     } finally {
-        restoreCalcConfig(win, originalCalcConfig);
+        try {
+            restoreCalcConfig(win, originalCalcConfig);
+        } finally {
+            runningEngines.delete(win);
+        }
     }
 }

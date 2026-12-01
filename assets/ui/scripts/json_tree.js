@@ -20,7 +20,7 @@
         return wrapper;
     }
 
-    function createJsonTree(data, key = null) {
+    function createJsonTree(data, key = null, ancestors = []) {
         if (data === null || data === undefined) {
             return renderPrimitive(String(data), "jv-null", key);
         }
@@ -36,24 +36,24 @@
         if (typeof data !== "object") {
             return renderPrimitive(String(data), "jv-string", key);
         }
+        if (ancestors.includes(data)) {
+            return renderPrimitive("[循环引用]", "jv-null", key);
+        }
 
         const isArray = Array.isArray(data);
         const entries = Object.entries(data);
         const container = document.createElement("div");
-        const header = document.createElement("div");
+        const header = document.createElement(entries.length ? "button" : "span");
         const openChar = isArray ? "[" : "{";
         const closeChar = isArray ? "]" : "}";
         container.className = "jv-node collapsed json-tree";
         header.className = "jv-header";
 
         if (entries.length > 0) {
-            const toggle = createSpan("▼", "jv-toggle");
-            header.appendChild(toggle);
-            header.addEventListener("click", (event) => {
-                event.stopPropagation();
-                container.classList.toggle("collapsed");
-                container.classList.toggle("expanded");
-            });
+            header.type = "button";
+            header.setAttribute("aria-expanded", "false");
+            header.setAttribute("aria-label", `${key ?? (isArray ? "数组" : "对象")}（${entries.length} 项）`);
+            header.appendChild(createSpan("▼", "jv-toggle"));
         } else {
             header.appendChild(createSpan("", "jv-spacer"));
         }
@@ -71,10 +71,16 @@
         if (entries.length > 0) {
             const children = document.createElement("div");
             children.className = "jv-children";
-            entries.forEach(([entryKey, value]) => {
-                const item = document.createElement("div");
-                item.appendChild(createJsonTree(value, isArray ? null : entryKey));
-                children.appendChild(item);
+            header.addEventListener("click", () => {
+                if (!children.hasChildNodes()) {
+                    const parents = [...ancestors, data];
+                    for (const [entryKey, value] of entries) {
+                        children.appendChild(createJsonTree(value, isArray ? null : entryKey, parents));
+                    }
+                }
+                const expanded = container.classList.toggle("expanded");
+                container.classList.toggle("collapsed", !expanded);
+                header.setAttribute("aria-expanded", String(expanded));
             });
             container.appendChild(children);
         }

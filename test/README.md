@@ -10,7 +10,7 @@ npm test
 node --test test/node/browser_suites.test.js
 ```
 
-`npm test` 覆盖工具链、服务器、路径边界、表达式编译结构，并复用浏览器测试逻辑执行所有 `includeInAll: true` 的 JSON 测试集。可由共用执行器描述的数值回归统一维护在 `test/cases/`；日志捕获等专项检查另放在 `test/node/`。计算核心从 **`dist/Whalgebra.html`** 抽取，在 Node vm 中运行；`WorkerTools` 被同步替身代替，**不覆盖真实 Worker、DOM 或界面交互**。仅修改 `src/` 不会改变这批计算测试的输入。
+`npm test` 会进入 `test/node/` 并运行 `node --test`，由 Node 自动发现 `*.test.js`，Windows 和 Linux 使用同一条命令。已加入全量运行的 JSON 用例由浏览器执行器在 Node 中执行。计算核心从 `dist/Whalgebra.html` 抽取，在 Node vm 中运行，`WorkerTools` 使用同步替身。真实 Worker、DOM 和界面交互在浏览器中验证。
 
 覆盖范围包括：
 
@@ -19,18 +19,22 @@ node --test test/node/browser_suites.test.js
 - `cases/test_statistics.json`：全零因变量时的回归定义域、样本数量和参数唯一性。
 - `expression_compile.test.js`：只检查规范化文本、逆波兰指令、语法错误以及深层嵌套；数值求值断言由 JSON 用例执行。
 - `power_function.test.js`：捕获求根校验的警告，检查逐根残差或整组系数校验失败时的升精路径、上限警告及全局配置不变性。
-- `reverse_build.test.js`、`svg_compressor.test.js`、`server.test.js`：有效资源拆分、SVG 输出、目录清理边界和本地服务 API 约束。
+- `reverse_build.test.js`、`svg_compressor.test.js`、`server.test.js` 覆盖资源拆分、输出目录替换及失败恢复、请求校验和静态服务的路径边界。
+- `tool_ui.test.js` 检查工具页能否区分有效的成功响应、无效响应和 API 错误，以及错误码和日志是否传递给页面。
+- `test_runner.test.js` 覆盖清单读取失败后的重试、无效用例、配置恢复、同一计算核心的并发运行限制及步骤断言。
 
 实时预览的请求作废、子屏幕提交的重复执行与取消、浮层关闭顺序等界面行为仍需浏览器人工检查，详见[界面与交互](../docs/ui_and_interaction.md#修改后的人工检查)。
 
-通过本地服务器打开 `dist/Whalgebra.html` 后，可在新加载的页面控制台执行以下命令。各项应通过。生命周期用例覆盖数表软取消后继续计算、取消探测超时后向新 Worker 派发任务、并发等待同一次重启及配置同步。虚拟列表用例覆盖恢复期间采用最新定位请求、`nearest` 保持已可见行的位置、重测失败后继续滚动及压缩滚动的负占位。注入重测失败时，控制台会出现预期的错误日志。
+运行 `npm start`，从工作台进入测试控制台，按清单中的测试集名称选择运行，或点击“运行全部测试集”。控制台通过 iframe 加载单文件计算器，使用真实 Worker。性能基准单独运行。清单加载失败会显示原因，修复后刷新页面即可重试。查看较大的日志对象时，可逐层展开，聚焦展开按钮后按 `Enter` 或空格也可操作。
 
-```js
-const {runLifecycleRegressions} = await import('../test/browser/lifecycle_regression.js');
+检查 Worker 生命周期或虚拟列表时，从工作台打开单文件计算器，在新加载的计算器页面开发者控制台执行以下命令。检查返回表格中的每项结果；注入重测失败时，开发者控制台会出现预期的错误日志。
+
+```javascript
+const { runLifecycleRegressions } = await import("../test/browser/lifecycle_regression.js");
 console.table(await runLifecycleRegressions());
 ```
 
-真实浏览器测试：运行 `npm start`，从工作台进入 `test/web/index.html`。控制台通过 iframe 加载发行版并使用真实 Worker，可单独运行测试集、定位失败用例及运行性能基准。UI 改动仍需人工检查受影响流程。
+生命周期用例覆盖数表软取消、探测超时后的任务派发、并发重启与配置同步。虚拟列表用例覆盖恢复后采用最新定位、`nearest` 保留已可见行的位置、重测失败后继续滚动及压缩滚动的负占位。
 
 ```text
 test/
@@ -44,25 +48,13 @@ test/
 
 ## 测试集清单
 
-唯一清单为 `cases/test_suites.json`，不要在 UI 或执行器中复制列表。
+浏览器按钮、单集执行和“运行全部”共用[测试集清单](./cases/test_suites.json)。清单记录 `id`、`title`、`file`、`description` 和 `includeInAll`。文件名相对于 `test/cases/`。模式 `0` 按清单顺序运行所有 `includeInAll: true` 的测试集。性能基准由执行器定义，使用 `file: null` 单独运行。
 
-| ID | 内容 | case 文件 | 参与全部运行 |
-| --- | --- | --- | --- |
-| 1 | 表达式综合分支 | `test_mathplus_calc_complex_cases.json` | 是 |
-| 2 | 表达式正确分支 | `test_mathplus_calc_normal_cases.json` | 是 |
-| 3 | 表达式错误分支 | `test_mathplus_calc_error_cases.json` | 是 |
-| 4 | MathPlus 静态函数 | `test_mathplus_functions.json` | 是 |
-| 5 | 多项式分析 | `test_power_function.json` | 是 |
-| 6 | 复根分析 | `test_radical_function.json` | 是 |
-| 7 | 函数数表 | `test_func_value_list.json` | 是 |
-| 8 | 统计回归 | `test_statistics.json` | 是 |
-| 9 | 性能基准 | `null` | 否 |
-
-清单条目包括 `id`、`title`、`file`、`description`、`includeInAll`；编号保持连续，文件位于 `cases/`。性能基准直接由 `runPerformanceBenchmark()` 定义，没有 JSON case 文件，不参与全量回归。
+新增测试集时，需在[执行器](./browser/test_logic.js)中注册对应编号。重复或未注册的编号、空的全量选择、无法读取的清单或用例、无效 JSON、结构错误及空用例集都会报告错误。
 
 ## 配置与文件格式
 
-运行前采用核心默认配置 `220 / 0.9 / algebra`，结束后恢复原配置。覆盖优先级为：
+运行前采用核心默认配置 `220 / 0.9 / algebra`，结束后恢复原配置。同一计算核心同时只接受一次测试运行，重复调用会报错，避免多次运行交替改写精度。覆盖优先级由低到高为
 
 ```text
 默认值 < 清单中的测试集配置 < case 文件级配置 < 单条 case 配置
@@ -171,11 +163,11 @@ case 文件可直接是数组；需要统一配置时，用对象包裹。推荐
 }
 ```
 
-- `let` 保存步骤值，后续通过 `$ref` 和点路径读取；路径首项也可使用计算核心导出的类名，例如 `MathPlus`、`CalcConfig`。
+- `let` 与 `value` 一起保存步骤值，后续通过 `$ref` 和点路径读取。路径首项也可使用计算核心导出的类名，例如 `MathPlus`、`CalcConfig`。
 - `$new` 构造实例，`$call` 调用方法，参数统一使用 `args`，支持嵌套描述；`$get: {value, path}` 读取嵌套调用结果。
 - `$bigint`、`$number` 表示 JSON 无法直接保存的 bigint 和非有限数值；普通数组和对象按结构递归解析。
 - `$map: {items, as, value}` 逐项读取或计算数组；`$clone` 模拟 Worker 的结构化克隆；`$freeze` 冻结输入及其分量以检查不变性。
-- `$spy` 监听方法，返回包含 `args`、`result` 的调用记录；`$sequence` 按次序定义回调的 `steps`、`result` 或 `error`，用于重算异常路径。
+- `$spy` 监听方法并记录 `args` 和返回的 `result`。`$sequence` 按次序定义回调。每次调用先执行 `steps`，再求值 `result` 或抛出 `error`；两者都能通过 `$ref` 读取该次调用的 `args` 和步骤保存的局部变量。
 - 断言使用 `actual`、`expected`，默认深度比较；`compare` 可用 `same`（引用相同）、`notEqual`、`gte`、`lte`、`throws`。`throws` 的字符串期望匹配错误消息片段，异常引用期望检查同一个错误实例。
 - `readonlyConfig: true` 在单条用例执行期间保护 `CalcConfig` 的自身可写数据属性，拒绝修改全局精度与输出配置。
 
@@ -198,5 +190,5 @@ case 文件可直接是数组；需要统一配置时，用对象包裹。推荐
 
 1. 在 `test/cases/` 的现有 JSON 文件中添加数值用例；新增测试集时更新唯一清单。执行器无法表达的日志或宿主行为另用 Node 专项测试覆盖。
 2. 核对 JSON 可解析、精度配置和规范化表达式，避免只为使测试通过而改期望值。
-3. 同步计算核心的 `dist` 与 `src` 后运行 `npm test`。
+3. 修改测试数据或执行器后直接运行 `npm test`。同时修改计算器时，另按[开发流程](../docs/toolchain_and_testing.md#日常开发)同步并验证部署源码。
 4. Worker 生命周期或界面改动另在浏览器验证；性能变化单独运行基准，不把不同机器的耗时当作固定断言。

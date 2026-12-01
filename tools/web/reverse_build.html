@@ -23,7 +23,6 @@
 <header class="test-header glass-panel">
     <div class="test-heading">
         <h1 class="test-title">Whalgebra 逆向构建</h1>
-        <span class="test-version">Core v2.2</span>
     </div>
     <div class="test-header-actions">
         <div class="status-pill" data-state="loading" data-tool-status role="status">
@@ -39,26 +38,26 @@
         <form class="tool-form" data-confirm-overwrite data-endpoint="/api/tools/reverse-build" data-tool-form>
             <section class="control-group">
                 <h2 class="section-title">路径设置</h2>
-                <p class="field-hint">Web 工具输出目录仅限 <code>src</code> 或 <code>tmp</code>。</p>
+                <p class="field-hint">输出可选 <code>src</code>、<code>tmp</code> 或其子目录。覆盖会整体替换所选目录。</p>
                 <div class="field">
                     <label for="reverse-input">输入 HTML</label>
-                    <input id="reverse-input" name="inputFile" required type="text" value="dist/Whalgebra.html">
+                    <input id="reverse-input" name="inputFile" pattern=".*\S.*" required type="text" value="dist/Whalgebra.html">
                 </div>
                 <div class="field">
                     <label for="reverse-output">输出目录</label>
-                    <input id="reverse-output" name="outputDir" required type="text" value="src">
+                    <input id="reverse-output" name="outputDir" pattern=".*\S.*" required type="text" value="src">
                 </div>
             </section>
             <section class="control-group">
                 <h2 class="section-title">构建选项</h2>
                 <div class="form-options">
                     <label class="check-option"><input name="noDedent" type="checkbox">保留原始缩进</label>
-                    <label class="check-option"><input checked name="force" type="checkbox">覆盖已有目录</label>
+                    <label class="check-option"><input name="force" type="checkbox">直接覆盖已有目录</label>
                 </div>
             </section>
             <section class="control-group">
                 <h2 class="section-title">全局操作</h2>
-                <button class="button button--primary test-button" type="submit">执行逆向构建</button>
+                <button class="button button--primary test-button" disabled type="submit">执行逆向构建</button>
             </section>
         </form>
     </aside>

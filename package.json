@@ -8,7 +8,7 @@
     "start": "node tools/server/run_server.js --dir .",
     "reverse-build": "node tools/cli/reverse_build.js",
     "compress-svg": "node tools/cli/svg_compressor.js",
-    "test": "node --test test/node/*.test.js"
+    "test": "cd test/node && node --test"
   },
   "engines": {
     "node": ">=20"
