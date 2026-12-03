@@ -246,9 +246,19 @@ test("Web 工具的目录检查包含实际父目录，拒绝链接到允许范�
     await writeFile(path.join(external, "index.html"), "fixture");
     assert.equal((await fetch(`${url}/linked/`)).status, 404);
 
-    const preview = http.createServer(createRequestHandler(path.join(workspace, "linked"), () => {}));
-    preview.listen(0, "127.0.0.1");
-    await once(preview, "listening");
-    t.after(() => new Promise((resolve) => preview.close(resolve)));
-    assert.equal(await (await fetch(`http://127.0.0.1:${preview.address().port}/`)).text(), "fixture");
+    await symlink(workspace, path.join(external, "outside"), "junction");
+    for (const lanPreview of [false, true]) {
+        const preview = http.createServer(createRequestHandler(path.join(workspace, "linked"), () => {}, {lanPreview}));
+        preview.listen(0, "127.0.0.1");
+        await once(preview, "listening");
+        t.after(() => new Promise((resolve) => preview.close(resolve)));
+        const previewUrl = `http://127.0.0.1:${preview.address().port}`;
+        for (const pathname of ["/", "/index.html"]) {
+            const response = await fetch(`${previewUrl}${pathname}`);
+            assert.equal(response.status, 200);
+            assert.equal(await response.text(), "fixture");
+            assert.equal((await fetch(`${previewUrl}${pathname}`, {method: "HEAD"})).status, 200);
+        }
+        assert.equal((await fetch(`${previewUrl}/outside/`, {method: "HEAD"})).status, 404);
+    }
 });

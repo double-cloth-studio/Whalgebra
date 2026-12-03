@@ -17,13 +17,14 @@ export function isSameOrAncestor(candidate, target) {
 
 export function resolvePhysicalPath(value) {
     const absolute = path.resolve(value);
-    // 仅拼接尚不存在的路径段。悬空链接本身存在，realpathSync 会报告无法解析。
+    // 与 fs/promises.realpath 使用相同的原生解析，统一 Windows 短路径和链接目标。
+    // 仅拼接尚不存在的路径段。悬空链接本身存在，原生解析会报告无法解析。
     if (lstatSync(absolute, {throwIfNoEntry: false})) {
-        return realpathSync(absolute);
+        return realpathSync.native(absolute);
     }
     const parent = path.dirname(absolute);
     if (parent === absolute) {
-        return realpathSync(absolute);
+        return realpathSync.native(absolute);
     }
     return path.join(resolvePhysicalPath(parent), path.basename(absolute));
 }
