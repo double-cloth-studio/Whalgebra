@@ -27697,7 +27697,7 @@
   },
   {
     "description": [
-      "[trigonometry:545a12b,e47b0fa] Reduce an exact angle at the warning threshold without snapping its sine to zero"
+      "[trigonometry:545a12b,e47b0fa] Reduce an exact angle at the former warning threshold without snapping its sine to zero"
     ],
     "function": "sin",
     "args": [
@@ -27708,6 +27708,34 @@
       "outputAccuracy": 25
     },
     "expected": "-0.5754306282692942173118624"
+  },
+  {
+    "description": [
+      "[trigonometry] Retain all 36 digits of the cosine of an exact negative angle at the former warning threshold"
+    ],
+    "function": "cos",
+    "args": [
+      "-1E220"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.817850592742711983148379669543752869"
+  },
+  {
+    "description": [
+      "[trigonometry] Retain all 36 digits of the sine with one spare digit after reduction"
+    ],
+    "function": "sin",
+    "args": [
+      "1E403"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 36
+    },
+    "expected": "0.620395258045122179868368301281200689"
   },
   {
     "description": [

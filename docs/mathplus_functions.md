@@ -125,7 +125,9 @@ console.log(MathPlus.oppositeNumber(a).toString()); // "-0.1"
 | `arccos(x)` | 反余弦，复用 π/2 - arcsin(x)。 | `arccos(0.5)` | `1.047197551` |
 | `arctan(x)` | 反正切。实数通过倒数、半角公式缩小参数，再计算交错泰勒级数；复数分开计算实部与虚部，小参数复用 arth 级数，大参数先取倒数。 | `arctan(1)` | `0.7853981634` |
 
-实数反三角函数的返回范围分别为 arcsin 的 [-π/2, π/2]、arccos 的 [0, π]、arctan 的 (-π/2, π/2)。arcsin、arccos 的实数输入超出 [-1,1] 时返回复数；arctan 的输入 ±i 为奇点。tan 在余弦为零时抛错。极大实角可能因相位精度不足而警告或被拒绝。
+实数反三角函数的返回范围分别为 arcsin 的 [-π/2, π/2]、arccos 的 [0, π]、arctan 的 (-π/2, π/2)。arcsin、arccos 的实数输入超出 [-1,1] 时返回复数；arctan 的输入 ±i 为奇点。tan 在余弦为零时抛错。
+
+实角的绝对值达到 `1E220` 时，归约会根据相位噪声、到正弦或余弦零点的距离和目标计算精度判断是否警告。目标精度不含级数的 6 位保护位。例如，精确输入 `sin(1E220)` 在 36 位下不会警告，在 220 位下因归约精度没有余量而警告。绝对值达到 `1E440` 时直接抛错。
 
 复数 `arctan` 在虚轴上有两条支割线。纯虚数 `yi` 在 `y > 1` 时取右侧极限，实部为 `π/2`；在 `y < -1` 时取左侧极限，实部为 `-π/2`，保持支割线上的 `arctan(-z) = -arctan(z)`。例如 `arctan(-2[i])` 得到约 `-1.570796327-0.5493061443[i]`。
 
@@ -234,7 +236,7 @@ console.log(CalcTools.exec("100001!", {
 | `_customFunc(token, funcs, unknown, acc)` | 将实参代入 [x]，按当前精度执行函数体的逆波兰指令。复用编译结果，只向下传递另一函数的定义，使循环调用触发未定义错误。 | `MathPlus.calc("f(3)", { f: "[x]^2+1" })`。 |
 | `_realSinhCosh(x)` | 同时计算实数 sinh 和 cosh，小参数采用级数，其余复用指数及倒数。 | sin、cos 的复数分支和 sh、ch。 |
 | `_inverseHyperbolicSeries(input, name)` | 在零附近分别跟踪实部和虚部的级数精度，记录截断噪声。 | arsh、arth 及 arctan 的复数小参数分支。 |
-| `_toLessThanHalfPi(angle, name)` | 使用高精度 1/(2π) 进行周期归约，再用对称性映射到 [0,π/2]，返回实角 BigNumber 与象限符号乘子；发生归约时按相位噪声清理残差，未归约时保留原角度。 | sin、cos 自动调用，无需手工归约角度。 |
+| `_toLessThanHalfPi(angle, name, targetAcc)` | 使用高精度 1/(2π) 进行周期归约，再用对称性映射到 [0,π/2]，返回实角 BigNumber 与象限符号乘子。发生归约时按相位噪声清理残差，未归约时保留原角度。 | sin、cos 自动传入目标精度，省略时沿用角度精度。 |
 
 pow 中的对数量级估计与 fastPow 用于规模保护和快速幂。fact 中的 factorialOptimized、rangeProduct 用于分治求积。发行版将表达式编译与栈求值作为独立入口，见 [计算引擎与数值构造器](./math_engine_and_constructors.md)。
 

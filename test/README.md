@@ -20,6 +20,7 @@ node --test test/node/browser_suites.test.js
 - `cases/test_power_function.json`：近重根、近似对称四次多项式、量级悬殊的三四次方程、回代与韦达乘积、实例精度以及只读配置下的自适应重算。
 - `cases/test_statistics.json`：全零因变量时的回归定义域、样本数量和参数唯一性。
 - `expression_compile.test.js`：只检查规范化文本、逆波兰指令、语法错误以及深层嵌套；数值求值断言由 JSON 用例执行。
+- `trigonometry.test.js` 捕获大角度归约的精度警告，检查不同目标精度、输入噪声和超限异常。正弦与余弦的数值期望保留在 MathPlus 用例中。
 - `power_function.test.js`：捕获求根校验的警告，检查逐根残差或整组系数校验失败时的升精路径、上限警告及全局配置不变性。
 - `reverse_build.test.js` 和 `svg_compressor.test.js` 直接运行 CLI 并检查路径、冲突、发布、失败回滚及生成内容。
 - `server.test.js` 启动独立 HTTP 服务，检查本机与局域网、同源及路径限制、字体验证缓存、工具并发和 SVG 发布预览。
