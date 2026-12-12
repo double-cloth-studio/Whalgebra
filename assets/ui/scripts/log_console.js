@@ -18,7 +18,8 @@
     }
 
     function createLogConsole(output, {autoScrollButton = null} = {}) {
-        let isAutoScroll = true;
+        const autoScrollKey = "testConsole.autoScroll";
+        let isAutoScroll = autoScrollButton ? WhalgebraUI.readSetting(autoScrollKey, true) : true;
         let scrollPending = false;
 
         function scheduleScroll() {
@@ -89,16 +90,20 @@
             addLog("SYS", "控制台已清空", "sys");
         }
 
-        function toggleAutoScroll() {
-            isAutoScroll = !isAutoScroll;
+        function syncAutoScrollButton() {
             if (autoScrollButton) {
                 autoScrollButton.setAttribute("aria-pressed", String(isAutoScroll));
                 autoScrollButton.textContent = `自动滚动：${isAutoScroll ? "开" : "关"}`;
             }
-            scheduleScroll();
         }
 
-        autoScrollButton?.addEventListener("click", toggleAutoScroll);
+        syncAutoScrollButton();
+        autoScrollButton?.addEventListener("click", () => {
+            isAutoScroll = !isAutoScroll;
+            WhalgebraUI.saveSetting(autoScrollKey, isAutoScroll);
+            syncAutoScrollButton();
+            scheduleScroll();
+        });
 
         return Object.freeze({
             addLog,

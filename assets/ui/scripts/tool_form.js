@@ -13,6 +13,17 @@ WhalgebraUI.ready(() => {
 
     const logger = WhalgebraUI.createLogConsole(log);
 
+    // 两个工具都有 outputDir，按接口隔离设置，避免恢复到另一工具的输出目录。
+    form.querySelectorAll("input[name]").forEach((input) => {
+        const key = `${form.dataset.endpoint}.${input.name}`;
+        const checkbox = input.type === "checkbox";
+        const property = checkbox ? "checked" : "value";
+        input[property] = WhalgebraUI.readSetting(key, input[property]);
+        input.addEventListener(checkbox ? "change" : "input", () => {
+            WhalgebraUI.saveSetting(key, input[property]);
+        });
+    });
+
     function createPayload() {
         const payload = Object.fromEntries(new FormData(form).entries());
         form.querySelectorAll('input[type="checkbox"][name]').forEach((checkbox) => {

@@ -46,6 +46,10 @@ npm start -- --lan
 | `tools/web/reverse_build.html` | `POST /api/tools/reverse-build` |
 | `tools/web/svg_compressor.html` | `POST /api/tools/svg-compressor` |
 
+两个工具页会在编辑时分别保存路径和构建选项，无需执行工具。使用同一浏览器、同一来源（协议、主机和端口相同）重新打开时，从 `localStorage` 恢复设置。禁用本地存储或清除站点数据后，页面使用默认值。
+
+**逆向构建页面默认勾选「直接覆盖已有目录」**。点击执行前请核对输出目录，构建成功后会整体替换该目录，默认目标为 `src/`。取消勾选后，页面会记住这一选择，遇到已有目录时再询问。单次确认不会重新勾选。CLI 和 API 省略 `force` 时的行为不变。
+
 工具页通过 `GET /api/tools/status` 探测服务，成功响应为 `{"ok":true}`。本机模式下，已知 API 的 `OPTIONS` 请求返回 204，可从 `Allow` 响应头读取支持的方法。
 
 工具 POST 请求使用 `Content-Type: application/json`，正文为 JSON 对象，最多 1 MiB（1,048,576 字节）。携带 `Origin` 时须与服务同源。CLI 请求可以省略 `Origin`。只接受下表列出的字段，未知字段会报错，以免写错参数时覆盖默认目标。省略可选字段时采用工具默认值。路径须为不含控制字符的非空字符串，布尔选项只接受 JSON 的 `true` 和 `false`。正文须为有效 UTF-8。

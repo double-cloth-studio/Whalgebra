@@ -110,7 +110,15 @@ test("文件模式禁用全部服务入口，局域网预览仍允许进入测�
     }
 });
 
-function createToolPage(fetch, confirm) {
+function createStorage() {
+    const data = new Map();
+    return {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => data.set(key, String(value))
+    };
+}
+
+function createToolPage(fetch, confirm, {localStorage, svg = false, force = false} = {}) {
     const submitButton = {
         setAttribute() {
         }, removeAttribute() {
@@ -128,12 +136,20 @@ function createToolPage(fetch, confirm) {
             records.length = 0;
         }
     };
-    const input = {disabled: false};
+    const fields = svg ? {inputDir: "tmp/input", outputDir: "tmp/output-css", tempDir: "tmp/output-svg"}
+        : {outputDir: "tmp/example", force};
+    const inputs = Object.entries(fields).map(([name, value]) => ({
+        name, disabled: false,
+        ...(typeof value === "boolean" ? {type: "checkbox", checked: value} : {type: "text", value}),
+        addEventListener(event, fn) {
+            this[event] = fn;
+        }
+    }));
     const form = {
-        dataset: {endpoint: "/api/tools/reverse-build"},
-        hasAttribute: (name) => name === "data-confirm-overwrite",
+        dataset: {endpoint: svg ? "/api/tools/svg-compressor" : "/api/tools/reverse-build"},
+        hasAttribute: (name) => !svg && name === "data-confirm-overwrite",
         querySelector: (name) => name.includes("submit") ? submitButton : retryButton,
-        querySelectorAll: (name) => name === "input:enabled" ? [input] : [{name: "force", checked: false}],
+        querySelectorAll: (name) => name.includes("checkbox") ? inputs.filter(item => item.type === "checkbox") : inputs,
         addEventListener(_, fn) {
             this.submit = () => fn({
                 preventDefault() {
@@ -142,9 +158,9 @@ function createToolPage(fetch, confirm) {
         }
     };
     const page = createPage({
-        fetch, confirm, FormData: class {
+        fetch, confirm, localStorage, FormData: class {
             entries() {
-                return [["outputDir", "tmp/example"]];
+                return inputs.filter(item => item.type === "text").map(item => [item.name, item.value]);
             }
         }
     });
@@ -152,10 +168,56 @@ function createToolPage(fetch, confirm) {
     page.document = {querySelector: (name) => nodes[name]};
     page.WhalgebraUI.createLogConsole = () => ({addLog: (tag, text, level) => records.push({tag, text, level})});
     vm.runInContext(toolScript, page);
-    return {form, status, submitButton, retryButton, input, records};
+    return {form, status, submitButton, retryButton, input: inputs[0], inputs, records};
 }
 
 const conflict = (code) => Response.json({ok: false, code, error: "目录冲突"}, {status: 409});
+
+test("Tool pages restore edits separately and keep one-time overwrite confirmation temporary", async () => {
+    const html = await readFile(new URL("../../tools/web/reverse_build.html", import.meta.url), "utf8");
+    const forceField = html.match(/<input\b[^>]*\bname="force"[^>]*>/u)?.[0];
+    assert.match(forceField, /\bchecked\b/u);
+    const localStorage = createStorage();
+    const requests = [];
+    const open = (svg = false) => createToolPage(async (_, {body}) => {
+        if (!body) {
+            return Response.json({ok: true});
+        }
+        requests.push(JSON.parse(body));
+        return conflict("OUTPUT_EXISTS");
+    }, () => true, {localStorage, svg, force: true});
+    const [output, force] = open().inputs;
+    assert.equal(force.checked, true);
+    force.checked = false;
+    force.change();
+    output.value = "tmp/preview";
+    output.input();
+    const svg = open(true).inputs;
+    assert.equal(svg[1].value, "tmp/output-css");
+    const paths = ["tmp/icons", "tmp/css", ""];
+    svg.forEach((field, index) => {
+        field.value = paths[index];
+        field.input();
+    });
+    assert.deepEqual(open(true).inputs.map(field => field.value), paths);
+    const restored = open();
+    await setImmediate();
+    assert.equal(requests.length, 0);
+    await restored.form.submit();
+    assert.deepEqual(requests, [{outputDir: "tmp/preview", force: false}, {outputDir: "tmp/preview", force: true}]);
+    assert.equal(open().inputs[1].checked, false);
+});
+
+test("Invalid or unavailable storage leaves settings usable", () => {
+    for (const raw of ["{", '"false"', "null"]) {
+        const {readSetting} = createPage({localStorage: {getItem: () => raw}}).WhalgebraUI;
+        assert.equal(readSetting("flag", true), true);
+    }
+    const blocked = () => { throw new Error("Storage disabled"); };
+    const {readSetting, saveSetting} = createPage({localStorage: {getItem: blocked, setItem: blocked}}).WhalgebraUI;
+    assert.equal(readSetting("path", "tmp/input"), "tmp/input");
+    assert.doesNotThrow(() => saveSetting("path", "tmp/new"));
+});
 
 test("探活失败后允许重新连接，执行中锁定快照并拒绝重复提交，繁忙冲突不会触发覆盖", async () => {
     let requests = 0;
@@ -231,6 +293,37 @@ test("网络中断时提示核对产物，用户手动重试后日志级别不�
     assert.equal(status.dataset.state, "success");
     assert.deepEqual(records.map(({level}) => level), ["info", "info", "success"]);
     assert.equal(records[1].text, "Output to: tmp/[WARN]");
+});
+
+test("Auto-scroll persists across console instances and does not affect tool logs", () => {
+    const localStorage = createStorage();
+    const frames = [];
+    const open = (withButton = true) => {
+        const page = createPage({localStorage, requestAnimationFrame: fn => frames.push(fn)});
+        page.document.createElement = () => ({childNodes: [], append() {}, appendChild() {}});
+        vm.runInContext(logScript, page);
+        const button = {
+            addEventListener(_, fn) { this.click = fn; },
+            setAttribute(name, value) { this[name] = value; }
+        };
+        const logger = page.WhalgebraUI.createLogConsole(page.document.createElement(), {
+            autoScrollButton: withButton ? button : null
+        });
+        logger.addLog("INFO", "Ready");
+        return button;
+    };
+    const button = open();
+    assert.equal(button["aria-pressed"], "true");
+    button.click();
+    frames.length = 0;
+    const restored = open();
+    assert.equal(restored["aria-pressed"], "false");
+    assert.equal(restored.textContent, button.textContent);
+    assert.equal(frames.length, 0);
+    open(false);
+    assert.equal(frames.length, 1);
+    restored.click();
+    assert.equal(open()["aria-pressed"], "true");
 });
 
 test("批量日志每帧最多读取一次滚动高度，暂停时不会被已排队的更新拉回末尾", () => {

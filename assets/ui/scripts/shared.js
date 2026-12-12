@@ -16,6 +16,26 @@
         return span;
     }
 
+    const SETTINGS_PREFIX = "whalgebra.workbench.";
+
+    function readSetting(key, fallback) {
+        try {
+            const value = JSON.parse(window.localStorage.getItem(SETTINGS_PREFIX + key));
+            return typeof value === typeof fallback ? value : fallback;
+        } catch {
+            // 存储不可用或单项数据损坏时，保留该项的页面默认值。
+            return fallback;
+        }
+    }
+
+    function saveSetting(key, value) {
+        try {
+            window.localStorage.setItem(SETTINGS_PREFIX + key, JSON.stringify(value));
+        } catch {
+            // 浏览器禁用存储或空间不足时，仍可在当前页面使用工具。
+        }
+    }
+
     function disableLinks(links) {
         links.forEach((element) => {
             element.removeAttribute("href");
@@ -94,6 +114,6 @@
         }
     }
 
-    window.WhalgebraUI = {ready, setStatus, requestJson, createSpan};
+    window.WhalgebraUI = {ready, setStatus, requestJson, createSpan, readSetting, saveSetting};
     ready(() => updateServiceStatus());
 })();
