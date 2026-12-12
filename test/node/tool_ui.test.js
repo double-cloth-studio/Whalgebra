@@ -137,7 +137,7 @@ function createToolPage(fetch, confirm, {localStorage, svg = false, force = fals
         }
     };
     const fields = svg ? {inputDir: "tmp/input", outputDir: "tmp/output-css", tempDir: "tmp/output-svg"}
-        : {outputDir: "tmp/example", force};
+                       : {outputDir: "tmp/example", force};
     const inputs = Object.entries(fields).map(([name, value]) => ({
         name, disabled: false,
         ...(typeof value === "boolean" ? {type: "checkbox", checked: value} : {type: "text", value}),
@@ -213,7 +213,9 @@ test("Invalid or unavailable storage leaves settings usable", () => {
         const {readSetting} = createPage({localStorage: {getItem: () => raw}}).WhalgebraUI;
         assert.equal(readSetting("flag", true), true);
     }
-    const blocked = () => { throw new Error("Storage disabled"); };
+    const blocked = () => {
+        throw new Error("Storage disabled");
+    };
     const {readSetting, saveSetting} = createPage({localStorage: {getItem: blocked, setItem: blocked}}).WhalgebraUI;
     assert.equal(readSetting("path", "tmp/input"), "tmp/input");
     assert.doesNotThrow(() => saveSetting("path", "tmp/new"));
@@ -300,11 +302,19 @@ test("Auto-scroll persists across console instances and does not affect tool log
     const frames = [];
     const open = (withButton = true) => {
         const page = createPage({localStorage, requestAnimationFrame: fn => frames.push(fn)});
-        page.document.createElement = () => ({childNodes: [], append() {}, appendChild() {}});
+        page.document.createElement = () => ({
+            childNodes: [], append() {
+            }, appendChild() {
+            }
+        });
         vm.runInContext(logScript, page);
         const button = {
-            addEventListener(_, fn) { this.click = fn; },
-            setAttribute(name, value) { this[name] = value; }
+            addEventListener(_, fn) {
+                this.click = fn;
+            },
+            setAttribute(name, value) {
+                this[name] = value;
+            }
         };
         const logger = page.WhalgebraUI.createLogConsole(page.document.createElement(), {
             autoScrollButton: withButton ? button : null
