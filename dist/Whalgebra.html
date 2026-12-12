@@ -5030,7 +5030,7 @@
 
                 /**
                  * 计算 x 的反双曲余弦。
-                 * - 使用半角恒等式 arch(z) = 2 arsh(sqrt((z - 1)/2)) 计算主值。
+                 * - 大参数使用主对数公式，其余使用半角恒等式 arch(z) = 2 arsh(sqrt((z - 1)/2))。
                  * - 能够自动处理实数和复数输入。
                  * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数；返回
                  *   `ln(x + sqrt(x - 1)sqrt(x + 1))` 的主值。实数 `x >= 1` 时结果为非负实数，其他实数可得到复数。
@@ -5041,12 +5041,23 @@
                     const acc = input.acc;
                     const workAcc = acc + 6;
                     const workInput = MathPlus._complexInput(input, workAcc);
+                    const one = [0, 1n, workAcc];
+
+                    // 远离单位圆时直接取对数，避免 arsh 反复半角归约放大噪声估计。
+                    // 分别取两个主平方根，保留左半平面及负实轴上的分支符号。
+                    if (Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im)) >= 1) {
+                        const product = MathPlus.times(
+                            MathPlus.sqrt(MathPlus.minus(workInput, one)),
+                            MathPlus.sqrt(MathPlus.plus(workInput, one))
+                        );
+                        return new ComplexNumber(MathPlus.ln(MathPlus.plus(workInput, product)), {acc});
+                    }
 
                     // arch(z) = 2 arsh(sqrt((z - 1)/2))，在 z 接近 1 以及零附近均无需取单位模的对数。
                     return new ComplexNumber(MathPlus.times(
                         [0, 2n, workAcc],
                         MathPlus.arsh(MathPlus.sqrt(MathPlus.divide(
-                            MathPlus.minus(workInput, [0, 1n, workAcc]),
+                            MathPlus.minus(workInput, one),
                             [0, 2n, workAcc]
                         )))
                     ), {acc});
