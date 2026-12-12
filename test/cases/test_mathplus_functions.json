@@ -5239,6 +5239,20 @@
   },
   {
     "description": [
+      "[inverse-stability] Keep the real part of arccos at pi on the far negative real axis"
+    ],
+    "function": "arccos",
+    "args": [
+      "-1E1000"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "3.141592653589793238462643-2303.278240174605629327409[i]"
+  },
+  {
+    "description": [
       "[inverse-stability] arsh 的极端量级、轴附近或分支边界：-1E120[i]（36 位）",
       "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
     ],
@@ -5371,6 +5385,48 @@
       "outputAccuracy": 30
     },
     "expected": "277.349931930125400046284822744-0.78539816339744830961566084582[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] Keep both components of arch at the working precision of 36-digit arccos"
+    ],
+    "function": "arch",
+    "args": [
+      "1E1000-1E1000[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 42,
+      "outputAccuracy": 25
+    },
+    "expected": "2303.624813764885601982117-0.7853981633974483096156608[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] Keep the principal phase of arch just below the magnitude threshold"
+    ],
+    "function": "arch",
+    "args": [
+      "-9.99999999999999999999"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "2.993222846126380897911663+3.141592653589793238462643[i]"
+  },
+  {
+    "description": [
+      "[inverse-stability] Keep the principal phase of arch at the magnitude threshold"
+    ],
+    "function": "arch",
+    "args": [
+      "-10"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "2.993222846126380897912668+3.141592653589793238462643[i]"
   },
   {
     "description": [
