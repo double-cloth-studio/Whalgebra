@@ -1161,6 +1161,111 @@
           "compare": "throws"
         }
       ]
+    },
+    {
+      "description": [
+        "[radical:noise] Return a single zero beyond the root display limit after cancellation (36 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "1/3*3-1",
+        21
+      ],
+      "expected": {
+        "z": "0",
+        "n": "21",
+        "formula": "0",
+        "kRange": [
+          "0",
+          "0"
+        ],
+        "numericalResults": [
+          "0"
+        ],
+        "overflow": false
+      }
+    },
+    {
+      "description": [
+        "[radical:noise] Return a single zero beyond the root display limit after cancellation (220 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
+      "coeffs": [
+        "1/3*3-1",
+        21
+      ],
+      "expected": {
+        "z": "0",
+        "n": "21",
+        "formula": "0",
+        "kRange": [
+          "0",
+          "0"
+        ],
+        "numericalResults": [
+          "0"
+        ],
+        "overflow": false
+      }
+    },
+    {
+      "description": [
+        "[radical:noise] Collapse both complex components to a single zero root (36 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "(1/3*3-1)*(1+[i])",
+        21
+      ],
+      "expected": {
+        "z": "0",
+        "n": "21",
+        "formula": "0",
+        "kRange": [
+          "0",
+          "0"
+        ],
+        "numericalResults": [
+          "0"
+        ],
+        "overflow": false
+      }
+    },
+    {
+      "description": [
+        "[radical:noise] Keep both square roots of a tiny exact radicand (36 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "1E-1000",
+        2
+      ],
+      "expected": {
+        "z": "1E-1000",
+        "n": "2",
+        "formula": "(1E-500)[toPolar](3.14159265359[k])",
+        "kRange": [
+          "0",
+          "1"
+        ],
+        "overflow": false,
+        "numericalResults": [
+          "1E-500",
+          "-1E-500"
+        ]
+      }
     }
   ]
 }

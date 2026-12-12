@@ -888,5 +888,70 @@
     "expected": {
       "error": "[MathPlus] syntax error: Insufficient parameters for function /."
     }
+  },
+  {
+    "description": [
+      "[division:noise] Reject a denominator that cancels after division (36 digits)"
+    ],
+    "coeffs": [
+      "1/(1/3*3-1)",
+      36,
+      12
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: Division by zero."
+    }
+  },
+  {
+    "description": [
+      "[division:noise] Reject a denominator that cancels after squaring a square root (36 digits)"
+    ],
+    "coeffs": [
+      "1/(sqrt(3)^2-3)",
+      36,
+      12
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: Division by zero."
+    }
+  },
+  {
+    "description": [
+      "[division:noise] Reject a denominator that cancels after division (220 digits)"
+    ],
+    "coeffs": [
+      "1/(1/3*3-1)",
+      220,
+      100
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: Division by zero."
+    }
+  },
+  {
+    "description": [
+      "[division:noise] Reject a denominator that cancels after squaring a square root (220 digits)"
+    ],
+    "coeffs": [
+      "1/(sqrt(3)^2-3)",
+      220,
+      100
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: Division by zero."
+    }
+  },
+  {
+    "description": [
+      "[division:noise] Reject a complex denominator when both components cancel (36 digits)"
+    ],
+    "coeffs": [
+      "1/((1/3*3-1)*(1+[i]))",
+      36,
+      12
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: Division by zero."
+    }
   }
 ]

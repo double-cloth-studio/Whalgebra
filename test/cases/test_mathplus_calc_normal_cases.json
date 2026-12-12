@@ -7119,5 +7119,383 @@
       "result": "0.3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
       "expr": "im(cbrt(1E-1500+1E-1800*[i]))/1E-800"
     }
+  },
+  {
+    "description": [
+      "[floor:noise] Return one after dividing one by three and multiplying back (36 digits)"
+    ],
+    "coeffs": [
+      "floor(1/3*3)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1",
+      "expr": "floor(1/3*3)"
+    }
+  },
+  {
+    "description": [
+      "[ceil:noise] Return minus one after dividing minus one by three and multiplying back (36 digits)"
+    ],
+    "coeffs": [
+      "ceil(-1/3*3)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-1",
+      "expr": "ceil(-1/3*3)"
+    }
+  },
+  {
+    "description": [
+      "[floor:noise] Keep the integer logarithm at three (36 digits)"
+    ],
+    "coeffs": [
+      "floor(log(2,8))",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "3",
+      "expr": "floor(log(2,8))"
+    }
+  },
+  {
+    "description": [
+      "[ceil:noise] Keep the squared square root at three (36 digits)"
+    ],
+    "coeffs": [
+      "ceil(sqrt(3)^2)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "3",
+      "expr": "ceil(sqrt(3)^2)"
+    }
+  },
+  {
+    "description": [
+      "[mod:noise] Return zero for a complex multiple after division and multiplication (36 digits)"
+    ],
+    "coeffs": [
+      "((1+[i])/3*3)mod(1+[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "((1+[i])/3*3)mod(1+[i])"
+    }
+  },
+  {
+    "description": [
+      "[sgn:noise] Return zero after cancellation (36 digits)"
+    ],
+    "coeffs": [
+      "sgn(1/3*3-1)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "sgn(1/3*3-1)"
+    }
+  },
+  {
+    "description": [
+      "[nroot:noise] Return zero for the fiftieth root after cancellation (36 digits)"
+    ],
+    "coeffs": [
+      "nroot(1/3*3-1,50)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "nroot(1/3*3-1,50)"
+    }
+  },
+  {
+    "description": [
+      "[floor:noise] Return one after dividing one by three and multiplying back (220 digits)"
+    ],
+    "coeffs": [
+      "floor(1/3*3)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "1",
+      "expr": "floor(1/3*3)"
+    }
+  },
+  {
+    "description": [
+      "[ceil:noise] Return minus one after dividing minus one by three and multiplying back (220 digits)"
+    ],
+    "coeffs": [
+      "ceil(-1/3*3)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "-1",
+      "expr": "ceil(-1/3*3)"
+    }
+  },
+  {
+    "description": [
+      "[floor:noise] Keep the integer logarithm at three (220 digits)"
+    ],
+    "coeffs": [
+      "floor(log(2,8))",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "3",
+      "expr": "floor(log(2,8))"
+    }
+  },
+  {
+    "description": [
+      "[ceil:noise] Keep the squared square root at three (220 digits)"
+    ],
+    "coeffs": [
+      "ceil(sqrt(3)^2)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "3",
+      "expr": "ceil(sqrt(3)^2)"
+    }
+  },
+  {
+    "description": [
+      "[mod:noise] Return zero for a complex multiple after division and multiplication (220 digits)"
+    ],
+    "coeffs": [
+      "((1+[i])/3*3)mod(1+[i])",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "((1+[i])/3*3)mod(1+[i])"
+    }
+  },
+  {
+    "description": [
+      "[sgn:noise] Return zero after cancellation (220 digits)"
+    ],
+    "coeffs": [
+      "sgn(1/3*3-1)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "sgn(1/3*3-1)"
+    }
+  },
+  {
+    "description": [
+      "[nroot:noise] Return zero for the fiftieth root after cancellation (220 digits)"
+    ],
+    "coeffs": [
+      "nroot(1/3*3-1,50)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "nroot(1/3*3-1,50)"
+    }
+  },
+  {
+    "description": [
+      "[division:noise] Keep a tiny imaginary component beside a unit real part (36 digits)"
+    ],
+    "coeffs": [
+      "im(1/(1+1E-1000*[i]))",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-1E-1000",
+      "expr": "im(1/(1+1E-1000*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[division:noise] Keep the exact imaginary divisor when the real part cancels (220 digits)"
+    ],
+    "coeffs": [
+      "1/((1/3*3-1)+1E-1000*[i])",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "-1E+1000*[i]",
+      "expr": "1/((1/3*3-1)+1E-1000*[i])"
+    }
+  },
+  {
+    "description": [
+      "[division:noise] Allow internal ratios near the imaginary axis (36 digits)"
+    ],
+    "coeffs": [
+      "arg(1/3*3-1+[i])*2/[pi]",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1",
+      "expr": "arg(1/3*3-1+[i])*2/[pi]"
+    }
+  },
+  {
+    "description": [
+      "[floor:noise] Preserve an exact value just below one (36 digits)"
+    ],
+    "coeffs": [
+      "floor(1-1E-35)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "floor(1-1E-35)"
+    }
+  },
+  {
+    "description": [
+      "[ceil:noise] Preserve an exact value just above one (220 digits)"
+    ],
+    "coeffs": [
+      "ceil(1+1E-219)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "2",
+      "expr": "ceil(1+1E-219)"
+    }
+  },
+  {
+    "description": [
+      "[floor:noise] Keep the fractional part significant near the precision limit (36 digits)"
+    ],
+    "coeffs": [
+      "floor(1E34+2/3)-1E34",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "floor(1E34+2/3)-1E34"
+    }
+  },
+  {
+    "description": [
+      "[ceil:noise] Keep the fractional part significant near the precision limit (36 digits)"
+    ],
+    "coeffs": [
+      "ceil(1E34+1/3)-1E34",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1",
+      "expr": "ceil(1E34+1/3)-1E34"
+    }
+  },
+  {
+    "description": [
+      "[floor:noise] Correct only the real part and floor a tiny negative imaginary part (36 digits)"
+    ],
+    "coeffs": [
+      "floor(1/3*3-1E-300*[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1-[i]",
+      "expr": "floor(1/3*3-1E-300*[i])"
+    }
+  },
+  {
+    "description": [
+      "[ceil:noise] Clear a real residual and round a tiny positive imaginary part up (220 digits)"
+    ],
+    "coeffs": [
+      "ceil(1-1/3*3+1E-300*[i])",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "[i]",
+      "expr": "ceil(1-1/3*3+1E-300*[i])"
+    }
+  },
+  {
+    "description": [
+      "[mod:noise] Correct the imaginary quotient but keep a nonzero remainder (36 digits)"
+    ],
+    "coeffs": [
+      "((-1+[i])/3*3+0.5*(1+[i]))mod(1+[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "0.5+0.5[i]",
+      "expr": "((-1+[i])/3*3+0.5*(1+[i]))mod(1+[i])"
+    }
+  },
+  {
+    "description": [
+      "[mod:noise] Floor a tiny negative imaginary quotient despite noise in the real divisor component (220 digits)"
+    ],
+    "coeffs": [
+      "im(1mod([pi]+1E-300*[i]))/[pi]",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "1",
+      "expr": "im(1mod([pi]+1E-300*[i]))/[pi]"
+    }
+  },
+  {
+    "description": [
+      "[sgn:noise] Preserve the direction of an exact imaginary component after real cancellation (36 digits)"
+    ],
+    "coeffs": [
+      "sgn(1/3*3-1+1E-1000*[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "[i]",
+      "expr": "sgn(1/3*3-1+1E-1000*[i])"
+    }
+  },
+  {
+    "description": [
+      "[nroot:noise] Keep the nonzero fiftieth root of an exact small number (36 digits)"
+    ],
+    "coeffs": [
+      "nroot(1E-100,50)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "0.01",
+      "expr": "nroot(1E-100,50)"
+    }
   }
 ]
