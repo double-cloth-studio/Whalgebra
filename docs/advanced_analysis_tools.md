@@ -1,10 +1,18 @@
 # 数学分析工具与格式化入口
 
-同步实现位于 `src/js/core_computational_logic.js`。浏览器界面应优先使用同名 `WorkerTools` 方法；两者结果结构一致，Worker 版本返回 Promise。以下示例在计算器页面控制台运行。
+以下接口以 [单文件发行版](../dist/Whalgebra.html) 为准。浏览器界面应优先使用同名 `WorkerTools` 方法。两者结果结构一致，Worker 版本返回 Promise。以下示例在计算器页面控制台运行。
+
+多项式、复根和统计分析的最后一个可选参数 `functions` 接受 `{f, g}`。函数体为表达式字符串，只在本次调用中生效。界面自动传入已提交的定义，直接调用接口时应自行传入。数表直接复用前两个参数中的函数定义。
+
+```javascript
+const functions = {f: "[x]+1", g: "2*f([x])"};
+const result = await WorkerTools.radicalFunctionAnalysis("g(-3)", "f(1)", functions);
+console.log(result.numericalResults); // ["2[i]", "-2[i]"]
+```
 
 ## 多项式：PowerFunctionTools
 
-`powerFunctionAnalysis([a,b,c,d,e])` 分析 `ax^4+bx^3+cx^2+dx+e`。固定传入 5 个实系数，低次多项式高位补零，前导零会自动降阶。支持零次至四次多项式，不是任意表达式的符号微积分接口。
+`powerFunctionAnalysis([a,b,c,d,e], functions)` 分析 `ax^4+bx^3+cx^2+dx+e`。固定传入 5 个实系数，低次多项式高位补零，前导零会自动降阶。支持零次至四次多项式，不是任意表达式的符号微积分接口。
 
 ```javascript
 const analysis = PowerFunctionTools.powerFunctionAnalysis([0, 0, 1, 0, -1]);
@@ -31,7 +39,7 @@ console.log(analysis.range);        // ["-1", "+inf"]
 
 ## 复根：RadicalFunctionTools
 
-`radicalFunctionAnalysis(z,n)` 求正整数次复根，返回 `z`、`n`、`formula`、`kRange`、`numericalResults`、`overflow`。
+`radicalFunctionAnalysis(z,n,functions)` 求正整数次复根，返回 `z`、`n`、`formula`、`kRange`、`numericalResults`、`overflow`。
 
 ```javascript
 const roots = RadicalFunctionTools.radicalFunctionAnalysis(1, 2);
@@ -54,11 +62,13 @@ console.log(table.g);       // ["-2", "-1", "0", "1", "2"]
 
 返回 `{varList,f,g}`，三个数组按索引对齐。单点计算失败或函数为空时填入 `"error"`，不影响其他点。最多生成 999 个采样点，超限时 `varList` 追加 `[print_content_omit]`，两个函数数组同位置追加 `[not_applicable]`。
 
-采样前各函数体至多编译一次。逐点代入 `[x]` 或调用另一自定义函数时，直接执行已编译的指令；范围和步长中的字符串按表达式求值。循环同时检查累计位移和当前采样值，避免舍入导致越过终点仍被采样。浏览器界面使用 `WorkerTools.valueList()` 分批采样，可在批次之间响应取消。
+起点、步长、终点的表达式均可调用 `f` 和 `g`，与逐点求值共用已编译的函数体。函数体各编译至多一次。浏览器界面使用 `WorkerTools.valueList()` 分批采样，可在批次之间响应取消。
+
+循环同时检查累计位移和当前采样值。如果首个越界点的偏差可能来自输入舍入，计算器临时增加 8 位精度复核。确认命中时用终点值显示并计算最后一行。例如从 `1/2` 按 `1/6` 采样到 `1` 应有四行。精确越界时不补点。
 
 ## 统计：StatisticsTools
 
-`statisticsCalc(listA,listB)` 接收等长、非空的成对实数样本，不改写原数组。返回统计量及七种回归模型，数值字段均为字符串。
+`statisticsCalc(listA,listB,functions)` 接收等长、非空的成对实数样本，不改写原数组。返回统计量及七种回归模型，数值字段均为字符串。
 
 ```javascript
 const stats = StatisticsTools.statisticsCalc([1, 2, 3], [2, 4, 6]);

@@ -425,7 +425,7 @@ const caseRunners = new Map([
     [2, runExpression],
     [3, expectedCase((ctx, c) => callWorker(ctx, "exec", c.coeffs[0], createCalcOptions(ctx.win, c)))],
     [MATH_PLUS_ID, expectedCase(runMathPlus)],
-    [5, expectedCase((ctx, c) => callWorker(ctx, "powerFunctionAnalysis", c.coeffs))],
+    [5, expectedCase((ctx, c) => callWorker(ctx, "powerFunctionAnalysis", c.coeffs, c.functions))],
     [6, expectedCase((ctx, c) => callWorker(ctx, "radicalFunctionAnalysis", ...c.coeffs))],
     [7, expectedCase((ctx, c) => callWorker(ctx, "valueList", ...c.coeffs))],
     [8, expectedCase((ctx, c) => callWorker(ctx, "statisticsCalc", ...c.coeffs))]

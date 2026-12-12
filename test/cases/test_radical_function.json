@@ -1320,6 +1320,41 @@
           "-[i]"
         ]
       }
+    },
+    {
+      "description": [
+        "[radical:custom-functions] Evaluate g(-3) and f(1) as the radicand and index to find both square roots of -4"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "g(-3)",
+        "f(1)",
+        {"f": "[x]+1", "g": "2*f([x])"}
+      ],
+      "expected": {
+        "z": "-4",
+        "n": "2",
+        "formula": "2[toPolar](3.14159265359[k]+1.57079632679)",
+        "kRange": ["0", "1"],
+        "overflow": false,
+        "numericalResults": ["2[i]", "-2[i]"]
+      }
+    },
+    {
+      "description": [
+        "[radical:custom-functions] A subsequent call without definitions must not reuse f from the previous call"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [-4, "f(1)"],
+      "expected": {
+        "error": "[MathPlus] input error: Function f is undefined or cyclically called."
+      }
     }
   ]
 }

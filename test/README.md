@@ -50,8 +50,16 @@ console.table(await runLifecycleRegressions());
 
 生命周期用例覆盖数表软取消、探测超时后的任务派发、并发重启与配置同步。虚拟列表用例覆盖恢复后采用最新定位、`nearest` 保留已可见行的位置、重测失败后继续滚动及压缩滚动的负占位。
 
+在全新独立浏览器会话中从工作台打开单文件计算器，检查函数定义、数表范围、多项式和复根四处的提示态点击与方向键导航。以下脚本会拒绝已有输入或已保存模式的页面，四项均应返回 `passed`。
+
+```javascript
+const { runInputRegressions } = await import("../test/browser/input_regression.js");
+console.table(runInputRegressions());
+```
+
 ```text
 test/
+├── browser/input_regression.js # 输入提示与字段导航回归
 ├── browser/lifecycle_regression.js # Worker 与虚拟列表回归
 ├── browser/test_logic.js  # JSON 用例执行与性能基准
 ├── browser/case_steps.js  # 底层数值 JSON 步骤的共用执行器
@@ -191,10 +199,12 @@ case 文件可直接是数组；需要统一配置时，用对象包裹。推荐
 
 | 测试集 | coeffs 示例 | 调用 |
 | --- | --- | --- |
-| 多项式 | `[0,0,1,0,-1]` | `WorkerTools.powerFunctionAnalysis(c.coeffs)` |
+| 多项式 | `[0,0,1,0,-1]` | `WorkerTools.powerFunctionAnalysis(c.coeffs, c.functions)` |
 | 复根 | `[1,2]` | `WorkerTools.radicalFunctionAnalysis(...c.coeffs)` |
 | 数表 | `["[x]^2","2[x]",-1,0.5,1]` | `WorkerTools.valueList(...c.coeffs)` |
 | 统计 | `[[1,2,3],[2,4,6]]` | `WorkerTools.statisticsCalc(...c.coeffs)` |
+
+多项式用例可在顶层 `functions` 字段提供 `{"f":"[x]+1","g":"2*f([x])"}`。复根和统计用例将该对象作为 `coeffs` 的第三项。数表的范围和步长直接使用前两项中的函数定义。`[value-list:endpoint]` 覆盖分数和角度步长命中终点、精确越界、末点求值以及展示上限。
 
 数值结果通常是字符串，也可能包含 `error`、`null` 等业务哨兵。字段和边界说明见[分析工具文档](../docs/advanced_analysis_tools.md)。
 

@@ -7,7 +7,7 @@
 | 启动、离线使用、了解目录 | [项目说明](../README.md)与[系统架构图](../README.md#系统架构) |
 | 表达式编译复用、复数、大数和精度 | [计算引擎与构造器](./math_engine_and_constructors.md) |
 | MathPlus 各函数原理、实数运算核、阶乘精度和示例 | [MathPlus 函数说明](./mathplus_functions.md) |
-| 多项式、复根、数表、统计回归 | [数学分析工具](./advanced_analysis_tools.md) |
+| 多项式、复根、数表、统计回归及自定义函数参数 | [数学分析工具](./advanced_analysis_tools.md) |
 | 异步调用、取消和故障恢复 | [Worker 架构](./architecture_and_worker.md) |
 | 配置、常数、词元优先级和噪声归整 | [配置与公共工具](./configuration_and_utilities.md) |
 | 页面模式、输入提交、取消和虚拟列表 | [界面与交互](./ui_and_interaction.md) |

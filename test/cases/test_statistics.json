@@ -9339,6 +9339,85 @@
           }
         }
       ]
+    },
+    {
+      "description": [
+        "[statistics:custom-functions] Evaluate f in column X and g calling f in column Y before fitting y = 2x"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        ["f(-1)", "f(1)"],
+        ["g(-1)", "g(1)"],
+        {"f": "[x]+1", "g": "2*f([x])"}
+      ],
+      "expected": {
+        "n": "2",
+        "averageA": "1",
+        "averageB": "2",
+        "sumA": "2",
+        "sumB": "4",
+        "sum2A": "4",
+        "sum2B": "16",
+        "populationStandardDeviationA": "1",
+        "populationStandardDeviationB": "2",
+        "sampleStandardDeviationA": "1.41421356237",
+        "sampleStandardDeviationB": "2.82842712475",
+        "maxA": "2",
+        "maxB": "4",
+        "minA": "0",
+        "minB": "0",
+        "dotAB": "8",
+        "dotA2B": "16",
+        "totalCovariance": "2",
+        "sampleCovariance": "4",
+        "r": "1",
+        "bestModel": "linear",
+        "linear": {
+          "parameter": ["0", "2"],
+          "R2": "1",
+          "regressionEquation": "2[x]",
+          "model": "linear"
+        },
+        "square": {
+          "parameter": ["error", "error", "error"],
+          "R2": "error",
+          "regressionEquation": "error",
+          "model": "square"
+        },
+        "ln": {
+          "parameter": ["error", "error"],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "ln"
+        },
+        "axb": {
+          "parameter": ["error", "error"],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "axb"
+        },
+        "exp": {
+          "parameter": ["error", "error"],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "exp"
+        },
+        "abx": {
+          "parameter": ["error", "error"],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "abx"
+        },
+        "reciprocal": {
+          "parameter": ["error", "error"],
+          "regressionEquation": "error",
+          "R2": "error",
+          "model": "reciprocal"
+        }
+      }
     }
   ]
 }

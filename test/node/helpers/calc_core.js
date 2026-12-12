@@ -21,9 +21,9 @@ function attachWorkerToolsShim(sandbox) {
     sandbox.WorkerTools = {
         isReady: false,
         exec: (expr, options) => sandbox.CalcTools.exec(expr, options),
-        powerFunctionAnalysis: (list) => sandbox.PowerFunctionTools.powerFunctionAnalysis(list),
-        statisticsCalc: (listA, listB) => sandbox.StatisticsTools.statisticsCalc(listA, listB),
-        radicalFunctionAnalysis: (z, n) => sandbox.RadicalFunctionTools.radicalFunctionAnalysis(z, n),
+        powerFunctionAnalysis: (list, functions) => sandbox.PowerFunctionTools.powerFunctionAnalysis(list, functions),
+        statisticsCalc: (listA, listB, functions) => sandbox.StatisticsTools.statisticsCalc(listA, listB, functions),
+        radicalFunctionAnalysis: (z, n, functions) => sandbox.RadicalFunctionTools.radicalFunctionAnalysis(z, n, functions),
         valueList: (f, g, start, step, end) => sandbox.FuncValueListTools.valueList(f, g, start, step, end)
     };
 }

@@ -36,10 +36,12 @@ console.log(r.result); // "1.4142136[toPolar]0.78539816"
 
 | WorkerTools 方法 | 同步实现 |
 | --- | --- |
-| `powerFunctionAnalysis(list)` | `PowerFunctionTools.powerFunctionAnalysis` |
-| `statisticsCalc(listA, listB)` | `StatisticsTools.statisticsCalc` |
-| `radicalFunctionAnalysis(z, n)` | `RadicalFunctionTools.radicalFunctionAnalysis` |
+| `powerFunctionAnalysis(list, functions)` | `PowerFunctionTools.powerFunctionAnalysis` |
+| `statisticsCalc(listA, listB, functions)` | `StatisticsTools.statisticsCalc` |
+| `radicalFunctionAnalysis(z, n, functions)` | `RadicalFunctionTools.radicalFunctionAnalysis` |
 | `valueList(f, g, start, step, end)` | `FuncValueListTools.valueList` |
+
+前三个方法的 `functions` 可省略，传入 `{f, g}` 时仅供本次任务的输入表达式使用。数表的范围表达式使用本次传入的 `f`、`g`。示例见[数学分析工具](./advanced_analysis_tools.md)。
 
 配置接口包括 `setCalcAccuracy` / `getCalcAccuracy`、`setOutputAccuracy` / `getOutputAccuracy`、`setPrintMode` / `getPrintMode`，均返回 Promise。直接调用 setter 只修改当前 Worker，重启后仍以主线程 `CalcConfig` 为准。应用默认值从 `CalcConfig` 设置；单次表达式计算优先使用 `exec` 选项。
 

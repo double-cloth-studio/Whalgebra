@@ -8364,6 +8364,395 @@
           "-2E-40"
         ]
       }
+    },
+    {
+      "description": [
+        "[value-list:endpoint] Include 1 after three steps of 1/6 from 1/2 (36 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "[x]",
+        "",
+        "1/2",
+        "1/6",
+        "1"
+      ],
+      "expected": {
+        "varList": [
+          "0.5",
+          "0.666666666667",
+          "0.833333333333",
+          "1"
+        ],
+        "f": [
+          "0.5",
+          "0.666666666667",
+          "0.833333333333",
+          "1"
+        ],
+        "g": [
+          "error",
+          "error",
+          "error",
+          "error"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:endpoint] Include pi and cos(pi) after six 30-degree steps (36 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "cos([x])",
+        "",
+        "0",
+        "30[degree]",
+        "[pi]"
+      ],
+      "expected": {
+        "varList": [
+          "0",
+          "0.523598775598",
+          "1.0471975512",
+          "1.57079632679",
+          "2.09439510239",
+          "2.61799387799",
+          "3.14159265359"
+        ],
+        "f": [
+          "1",
+          "0.866025403784",
+          "0.5",
+          "0",
+          "-0.5",
+          "-0.866025403784",
+          "-1"
+        ],
+        "g": [
+          "error",
+          "error",
+          "error",
+          "error",
+          "error",
+          "error",
+          "error"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:endpoint] Exclude the fourth row when an exact decimal step exceeds 1/6 but the sample rounds to 1 (36 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "[x]",
+        "",
+        "1/2",
+        "0.166666666666666666666666666666666667",
+        "1"
+      ],
+      "expected": {
+        "varList": [
+          "0.5",
+          "0.666666666667",
+          "0.833333333333"
+        ],
+        "f": [
+          "0.5",
+          "0.666666666667",
+          "0.833333333333"
+        ],
+        "g": [
+          "error",
+          "error",
+          "error"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:endpoint] Stop at 5/6 when the endpoint is one representable unit below 1 (36 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "[x]",
+        "",
+        "1/2",
+        "1/6",
+        "1-1E-36"
+      ],
+      "expected": {
+        "varList": [
+          "0.5",
+          "0.666666666667",
+          "0.833333333333"
+        ],
+        "f": [
+          "0.5",
+          "0.666666666667",
+          "0.833333333333"
+        ],
+        "g": [
+          "error",
+          "error",
+          "error"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:endpoint] Include 1 after three steps of 1/6 from 1/2 (220 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
+      "coeffs": [
+        "[x]",
+        "",
+        "1/2",
+        "1/6",
+        "1"
+      ],
+      "expected": {
+        "varList": [
+          "0.5",
+          "0.6666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667",
+          "0.8333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "1"
+        ],
+        "f": [
+          "0.5",
+          "0.6666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667",
+          "0.8333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "1"
+        ],
+        "g": [
+          "error",
+          "error",
+          "error",
+          "error"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:endpoint] Include pi and cos(pi) after six 30-degree steps (220 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
+      "coeffs": [
+        "cos([x])",
+        "",
+        "0",
+        "30[degree]",
+        "[pi]"
+      ],
+      "expected": {
+        "varList": [
+          "0",
+          "0.5235987755982988730771072305465838140328615665625176368291574320513027343810348331046724708903528447",
+          "1.047197551196597746154214461093167628065723133125035273658314864102605468762069666209344941780705689",
+          "1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534",
+          "2.094395102393195492308428922186335256131446266250070547316629728205210937524139332418689883561411379",
+          "2.617993877991494365385536152732919070164307832812588184145787160256513671905174165523362354451764223",
+          "3.141592653589793238462643383279502884197169399375105820974944592307816406286208998628034825342117068"
+        ],
+        "f": [
+          "1",
+          "0.8660254037844386467637231707529361834714026269051903140279034897259665084544000185405730933786242878",
+          "0.5",
+          "0",
+          "-0.5",
+          "-0.8660254037844386467637231707529361834714026269051903140279034897259665084544000185405730933786242878",
+          "-1"
+        ],
+        "g": [
+          "error",
+          "error",
+          "error",
+          "error",
+          "error",
+          "error",
+          "error"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:endpoint] Exclude the fourth row when an exact decimal step exceeds 1/6 but the sample rounds to 1 (220 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
+      "coeffs": [
+        "[x]",
+        "",
+        "1/2",
+        "0.1666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667",
+        "1"
+      ],
+      "expected": {
+        "varList": [
+          "0.5",
+          "0.6666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667",
+          "0.8333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333"
+        ],
+        "f": [
+          "0.5",
+          "0.6666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667",
+          "0.8333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333"
+        ],
+        "g": [
+          "error",
+          "error",
+          "error"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:endpoint] Stop at 5/6 when the endpoint is one representable unit below 1 (220 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
+      "coeffs": [
+        "[x]",
+        "",
+        "1/2",
+        "1/6",
+        "1-1E-220"
+      ],
+      "expected": {
+        "varList": [
+          "0.5",
+          "0.6666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667",
+          "0.8333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333"
+        ],
+        "f": [
+          "0.5",
+          "0.6666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667",
+          "0.8333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333"
+        ],
+        "g": [
+          "error",
+          "error",
+          "error"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:endpoint] Evaluate both functions at the recovered endpoint, including the singularity"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": ["arg([x]-1/2)", "1/([x]-1/2)", 0, "1/6", "1/2"],
+      "expected": {
+        "varList": ["0", "0.166666666667", "0.333333333333", "0.5"],
+        "f": ["3.14159265359", "3.14159265359", "3.14159265359", "error"],
+        "g": ["-2", "-3", "-6", "error"]
+      }
+    },
+    {
+      "description": [
+        "[value-list:endpoint] Keep a single point when the positive step is itself a rounding residual"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": ["[x]", "-[x]", 1, "1-1/3*3", 1],
+      "expected": {
+        "varList": ["1"],
+        "f": ["1"],
+        "g": ["-1"]
+      }
+    },
+    {
+      "description": [
+        "[value-list:endpoint] Mark the recovered thousandth point as omitted"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "table",
+          "value": {
+            "$call": "FuncValueListTools.valueList",
+            "args": ["[x]", "2[x]", 0, "1/14", "999/14"]
+          }
+        },
+        {"actual": {"$ref": "table.varList.length"}, "expected": 1000},
+        {"actual": {"$ref": "table.varList.999"}, "expected": "[print_content_omit]"},
+        {"actual": {"$ref": "table.f.999"}, "expected": "[not_applicable]"},
+        {"actual": {"$ref": "table.g.999"}, "expected": "[not_applicable]"}
+      ]
+    },
+    {
+      "description": [
+        "[value-list:custom-functions] Evaluate both functions in the range and reuse their definitions at each sample"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": ["[x]+1", "2*f([x])", "f(-1)", "g(0)", "f(3)"],
+      "expected": {
+        "varList": ["0", "2", "4"],
+        "f": ["1", "3", "5"],
+        "g": ["2", "6", "10"]
+      }
+    },
+    {
+      "description": [
+        "[value-list:custom-functions] Allow a single g definition to set the end of the range"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
+      "coeffs": ["", "[x]^2", 2, 1, "g(2)"],
+      "expected": {
+        "varList": ["2", "3", "4"],
+        "f": ["error", "error", "error"],
+        "g": ["4", "9", "16"]
+      }
+    },
+    {
+      "description": [
+        "[value-list:custom-functions] Reject a cycle in a function used as the step"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": ["g([x])", "f([x])", 0, "f(1)", 2],
+      "expected": {
+        "error": "[MathPlus] input error: Function f is undefined or cyclically called."
+      }
     }
   ]
 }
