@@ -15,10 +15,14 @@ export function isLocalHost(request) {
 
 export function isSameOrigin({headers, socket}) {
     // 仅在本机 Host 校验通过后调用。浏览器序列化 Origin 时省略默认端口。
-    if (headers.origin === undefined) return true;
+    if (headers.origin === undefined) {
+        return true;
+    }
     const host = headers.host.toLowerCase();
     const origin = headers.origin.toLowerCase();
-    if (socket.localPort !== 80) return origin === `http://${host}`;
+    if (socket.localPort !== 80) {
+        return origin === `http://${host}`;
+    }
     return origin.replace(/:80$/u, "") === `http://${host.replace(/:80$/u, "")}`;
 }
 

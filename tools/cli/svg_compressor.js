@@ -2,9 +2,7 @@ import {mkdir, open, readdir, readFile, writeFile} from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import {optimize} from "../../assets/lib/svgo.browser.js";
-import {
-    assertSafeOutputPaths, isEntryPoint, isPortableFilename, nativeNewlines, PROJECT_ROOT, withStagedDirectories
-} from "../shared/filesystem.js";
+import {assertSafeOutputPaths, isEntryPoint, isPortableFilename, nativeNewlines, PROJECT_ROOT, withStagedDirectories} from "../shared/filesystem.js";
 import {SVG_CONFIG as CONFIG} from "../shared/tool_config.js";
 
 export {CONFIG, PROJECT_ROOT};
@@ -65,8 +63,8 @@ export function optimizeSvg(source) {
                     const element = elements[0];
                     const prefix = element?.name.match(/^([^:]+):svg$/u)?.[1];
                     const svgRoot = element?.name === "svg"
-                        ? (element.attributes.xmlns ?? SVG_NAMESPACE) === SVG_NAMESPACE
-                        : prefix && element.attributes[`xmlns:${prefix}`] === SVG_NAMESPACE;
+                                    ? (element.attributes.xmlns ?? SVG_NAMESPACE) === SVG_NAMESPACE
+                                    : prefix && element.attributes[`xmlns:${prefix}`] === SVG_NAMESPACE;
                     if (elements.length !== 1 || !svgRoot) {
                         throw new Error("输入文件需要一个 SVG 根元素。");
                     }
@@ -145,14 +143,14 @@ async function writeIcons(inputFiles, {inputPath, svgDir, cssFile, defaultHeight
 }
 
 export async function compressSvg({
-    inputDir = CONFIG.inputDir,
-    outputDir = CONFIG.outputDir,
-    tempDir = CONFIG.tempDir,
-    outputCssName = CONFIG.outputCssName,
-    defaultHeight = CONFIG.defaultHeight,
-    logger = console.log,
-    colors = process.stdout.isTTY
-} = {}) {
+                                      inputDir = CONFIG.inputDir,
+                                      outputDir = CONFIG.outputDir,
+                                      tempDir = CONFIG.tempDir,
+                                      outputCssName = CONFIG.outputCssName,
+                                      defaultHeight = CONFIG.defaultHeight,
+                                      logger = console.log,
+                                      colors = process.stdout.isTTY
+                                  } = {}) {
     if (typeof inputDir !== "string" || !inputDir.trim()) {
         throw Object.assign(new Error("输入目录必须是非空路径。"), {code: "INVALID_ARGUMENT"});
     }

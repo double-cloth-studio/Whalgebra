@@ -29,7 +29,10 @@ async function digest(root, name) {
 test("单文件逆向构建与 Pages 部署源码逐文件一致", async (t) => {
     const preview = path.join(await temporaryDirectory(t), "preview");
     const source = path.join(PROJECT_ROOT, "src");
-    const result = await reverseBuild({outputDir: preview, logger() {}});
+    const result = await reverseBuild({
+        outputDir: preview, logger() {
+        }
+    });
     const files = await listFiles(preview);
     assert.deepEqual(await listFiles(source), files);
     assert.ok(result.jsCount > 0 && result.cssCount > 0);

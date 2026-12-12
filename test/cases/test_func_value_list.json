@@ -8667,11 +8667,32 @@
         "globalCalcAccuracy": 36,
         "outputAccuracy": 12
       },
-      "coeffs": ["arg([x]-1/2)", "1/([x]-1/2)", 0, "1/6", "1/2"],
+      "coeffs": [
+        "arg([x]-1/2)",
+        "1/([x]-1/2)",
+        0,
+        "1/6",
+        "1/2"
+      ],
       "expected": {
-        "varList": ["0", "0.166666666667", "0.333333333333", "0.5"],
-        "f": ["3.14159265359", "3.14159265359", "3.14159265359", "error"],
-        "g": ["-2", "-3", "-6", "error"]
+        "varList": [
+          "0",
+          "0.166666666667",
+          "0.333333333333",
+          "0.5"
+        ],
+        "f": [
+          "3.14159265359",
+          "3.14159265359",
+          "3.14159265359",
+          "error"
+        ],
+        "g": [
+          "-2",
+          "-3",
+          "-6",
+          "error"
+        ]
       }
     },
     {
@@ -8682,11 +8703,23 @@
         "globalCalcAccuracy": 36,
         "outputAccuracy": 12
       },
-      "coeffs": ["[x]", "-[x]", 1, "1-1/3*3", 1],
+      "coeffs": [
+        "[x]",
+        "-[x]",
+        1,
+        "1-1/3*3",
+        1
+      ],
       "expected": {
-        "varList": ["1"],
-        "f": ["1"],
-        "g": ["-1"]
+        "varList": [
+          "1"
+        ],
+        "f": [
+          "1"
+        ],
+        "g": [
+          "-1"
+        ]
       }
     },
     {
@@ -8702,13 +8735,39 @@
           "let": "table",
           "value": {
             "$call": "FuncValueListTools.valueList",
-            "args": ["[x]", "2[x]", 0, "1/14", "999/14"]
+            "args": [
+              "[x]",
+              "2[x]",
+              0,
+              "1/14",
+              "999/14"
+            ]
           }
         },
-        {"actual": {"$ref": "table.varList.length"}, "expected": 1000},
-        {"actual": {"$ref": "table.varList.999"}, "expected": "[print_content_omit]"},
-        {"actual": {"$ref": "table.f.999"}, "expected": "[not_applicable]"},
-        {"actual": {"$ref": "table.g.999"}, "expected": "[not_applicable]"}
+        {
+          "actual": {
+            "$ref": "table.varList.length"
+          },
+          "expected": 1000
+        },
+        {
+          "actual": {
+            "$ref": "table.varList.999"
+          },
+          "expected": "[print_content_omit]"
+        },
+        {
+          "actual": {
+            "$ref": "table.f.999"
+          },
+          "expected": "[not_applicable]"
+        },
+        {
+          "actual": {
+            "$ref": "table.g.999"
+          },
+          "expected": "[not_applicable]"
+        }
       ]
     },
     {
@@ -8719,11 +8778,29 @@
         "globalCalcAccuracy": 36,
         "outputAccuracy": 12
       },
-      "coeffs": ["[x]+1", "2*f([x])", "f(-1)", "g(0)", "f(3)"],
+      "coeffs": [
+        "[x]+1",
+        "2*f([x])",
+        "f(-1)",
+        "g(0)",
+        "f(3)"
+      ],
       "expected": {
-        "varList": ["0", "2", "4"],
-        "f": ["1", "3", "5"],
-        "g": ["2", "6", "10"]
+        "varList": [
+          "0",
+          "2",
+          "4"
+        ],
+        "f": [
+          "1",
+          "3",
+          "5"
+        ],
+        "g": [
+          "2",
+          "6",
+          "10"
+        ]
       }
     },
     {
@@ -8734,11 +8811,29 @@
         "globalCalcAccuracy": 220,
         "outputAccuracy": 100
       },
-      "coeffs": ["", "[x]^2", 2, 1, "g(2)"],
+      "coeffs": [
+        "",
+        "[x]^2",
+        2,
+        1,
+        "g(2)"
+      ],
       "expected": {
-        "varList": ["2", "3", "4"],
-        "f": ["error", "error", "error"],
-        "g": ["4", "9", "16"]
+        "varList": [
+          "2",
+          "3",
+          "4"
+        ],
+        "f": [
+          "error",
+          "error",
+          "error"
+        ],
+        "g": [
+          "4",
+          "9",
+          "16"
+        ]
       }
     },
     {
@@ -8749,7 +8844,13 @@
         "globalCalcAccuracy": 36,
         "outputAccuracy": 12
       },
-      "coeffs": ["g([x])", "f([x])", 0, "f(1)", 2],
+      "coeffs": [
+        "g([x])",
+        "f([x])",
+        0,
+        "f(1)",
+        2
+      ],
       "expected": {
         "error": "[MathPlus] input error: Function f is undefined or cyclically called."
       }

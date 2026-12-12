@@ -4,9 +4,7 @@ import {mkdir, readFile, stat, writeFile} from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import readline from "node:readline/promises";
-import {
-    assertSafeOutputPaths, isEntryPoint, isPortableFilename, nativeNewlines, PROJECT_ROOT, withStagedDirectories
-} from "../shared/filesystem.js";
+import {assertSafeOutputPaths, isEntryPoint, isPortableFilename, nativeNewlines, PROJECT_ROOT, withStagedDirectories} from "../shared/filesystem.js";
 import {REVERSE_CONFIG as GLOBAL_CONFIG} from "../shared/tool_config.js";
 
 export {GLOBAL_CONFIG, PROJECT_ROOT};
@@ -20,7 +18,9 @@ export function dedent(content) {
     const lines = normalized.split("\n");
     let prefix;
     for (const line of lines) {
-        if (!/\S/u.test(line)) continue;
+        if (!/\S/u.test(line)) {
+            continue;
+        }
         if (prefix === undefined) {
             prefix = line.match(/^[\t ]*/u)[0];
         } else {
@@ -30,9 +30,13 @@ export function dedent(content) {
             }
             prefix = prefix.slice(0, index);
         }
-        if (!prefix) return normalized;
+        if (!prefix) {
+            return normalized;
+        }
     }
-    if (!prefix) return normalized;
+    if (!prefix) {
+        return normalized;
+    }
     return lines.map((line) => line.startsWith(prefix) ? line.slice(prefix.length) : line).join("\n");
 }
 
@@ -55,13 +59,15 @@ async function writeAsset(directory, filename, content, nextSuffix) {
     for (let counter = nextSuffix.get(filename) ?? 0; ; counter += 1) {
         const suffixed = counter ? `${name}_${counter}${extension}` : filename;
         const candidate = Buffer.byteLength(suffixed) <= 255
-            ? suffixed : `extracted_${calculateHash(name)}_${counter}${extension}`;
+                          ? suffixed : `extracted_${calculateHash(name)}_${counter}${extension}`;
         try {
             await writeFile(path.join(directory, candidate), content, {encoding: GLOBAL_CONFIG.ENCODING, flag: "wx"});
             nextSuffix.set(filename, counter + 1);
             return candidate;
         } catch (error) {
-            if (error.code !== "EEXIST") throw error;
+            if (error.code !== "EEXIST") {
+                throw error;
+            }
         }
     }
 }
@@ -139,12 +145,12 @@ async function extractInlineAssets(html, stagedPath, noDedent, logger) {
 }
 
 export async function reverseBuild({
-    inputFile = GLOBAL_CONFIG.DEFAULT_INPUT_FILE,
-    outputDir = GLOBAL_CONFIG.DEFAULT_OUTPUT_DIR,
-    noDedent = false,
-    force = false,
-    logger = console.log
-} = {}) {
+                                       inputFile = GLOBAL_CONFIG.DEFAULT_INPUT_FILE,
+                                       outputDir = GLOBAL_CONFIG.DEFAULT_OUTPUT_DIR,
+                                       noDedent = false,
+                                       force = false,
+                                       logger = console.log
+                                   } = {}) {
     if (typeof force !== "boolean" || typeof noDedent !== "boolean") {
         throw Object.assign(new Error("force 和 noDedent 必须是布尔值。"), {code: "INVALID_ARGUMENT"});
     }

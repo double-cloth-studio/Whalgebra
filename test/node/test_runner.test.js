@@ -8,7 +8,10 @@ import {createCalcCoreWindow} from "./helpers/calc_core.js";
 
 const suite = {id: 3, title: "错误分支", file: "errors.json", includeInAll: true};
 const initial = {globalCalcAccuracy: 36, outputAccuracy: 12, globalPrintMode: "polar"};
-const logger = {log() {}};
+const logger = {
+    log() {
+    }
+};
 
 function readSuite(entry, cases) {
     return (url) => Response.json(url.endsWith("test_suites.json") ? [entry] : cases);
@@ -45,7 +48,9 @@ test("全量模式必须选择测试集，同一个计算核心拒绝并发运�
     const frame = {contentWindow: win};
     win.CalcConfig.globalCalcAccuracy = 36;
     let finishFetch;
-    const fetch = () => new Promise((resolve) => { finishFetch = resolve; });
+    const fetch = () => new Promise((resolve) => {
+        finishFetch = resolve;
+    });
     const pending = run(0, frame, {fetch});
     await assert.rejects(run(3, frame), /已有测试/u);
     finishFetch(Response.json([{...suite, includeInAll: false}]));
@@ -60,10 +65,14 @@ test("步骤断言要求完整字段，回调返回值能读取参数和本地�
     const win = {tool: Object.create({echo: (value) => value})};
     const steps = [
         {let: "calls", value: {$spy: "tool.echo"}},
-        {let: "callback", value: {$sequence: [{
-            steps: [{let: "first", value: {$ref: "args.0"}}],
-            result: {$ref: "first"}
-        }]}},
+        {
+            let: "callback", value: {
+                $sequence: [{
+                    steps: [{let: "first", value: {$ref: "args.0"}}],
+                    result: {$ref: "first"}
+                }]
+            }
+        },
         {actual: {$call: "tool.echo", args: [{$call: "callback", args: [42]}]}, expected: 42},
         {actual: {$ref: "calls.0.result"}, expected: 42}
     ];
@@ -81,7 +90,9 @@ test("不同读取器隔离缓存，缓存配置不可变，Node 读取仅支持
     assert.equal(first[0].id, 3);
     assert.equal(second[0].id, 2);
     assert.equal(await loadWhalgebraTestSuites({fetch}), first);
-    assert.throws(() => { first[0].calcConfig.calcAcc = 10; }, TypeError);
+    assert.throws(() => {
+        first[0].calcConfig.calcAcc = 10;
+    }, TypeError);
     for (const file of ["../cases/a/b.json", "../cases/a%2Fb.json", "../cases/a%5Cb.json", "../cases/x%3Ay.json"]) {
         await assert.rejects(fetchCases(file), /不支持的 URL/u);
     }
@@ -89,10 +100,12 @@ test("不同读取器隔离缓存，缓存配置不可变，Node 读取仅支持
 
 test("清单读取超时和主动取消分别报告，失败后同一读取器可恢复", async (t) => {
     let expire;
-    t.mock.method(globalThis, "setTimeout", (callback) => { expire = callback; });
+    t.mock.method(globalThis, "setTimeout", (callback) => {
+        expire = callback;
+    });
     let ready = false;
     const fetch = (url, {signal}) => ready ? Response.json([suite])
-        : new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+                                           : new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
     const timeout = loadWhalgebraTestSuites({fetch});
     expire();
     await assert.rejects(timeout, /test_suites\.json.*超时/u);
@@ -108,7 +121,9 @@ test("取消等待中的 Worker 调用，恢复结束前保留互斥并在结束
     const controller = new AbortController();
     const fetch = readSuite(suite, [{description: ["取消"], coeffs: ["x"], expected: {error: "取消"}}]);
     let notifyStart, rejectTask, finishCancel;
-    const started = new Promise((resolve) => { notifyStart = resolve; });
+    const started = new Promise((resolve) => {
+        notifyStart = resolve;
+    });
     const WorkerTools = {
         exec: () => new Promise((resolve, reject) => {
             rejectTask = reject;
@@ -127,7 +142,9 @@ test("取消等待中的 Worker 调用，恢复结束前保留互斥并在结束
     finishCancel();
     await assert.rejects(pending, {name: "AbortError"});
     assert.deepEqual(frame.contentWindow.CalcConfig, initial);
-    WorkerTools.exec = () => { throw new Error("取消"); };
+    WorkerTools.exec = () => {
+        throw new Error("取消");
+    };
     assert.equal(await run(3, frame, {fetch, logger}), true);
 });
 
@@ -168,7 +185,13 @@ test("缺失引用、错误步骤和拼错的指令不会被误认为相等或�
 });
 
 test("步骤出错后恢复监听的方法描述符和临时只读配置", () => {
-    const win = {CalcConfig: {...initial}, tool: {get echo() { return (value) => value; }}};
+    const win = {
+        CalcConfig: {...initial}, tool: {
+            get echo() {
+                return (value) => value;
+            }
+        }
+    };
     const before = Object.getOwnPropertyDescriptors(win.tool);
     const steps = [{let: "calls", value: {$spy: "tool.echo"}}, {actual: {$ref: "missing"}, expected: true}];
     const result = runCaseSteps(win, {steps, readonlyConfig: true}, isDeepStrictEqual);
@@ -179,7 +202,11 @@ test("步骤出错后恢复监听的方法描述符和临时只读配置", () =>
 
 test("步骤只访问计算导出，不经 iframe 全局或原型链查找其他方法", async () => {
     let hostCalls = 0;
-    const win = {CalcConfig: {...initial}, MathPlus: {}, hostOnly() { hostCalls++; }};
+    const win = {
+        CalcConfig: {...initial}, MathPlus: {}, hostOnly() {
+            hostCalls++;
+        }
+    };
     const cases = ["hostOnly", "MathPlus.constructor", "MathPlus.__proto__", "Object.getPrototypeOf"]
         .map((method) => ({description: [method], steps: [{actual: {$call: method}, expected: 1}]}));
     const fetch = readSuite({...suite, id: 4}, cases);
@@ -199,7 +226,10 @@ test("性能基准实际调用次数与日志中的循环次数一致", async ()
     const win = {CalcConfig: {...initial}, MathPlus, ComplexNumber: String};
     const fetch = readSuite({...suite, id: 9, file: null, includeInAll: false});
     const logs = [];
-    const logger = {info() {}, log: (title, info) => logs.push(info)};
+    const logger = {
+        info() {
+        }, log: (title, info) => logs.push(info)
+    };
     assert.equal(await run(9, {contentWindow: win}, {fetch, logger}), true);
     assert.deepEqual(logs.map((item) => item.LoopCount), [111, 111]);
     assert.deepEqual(calls, {pow: 111, fact: 111});

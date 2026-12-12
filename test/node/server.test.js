@@ -9,7 +9,8 @@ import {withStagedDirectories} from "../../tools/shared/filesystem.js";
 import {PROJECT_ROOT, temporaryDirectory} from "./helpers/temp_directory.js";
 
 async function startServer(t, directory, lan = false) {
-    const {server, port} = await createServer(directory, 0, lan, () => {});
+    const {server, port} = await createServer(directory, 0, lan, () => {
+    });
     t.after(() => new Promise((resolve) => server.close(resolve)));
     return {server, port, url: `http://127.0.0.1:${port}`};
 }
@@ -240,7 +241,8 @@ test("Web 工具的目录检查包含实际父目录，拒绝链接到允许范�
 
     await symlink(workspace, path.join(external, "outside"), "junction");
     for (const lanPreview of [false, true]) {
-        const preview = http.createServer(createRequestHandler(path.join(workspace, "linked"), () => {}, {lanPreview}));
+        const preview = http.createServer(createRequestHandler(path.join(workspace, "linked"), () => {
+        }, {lanPreview}));
         preview.listen(0, "127.0.0.1");
         await once(preview, "listening");
         t.after(() => new Promise((resolve) => preview.close(resolve)));
@@ -292,7 +294,9 @@ test("本机服务核对 Host、端口、Origin 并隐藏私有文件与构建�
         });
         assert.equal(response.statusCode, 403);
         let body = "";
-        for await (const chunk of response) body += chunk;
+        for await (const chunk of response) {
+            body += chunk;
+        }
         assert.equal(JSON.parse(body).code, "FORBIDDEN_HOST");
     }
     const wrongOrigin = await fetch(status, {headers: {Origin: `http://localhost:${port}`}});

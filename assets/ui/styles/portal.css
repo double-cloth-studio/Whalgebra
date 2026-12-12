@@ -537,9 +537,9 @@ body.environment-file .portal-hero {
     font-size: 0.78rem;
     font-weight: 650;
     line-height: 1.35;
-    overflow-wrap: anywhere;
     transition: color 180ms ease;
     color: var(--color-text-muted);
+    overflow-wrap: anywhere;
 }
 
 .portal-action:hover:not([aria-disabled="true"]) strong {

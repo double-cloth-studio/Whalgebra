@@ -843,9 +843,9 @@
                                     CalcConfig.outputAccuracy = outputAcc;
                                     CalcConfig.globalPrintMode = printMode;
                                 },
-                                powerFunctionAnalysis: (list) => PowerFunctionTools.powerFunctionAnalysis(list),
-                                statisticsCalc: (listA, listB) => StatisticsTools.statisticsCalc(listA, listB),
-                                radicalFunctionAnalysis: (z, n) => RadicalFunctionTools.radicalFunctionAnalysis(z, n),
+                                powerFunctionAnalysis: (list, functions) => PowerFunctionTools.powerFunctionAnalysis(list, functions),
+                                statisticsCalc: (listA, listB, functions) => StatisticsTools.statisticsCalc(listA, listB, functions),
+                                radicalFunctionAnalysis: (z, n, functions) => RadicalFunctionTools.radicalFunctionAnalysis(z, n, functions),
                                 valueList: (f, g, start, step, end, cancellationSignal) =>
                                     FuncValueListTools.valueListCancellable(f, g, start, step, end, cancellationSignal),
                                 exec: async (expr, {
@@ -1172,11 +1172,12 @@
                  *
                  * @param {Array<string|number|bigint|BigNumber|ComplexNumber|Array>} list - 长度固定为 5、按降幂排列的
                  *   实系数（对应 ax⁴ + bx³ + cx² + dx + e，低次项须以 0 填充）；参数通过结构化克隆传入 Worker，调用期间不会修改主线程数组。
+                 * @param {{f?:string,g?:string}} [functions] - 本次系数表达式可调用的自定义函数。
                  * @returns {Promise<PowerFunctionAnalysisResult>} 与同步分析器完全同构的结果；区间、点和根均已
                  *   格式化为字符串，哨兵值的含义见 `PowerFunctionAnalysisResult`。
                  */
-                static powerFunctionAnalysis(list) {
-                    return this._dispatch('powerFunctionAnalysis', [list]);
+                static powerFunctionAnalysis(list, functions) {
+                    return this._dispatch('powerFunctionAnalysis', [list, functions]);
                 }
 
                 /**
@@ -1186,11 +1187,12 @@
                  *   相同索引组成一个观测点。
                  * @param {Array<ComplexNumber|string|number>} listB - 非空实数因变量样本；样本数量决定可拟合的
                  *   回归阶数，传输后主线程中的数组仍保持可用。
+                 * @param {{f?:string,g?:string}} [functions] - 本次样本表达式可调用的自定义函数。
                  * @returns {Promise<StatisticsAnalysisResult>} 与同步统计器完全同构的固定字段对象；所有七种
                  *   回归模型即使不可计算也保留各自的 `RegressionModelResult` 占位结构。
                  */
-                static statisticsCalc(listA, listB) {
-                    return this._dispatch('statisticsCalc', [listA, listB]);
+                static statisticsCalc(listA, listB, functions) {
+                    return this._dispatch('statisticsCalc', [listA, listB, functions]);
                 }
 
                 /**
@@ -1199,11 +1201,12 @@
                  * @param {ComplexNumber|string|number|bigint|BigNumber|Array} z - 任意可解析的实数或复数被开方数。
                  * @param {ComplexNumber|string|number|bigint|BigNumber|Array} n - 经精度修正后必须为纯实正整数；
                  *   过大的 `n` 仍计算通式，但数值解只返回配置允许的前若干项。
+                 * @param {{f?:string,g?:string}} [functions] - 被开方数和根指数可调用的自定义函数。
                  * @returns {Promise<{z:string,n:string,formula:string,kRange:[string,string],numericalResults:Array<string>,overflow:boolean}>}
                  *   规范化输入、含 `[k]` 的根通式、完整序号范围、受展示上限约束的数值根以及截断标记。
                  */
-                static radicalFunctionAnalysis(z, n) {
-                    return this._dispatch('radicalFunctionAnalysis', [z, n]);
+                static radicalFunctionAnalysis(z, n, functions) {
+                    return this._dispatch('radicalFunctionAnalysis', [z, n, functions]);
                 }
 
                 /**

@@ -568,6 +568,14 @@
             }
         }
 
+        /** 取已提交的函数定义，供本次预览、语法检查或正式计算使用。 */
+        static get customFunctions() {
+            return {
+                f: HtmlTools.deleteIllegal(this.screenData['2_00']),
+                g: HtmlTools.deleteIllegal(this.screenData['2_01'])
+            };
+        }
+
         /**
          * 各输入目标的草稿，独立于已经提交的屏幕数据。
          * 键 `0` 保存表达式模式，键 `1` 保存统计表的 X、Y 草稿；其余键与 screenData 一致。
@@ -4687,6 +4695,10 @@
 
             // 提示态没有可移动的文本光标，方向键改为在模式字段或统计单元格间导航。
             if (HtmlTools.getHtml('.InputTip') || forcedMode) {
+                // 点击主输入区空白处只定位文本末尾，不能切换正在编辑的字段。
+                if (direction === 'end') {
+                    return;
+                }
                 let len, nextNum;
                 let makeValue;
                 switch (currentMode) {
@@ -5335,8 +5347,7 @@
                 const result = await WorkerTools.exec(currentInput, {
                     calcAcc: PageConfig.ACC_MODE_0.globalCalcAccuracy,
                     outputAcc: PageConfig.ACC_MODE_0.outputAccuracy,
-                    f: HtmlTools.deleteIllegal(PageConfig.screenData['2_00']),
-                    g: HtmlTools.deleteIllegal(PageConfig.screenData['2_01'])
+                    ...PageConfig.customFunctions
                 });
 
                 if (this._currentRequestId !== requestId) {
@@ -5399,10 +5410,7 @@
             let expr, result;
 
             try {
-                const realResult = await WorkerTools.exec(currentInput, {
-                    f: HtmlTools.deleteIllegal(PageConfig.screenData['2_00']),
-                    g: HtmlTools.deleteIllegal(PageConfig.screenData['2_01'])
-                });
+                const realResult = await WorkerTools.exec(currentInput, PageConfig.customFunctions);
                 if (requestId !== this.exeRequestId) {
                     return;
                 }
@@ -5422,8 +5430,7 @@
                 try {
                     const syntaxResult = await WorkerTools.exec(currentInput, {
                         calcMode: 'syntaxCheck',
-                        f: HtmlTools.deleteIllegal(PageConfig.screenData['2_00']),
-                        g: HtmlTools.deleteIllegal(PageConfig.screenData['2_01'])
+                        ...PageConfig.customFunctions
                     });
                     expr = HtmlTools.textToHtmlClass(syntaxResult.expr);
                 } catch (e) {
@@ -5503,7 +5510,7 @@
             }
 
             try {
-                const resultList = await WorkerTools.statisticsCalc(listA, listB);
+                const resultList = await WorkerTools.statisticsCalc(listA, listB, PageConfig.customFunctions);
                 if (requestId !== this.exeRequestId) {
                     return;
                 }
@@ -5552,8 +5559,7 @@
             headInit.classList.add('_f_');
             headInit.classList.remove('_g_');
 
-            const fx = PageConfig.screenData['2_00'];
-            const gx = PageConfig.screenData['2_01'];
+            const {f: fx, g: gx} = PageConfig.customFunctions;
 
             const start = PageConfig.screenData['2_10'];
             const step = PageConfig.screenData['2_12'];
@@ -5760,7 +5766,7 @@
             }
 
             try {
-                const result = await WorkerTools.powerFunctionAnalysis(list);
+                const result = await WorkerTools.powerFunctionAnalysis(list, PageConfig.customFunctions);
                 if (requestId !== this.exeRequestId) {
                     return;
                 }
@@ -5842,7 +5848,7 @@
             const content41 = HtmlTools.getHtml('#print_content_4_content_1');
             const content42 = HtmlTools.getHtml('#print_content_4_content_2');
             try {
-                const result = await WorkerTools.radicalFunctionAnalysis(z, n);
+                const result = await WorkerTools.radicalFunctionAnalysis(z, n, PageConfig.customFunctions);
                 if (requestId !== this.exeRequestId) {
                     return;
                 }
@@ -6925,8 +6931,7 @@
                 try {
                     const syntaxResult = await WorkerTools.exec(currentInput, {
                         calcMode: 'syntaxCheck',
-                        f: HtmlTools.deleteIllegal(PageConfig.screenData['2_00']),
-                        g: HtmlTools.deleteIllegal(PageConfig.screenData['2_01'])
+                        ...PageConfig.customFunctions
                     });
 
                     expr = HtmlTools.textToHtmlClass(syntaxResult.expr);

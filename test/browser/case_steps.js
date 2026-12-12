@@ -1,5 +1,6 @@
 // 用例描述错误不能被 throws 断言当成预期的计算异常。
-class StepDefinitionError extends Error {}
+class StepDefinitionError extends Error {
+}
 
 // 步骤只需要同步计算导出，不应通过 iframe 的全局对象查找浏览器 API。
 const CORE_EXPORTS = [
@@ -72,7 +73,9 @@ export function runCaseSteps(engine, c, deepEqual) {
         }
         if (Object.hasOwn(value, "$bigint")) {
             const literal = value.$bigint;
-            if (Number.isSafeInteger(literal)) return BigInt(literal);
+            if (Number.isSafeInteger(literal)) {
+                return BigInt(literal);
+            }
             if (typeof literal !== "string" || !literal.trim()) {
                 throw new StepDefinitionError("$bigint 需要整数字符串或安全整数");
             }

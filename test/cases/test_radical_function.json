@@ -1332,15 +1332,24 @@
       "coeffs": [
         "g(-3)",
         "f(1)",
-        {"f": "[x]+1", "g": "2*f([x])"}
+        {
+          "f": "[x]+1",
+          "g": "2*f([x])"
+        }
       ],
       "expected": {
         "z": "-4",
         "n": "2",
         "formula": "2[toPolar](3.14159265359[k]+1.57079632679)",
-        "kRange": ["0", "1"],
+        "kRange": [
+          "0",
+          "1"
+        ],
         "overflow": false,
-        "numericalResults": ["2[i]", "-2[i]"]
+        "numericalResults": [
+          "2[i]",
+          "-2[i]"
+        ]
       }
     },
     {
@@ -1351,7 +1360,10 @@
         "globalCalcAccuracy": 36,
         "outputAccuracy": 12
       },
-      "coeffs": [-4, "f(1)"],
+      "coeffs": [
+        -4,
+        "f(1)"
+      ],
       "expected": {
         "error": "[MathPlus] input error: Function f is undefined or cyclically called."
       }

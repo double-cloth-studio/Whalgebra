@@ -498,8 +498,8 @@ button.jv-header:focus-visible {
     }
 
     .run-status {
-        order: 1;
         flex-basis: 100%;
+        order: 1;
     }
 
     .test-heading {

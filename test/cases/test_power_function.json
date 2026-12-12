@@ -10019,22 +10019,69 @@
         "globalCalcAccuracy": 36,
         "outputAccuracy": 12
       },
-      "coeffs": ["f(-1)", "g(-1)", "f(0)", "g(-2)", "f(-4)"],
+      "coeffs": [
+        "f(-1)",
+        "g(-1)",
+        "f(0)",
+        "g(-2)",
+        "f(-4)"
+      ],
       "functions": {
         "f": "[x]+1",
         "g": "2*f([x])"
       },
       "expected": {
         "equation": "[x]^2-2[x]-3",
-        "range": ["-4", "+inf"],
-        "increasingInterval": [["1", "+inf"]],
-        "decreasingInterval": [["-inf", "1"]],
-        "maximumPoint": [["null", "null"]],
-        "minimumPoint": [["1", "-4"]],
-        "convexInterval": [["null", "null"]],
-        "concaveInterval": [["-inf", "+inf"]],
-        "inflectionPoint": [["null", "null"]],
-        "roots": ["-1", "3"]
+        "range": [
+          "-4",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "1",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "1"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "1",
+            "-4"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "roots": [
+          "-1",
+          "3"
+        ]
       }
     }
   ]

@@ -24,16 +24,21 @@ function measureStartup() {
 }
 
 async function measureFontTransfers() {
-    const {server, port} = await createServer(PROJECT_ROOT, 0, false, () => {});
+    const {server, port} = await createServer(PROJECT_ROOT, 0, false, () => {
+    });
     try {
         for (const font of ["LXGWWenKaiMono-Regular.ttf", "LXGWWenKaiMono-Medium.ttf"]) {
             const url = `http://127.0.0.1:${port}/assets/ui/fonts/${font}`;
             const first = await fetch(url);
-            if (first.status !== 200) throw new Error(font + " 加载失败");
+            if (first.status !== 200) {
+                throw new Error(font + " 加载失败");
+            }
             const size = (await first.arrayBuffer()).byteLength;
             const etag = first.headers.get("etag");
             const second = await fetch(url, {headers: etag ? {"If-None-Match": etag} : {}});
-            if (![200, 304].includes(second.status)) throw new Error(font + " 复查失败");
+            if (![200, 304].includes(second.status)) {
+                throw new Error(font + " 复查失败");
+            }
             console.log(font, "初始字节数", size, "再次请求", second.status, "正文字节数", (await second.arrayBuffer()).byteLength);
         }
     } finally {

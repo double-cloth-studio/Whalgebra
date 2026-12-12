@@ -3008,7 +3008,7 @@
                 // 结果绝对值不超过 1，靠近零点时再按到零点的距离收紧误差要求。
                 if (angleMag >= highPrecisionAcc - CalcConfig.MAX_GLOBAL_CALC_ACCURACY) {
                     const distance = name === 'sin' ? phase
-                        : MathPlus.realMinus(MathPlus.realDivide(highPrecisionPi, highPrecisionTwo), phase);
+                                                    : MathPlus.realMinus(MathPlus.realDivide(highPrecisionPi, highPrecisionTwo), phase);
                     const resultMag = Math.min(-1, BigNumber.getMag(distance));
                     if (nearZero || phase.noiseMag + (targetAcc ?? acc) >= resultMag) {
                         console.warn('[MathPlus] Unexpected loss of precision occurred in trigonometric calculations.');
@@ -5398,12 +5398,13 @@
          *   等长。零值或负值会使部分对数/幂回归模型不可用，但不一定使全部统计失败。
          * @param {Array<ComplexNumber|string|number>} listB - 因变量样本；必须非空且只含实数，元素按索引
          *   与 `listA` 配对。样本数不足时高阶模型以 `error` 占位。
+         * @param {{f?:string,g?:string}} [functions] - 本次样本表达式可调用的自定义函数。
          * @returns {StatisticsAnalysisResult} 完整统计结果。所有直接数值字段均已转换为显示字符串；
          *   模型不满足定义域、样本不足或设计矩阵不满列秩时，不删除模型字段，而是在对应
          *   `parameter`、`regressionEquation`、`R2` 中保留 `error`，便于 UI 使用固定结构渲染。
          * @throws {Error} 数据长度不一致、包含复数或不足以拟合时抛出。
          */
-        static statisticsCalc(listA, listB) {
+        static statisticsCalc(listA, listB, {f, g} = {}) {
             if (listA.length !== listB.length) {
                 throw new Error('[StatisticsTools] Data mismatch.');
             }
@@ -5415,12 +5416,13 @@
             listA = [...listA];
             listB = [...listB];
 
+            const functions = {f, g};
             for (let i = 0; i < listA.length; i++) {
                 if (typeof listA[i] === 'string') {
-                    listA[i] = MathPlus.calc(listA[i])[0];
+                    listA[i] = MathPlus.calc(listA[i], functions)[0];
                 }
                 if (typeof listB[i] === 'string') {
-                    listB[i] = MathPlus.calc(listB[i])[0];
+                    listB[i] = MathPlus.calc(listB[i], functions)[0];
                 }
             }
             for (let i = 0; i < listA.length; i++) {
@@ -6366,28 +6368,20 @@
          * @param {Array<string|number|bigint|BigNumber|ComplexNumber|Array>} list - 长度固定为 5、按降幂排列的
          *   实系数 `[a, b, c, d, e]`（对应 ax⁴ + bx³ + cx² + dx + e，低次多项式的高次项须以 0 填充）。
          *   前导零会自动降阶，消除自身舍入噪声后仍非零的虚部会拒绝整次分析，输入数组不会被排序或改写。
+         * @param {{f?:string,g?:string}} [functions] - 本次系数表达式可调用的自定义函数。
          * @returns {PowerFunctionAnalysisResult} 字段固定的分析结果；低次多项式不适用的区间或点仍以
          *   `[['null','null']]` 保留，避免 UI 按次数猜测缺失字段。所有边界、坐标和根均为显示字符串。
          * @throws {Error} 系数包含复数时抛出。
          */
-        static powerFunctionAnalysis(list) {
+        static powerFunctionAnalysis(list, {f, g} = {}) {
             const result = {};
             // 校验前只消除虚部自身的舍入噪声，显示时再归整其他微小分量。
-            const
-                inputA = Public.realInputCorrect(MathPlus.calc(list[0])[0]),
-                inputB = Public.realInputCorrect(MathPlus.calc(list[1])[0]),
-                inputC = Public.realInputCorrect(MathPlus.calc(list[2])[0]),
-                inputD = Public.realInputCorrect(MathPlus.calc(list[3])[0]),
-                inputE = Public.realInputCorrect(MathPlus.calc(list[4])[0]);
-            if (!inputA.onlyReal || !inputB.onlyReal || !inputC.onlyReal || !inputD.onlyReal || !inputE.onlyReal) {
+            const coefficients = [0, 1, 2, 3, 4].map(i =>
+                Public.realInputCorrect(MathPlus.calc(list[i], {f, g})[0]));
+            if (coefficients.some(value => !value.onlyReal)) {
                 throw new Error('[PowerFunctionTools] Complex number appear in the input.');
             }
-            const
-                a = inputA.re,
-                b = inputB.re,
-                c = inputC.re,
-                d = inputD.re,
-                e = inputE.re;
+            const [a, b, c, d, e] = coefficients.map(value => value.re);
             result.equation = Public.funcToString([e, d, c, b, a], 'powerFunc');
 
             if (!a.isZero()) {
@@ -6608,6 +6602,7 @@
          *   规范化后的 `z` 字符串、通式以及按 `k` 排列的数值根。
          * @param {ComplexNumber|string|number} n - 消除虚部自身舍入噪声后须为纯实数，再经整数修正成为严格正整数；`n` 个不同根中
          *   最多展示 `CalcConfig.RADICAL_FUNCTION_MAX_SHOW_RESULTS` 个，其余通过 `overflow` 标记。
+         * @param {{f?:string,g?:string}} [functions] - 被开方数和根指数可调用的自定义函数。
          * @returns {{z:string, n:string, formula:string, kRange:[string,string], numericalResults:Array<string>, overflow:boolean}}
          *   固定结构的根分析结果：`z`、`n` 是规范化输入；`formula` 是含 `[k]` 的极坐标通式；
          *   非零被开方数的 `kRange` 为 `['0', String(n-1)]`，`numericalResults[i]` 对应 `k=i`；
@@ -6615,10 +6610,10 @@
          *   `kRange` 为 `['0', '0']`，`overflow` 为 false。
          * @throws {Error} n 不是正整数时抛出。
          */
-        static radicalFunctionAnalysis(z, n) {
+        static radicalFunctionAnalysis(z, n, {f, g} = {}) {
             // 开方会放大零点附近的残差，通式与数值解须基于同一个修正后的被开方数。
-            z = Public.cleanNoise(MathPlus.calc(z)[0]);
-            n = Public.realInputCorrect(MathPlus.calc(n)[0]);
+            z = Public.cleanNoise(MathPlus.calc(z, {f, g})[0]);
+            n = Public.realInputCorrect(MathPlus.calc(n, {f, g})[0]);
 
             // 先消除虚部自身噪声并验证实数类型，再修正实数整数的计算误差。
             if (!n.onlyReal) {
@@ -6743,11 +6738,29 @@
         static* _sample(f, g, start, step, end, onStep) {
             const acc = CalcConfig.globalCalcAccuracy;
             const formatOptions = {acc: CalcConfig.outputAccuracy, printMode: CalcConfig.globalPrintMode};
-            // 校验前只消除虚部自身噪声，精确的微小虚部同样属于复数。
-            start = Public.realInputCorrect(MathPlus.calc(start, {acc})[0]);
-            step = Public.realInputCorrect(MathPlus.calc(step, {acc})[0]);
-            end = Public.realInputCorrect(MathPlus.calc(end, {acc})[0]);
+            const rangeCodes = [start, step, end].map(expr => MathPlus.compile(expr, {acc}).rpn);
 
+            // 范围表达式和逐点求值共用编译结果，未被引用的无效函数只影响自身一列。
+            const compileBody = (body) => {
+                if (body == null || (typeof body === 'string' && body.trim() === '')) {
+                    return undefined;
+                }
+
+                try {
+                    return MathPlus.compile(body, {acc});
+                } catch {
+                    return undefined;
+                }
+            };
+            const compiledF = compileBody(f);
+            const compiledG = f === g ? compiledF : compileBody(g);
+            const evaluateRange = precision => {
+                const context = {f: compiledF, g: compiledG, acc: precision};
+                return rangeCodes.map(rpn => Public.realInputCorrect(MathPlus.evalRPN(rpn, context)));
+            };
+
+            // 校验前只消除虚部自身噪声，精确的微小虚部同样属于复数。
+            [start, step, end] = evaluateRange(acc);
             if (!start.onlyReal || !step.onlyReal || !end.onlyReal) {
                 throw new Error('[FuncValueListTools] Complex number appear in the input.');
             }
@@ -6765,19 +6778,6 @@
             const maxCount = CalcConfig.VALUE_LIST_MAX_SHOW_RESULTS;
             const range = MathPlus.minus(end, start);
 
-            // 缺失、空白或无法编译的函数体统一留空，逐点格式化时写入错误标记。
-            const compileBody = (body) => {
-                if (body == null || (typeof body === 'string' && body.trim() === '')) {
-                    return undefined;
-                }
-                try {
-                    return MathPlus.compile(body, {acc});
-                } catch {
-                    return undefined;
-                }
-            };
-            const compiledF = compileBody(f);
-            const compiledG = f === g ? compiledF : compileBody(g);
             const contextF = {g: compiledG, acc};
             const contextG = {f: compiledF, acc};
 
@@ -6797,16 +6797,45 @@
             let k = 0;
             let offset = new ComplexNumber(0, {acc});
             let currentX = start;
-            // 同时检查位移和采样值，防止加法舍入回终点或区间长度舍入放过越界点。
-            const isWithinRange = () => !MathPlus.minus(offset, range).re.isPositive()
-                && !MathPlus.minus(currentX, end).re.isPositive();
+            // 只复核首个疑似因舍入越界的点。额外八位覆盖噪声保护位和三位采样序号，
+            // 使当前精度下真实存在的微小间隔不会被当成舍入残差。
+            const reachesEndpoint = () => {
+                if (range.isZero() || Public.cleanNoise(step).isZero()
+                    || [start, step, end].every(value => value.re.noiseMag === -Infinity)) {
+                    return false;
+                }
 
-            while (k < maxCount && isWithinRange()) {
-                // 显示与代入共用同一采样点，保持区间判断和下一步位移的原始精度。
-                const sample = Public.cleanNoise(currentX);
+                const checkAcc = acc + 8;
+                const [left, increment, right] = evaluateRange(checkAcc);
+                const distance = MathPlus.times(increment, new BigNumber(k, {acc: checkAcc}));
+                return Public.cleanNoise(MathPlus.minus(distance, MathPlus.minus(right, left))).isZero()
+                    && Public.cleanNoise(MathPlus.minus(MathPlus.plus(left, distance), right)).isZero();
+            };
+
+            while (true) {
+                // 两项都要检查，防止加法舍入回终点或区间长度舍入放过越界点。
+                const offsetDiff = MathPlus.minus(offset, range).re;
+                const sampleDiff = MathPlus.minus(currentX, end).re;
+                const pastEnd = offsetDiff.isPositive() || sampleDiff.isPositive();
+                if (pastEnd && (Public.cleanNoise(offsetDiff).isPositive()
+                    || Public.cleanNoise(sampleDiff).isPositive() || !reachesEndpoint())) {
+                    break;
+                }
+                if (k === maxCount) {
+                    varList.push('[print_content_omit]');
+                    resultF.push('[not_applicable]');
+                    resultG.push('[not_applicable]');
+                    break;
+                }
+
+                // 显示和代入共用修正后的终点，且最多补回这一个采样点。
+                const sample = Public.cleanNoise(pastEnd ? end : currentX);
                 varList.push(Public.idealizationToString(sample, formatOptions));
                 resultF.push(formatValue(compiledF, contextF, sample));
                 resultG.push(formatValue(compiledG, contextG, sample));
+                if (pastEnd) {
+                    break;
+                }
 
                 k++;
                 // 用 start + k * step 替代连续累加，消除长区间误差漂移。
@@ -6815,12 +6844,6 @@
                 if (onStep?.()) {
                     yield;
                 }
-            }
-
-            if (k === maxCount && isWithinRange()) {
-                varList.push('[print_content_omit]');
-                resultF.push('[not_applicable]');
-                resultG.push('[not_applicable]');
             }
 
             return {

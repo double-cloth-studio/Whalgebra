@@ -64,12 +64,14 @@ test("第二个目录被外部进程创建时回滚第一个输出并保留新�
     await mkdir(outputDir);
     await writeFile(path.join(inputDir, "icon.svg"), "<svg/>");
     await writeFile(path.join(outputDir, "old.css"), "旧内容");
-    await assert.rejects(compressSvg({inputDir, outputDir, tempDir, logger(line) {
-        if (line.includes(" DONE ")) {
-            mkdirSync(tempDir);
-            writeFileSync(path.join(tempDir, "external.svg"), "外部内容");
+    await assert.rejects(compressSvg({
+        inputDir, outputDir, tempDir, logger(line) {
+            if (line.includes(" DONE ")) {
+                mkdirSync(tempDir);
+                writeFileSync(path.join(tempDir, "external.svg"), "外部内容");
+            }
         }
-    }}), {code: "OUTPUT_BUSY"});
+    }), {code: "OUTPUT_BUSY"});
     assert.equal(await readFile(path.join(outputDir, "old.css"), "utf8"), "旧内容");
     assert.equal(await readFile(path.join(tempDir, "external.svg"), "utf8"), "外部内容");
     assert.deepEqual((await readdir(directory)).sort(), ["css", "input", "svg"]);
@@ -80,7 +82,10 @@ test("输入为空、无效或发布失败时保留上一批 SVG 产物", async 
     const inputDir = path.join(directory, "input");
     const outputDir = path.join(directory, "css");
     const tempDir = path.join(directory, "svg");
-    const options = {inputDir, outputDir, tempDir, logger() {}, colors: false};
+    const options = {
+        inputDir, outputDir, tempDir, logger() {
+        }, colors: false
+    };
     await mkdir(outputDir);
     const oldCss = path.join(outputDir, "old.css");
     await writeFile(oldCss, "上一批 CSS");
@@ -91,10 +96,14 @@ test("输入为空、无效或发布失败时保留上一批 SVG 产物", async 
     await assert.rejects(compressSvg(options), {code: "NO_VALID_SVG"});
 
     await writeFile(path.join(inputDir, "ok.svg"), '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h2v2z"/></svg>');
-    await assert.rejects(compressSvg({...options, logger(line) {
-        // 模拟第二个目标在生成期间被占用，触发第一个目标的回滚。
-        if (line.includes(" DONE ")) writeFileSync(tempDir, "外部文件");
-    }}), {code: "INVALID_OUTPUT_DIRECTORY"});
+    await assert.rejects(compressSvg({
+        ...options, logger(line) {
+            // 模拟第二个目标在生成期间被占用，触发第一个目标的回滚。
+            if (line.includes(" DONE ")) {
+                writeFileSync(tempDir, "外部文件");
+            }
+        }
+    }), {code: "INVALID_OUTPUT_DIRECTORY"});
     assert.equal(await readFile(oldCss, "utf8"), "上一批 CSS");
     assert.equal(await readFile(tempDir, "utf8"), "外部文件");
     assert.deepEqual((await readdir(directory)).sort(), ["css", "input", "svg"]);
@@ -110,7 +119,10 @@ test("混合输入只统计成功项，并为同名 CSS 选择器分配稳定后
     await writeFile(path.join(inputDir, "a_b.SVG"), source);
     await writeFile(path.join(inputDir, "a b.svg"), source);
     await writeFile(path.join(inputDir, "broken.svg"), "<svg>");
-    const options = {inputDir, outputDir, tempDir, logger() {}, colors: false};
+    const options = {
+        inputDir, outputDir, tempDir, logger() {
+        }, colors: false
+    };
     const result = await compressSvg(options);
     assert.equal(result.successCount, 2);
     assert.equal(result.totalFiles, 3);

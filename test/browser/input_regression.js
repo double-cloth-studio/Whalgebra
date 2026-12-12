@@ -35,7 +35,7 @@ export function runInputRegressions() {
             // 提示态下，方向键仍须能够主动切换字段。
             document.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight'}));
             results[field] = PageConfig.subModes[mode] === '1'
-                ? 'passed' : 'ArrowRight did not select the next field.';
+                             ? 'passed' : 'ArrowRight did not select the next field.';
         }
     } finally {
         // 入口已确认没有保存的模式或选区，只移除本次验证生成的记录。

@@ -9349,9 +9349,18 @@
         "outputAccuracy": 12
       },
       "coeffs": [
-        ["f(-1)", "f(1)"],
-        ["g(-1)", "g(1)"],
-        {"f": "[x]+1", "g": "2*f([x])"}
+        [
+          "f(-1)",
+          "f(1)"
+        ],
+        [
+          "g(-1)",
+          "g(1)"
+        ],
+        {
+          "f": "[x]+1",
+          "g": "2*f([x])"
+        }
       ],
       "expected": {
         "n": "2",
@@ -9376,43 +9385,65 @@
         "r": "1",
         "bestModel": "linear",
         "linear": {
-          "parameter": ["0", "2"],
+          "parameter": [
+            "0",
+            "2"
+          ],
           "R2": "1",
           "regressionEquation": "2[x]",
           "model": "linear"
         },
         "square": {
-          "parameter": ["error", "error", "error"],
+          "parameter": [
+            "error",
+            "error",
+            "error"
+          ],
           "R2": "error",
           "regressionEquation": "error",
           "model": "square"
         },
         "ln": {
-          "parameter": ["error", "error"],
+          "parameter": [
+            "error",
+            "error"
+          ],
           "regressionEquation": "error",
           "R2": "error",
           "model": "ln"
         },
         "axb": {
-          "parameter": ["error", "error"],
+          "parameter": [
+            "error",
+            "error"
+          ],
           "regressionEquation": "error",
           "R2": "error",
           "model": "axb"
         },
         "exp": {
-          "parameter": ["error", "error"],
+          "parameter": [
+            "error",
+            "error"
+          ],
           "regressionEquation": "error",
           "R2": "error",
           "model": "exp"
         },
         "abx": {
-          "parameter": ["error", "error"],
+          "parameter": [
+            "error",
+            "error"
+          ],
           "regressionEquation": "error",
           "R2": "error",
           "model": "abx"
         },
         "reciprocal": {
-          "parameter": ["error", "error"],
+          "parameter": [
+            "error",
+            "error"
+          ],
           "regressionEquation": "error",
           "R2": "error",
           "model": "reciprocal"

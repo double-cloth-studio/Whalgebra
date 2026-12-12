@@ -34,7 +34,9 @@ export function resolvePhysicalPath(value) {
     // 仅拼接尚不存在的路径段。悬空链接本身存在，原生解析会报告无法解析。
     while (!lstatSync(current, {throwIfNoEntry: false})) {
         const parent = path.dirname(current);
-        if (parent === current) break;
+        if (parent === current) {
+            break;
+        }
         missing.push(path.basename(current));
         current = parent;
     }
@@ -119,8 +121,12 @@ function publishDirectories(stages) {
         const errors = [publishError];
         for (const stage of [...stages].reverse()) {
             try {
-                if (stage.published) renameSync(stage.target, stage.output);
-                if (stage.backedUp) renameSync(stage.backup, stage.target);
+                if (stage.published) {
+                    renameSync(stage.target, stage.output);
+                }
+                if (stage.backedUp) {
+                    renameSync(stage.backup, stage.target);
+                }
             } catch (error) {
                 stage.keepWorkspace = true;
                 errors.push(error);
@@ -139,7 +145,7 @@ const activeBuilds = new Set();
 
 function conflictsWith(active, next) {
     return active.outputs.some((output) => next.outputs.some((other) => overlaps(output, other))
-        || next.inputs.some((input) => isSameOrAncestor(output, input)))
+            || next.inputs.some((input) => isSameOrAncestor(output, input)))
         || next.outputs.some((output) => active.inputs.some((input) => isSameOrAncestor(output, input)));
 }
 
@@ -190,7 +196,9 @@ export async function withStagedDirectories(outputPaths, {force = false, logger 
     } finally {
         try {
             for (const stage of stages) {
-                if (stage.keepWorkspace) continue;
+                if (stage.keepWorkspace) {
+                    continue;
+                }
                 await rm(stage.workspace, {recursive: true, force: true}).catch((error) => {
                     logger(`无法清理构建临时目录 ${stage.workspace}: ${error.message}`);
                 });

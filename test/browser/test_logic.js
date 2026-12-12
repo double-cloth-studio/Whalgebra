@@ -46,7 +46,7 @@ export async function loadWhalgebraTestSuites({signal, fetch: read = globalThis.
             throw new Error(`${TEST_SUITES_URL} 中的测试集编号无效或重复：${suite?.id}`);
         }
         const validFile = suite.id === BENCHMARK_ID ? suite.file === null && !suite.includeInAll
-            : typeof suite.file === "string" && /^[^/\\:]+\.json$/u.test(suite.file);
+                                                    : typeof suite.file === "string" && /^[^/\\:]+\.json$/u.test(suite.file);
         if (!validFile || typeof suite.includeInAll !== "boolean" || typeof suite.title !== "string" || !suite.title.trim()) {
             throw new Error(`${TEST_SUITES_URL} 中测试集 ${suite.id} 的标题、文件名或 includeInAll 无效。`);
         }

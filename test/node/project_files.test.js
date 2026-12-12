@@ -6,7 +6,8 @@ import {createServer} from "../../tools/server/run_server.js";
 import {PROJECT_ROOT} from "./helpers/temp_directory.js";
 
 test("工作台、测试页和工具页的本地资源及表单端点可用", async (t) => {
-    const {server, port} = await createServer(PROJECT_ROOT, 0, false, () => {});
+    const {server, port} = await createServer(PROJECT_ROOT, 0, false, () => {
+    });
     t.after(() => new Promise((resolve) => server.close(resolve)));
     const base = `http://127.0.0.1:${port}/`;
     const checked = new Set();
@@ -17,7 +18,9 @@ test("工作台、测试页和工具页的本地资源及表单端点可用", as
         assert.match(html, /<title>[^<]+Whalgebra<\/title>/u);
         for (const [, ref] of html.matchAll(/\b(?:src|href)="([^"]+)"/gu)) {
             const target = new URL(ref, page.url);
-            if (target.origin !== new URL(base).origin || checked.has(target.href)) continue;
+            if (target.origin !== new URL(base).origin || checked.has(target.href)) {
+                continue;
+            }
             checked.add(target.href);
             const response = await fetch(target, {method: "HEAD"});
             assert.equal(response.status, 200, `${entry} 中的 ${ref} 不可用`);
@@ -35,7 +38,9 @@ test("工作台、测试页和工具页的本地资源及表单端点可用", as
 test("项目文档的相对链接和标题锚点有效", async () => {
     const files = ["README.md", "AGENTS.md", "tools/README.md", "test/README.md"];
     for (const name of await readdir(path.join(PROJECT_ROOT, "docs"))) {
-        if (name.endsWith(".md")) files.push("docs/" + name);
+        if (name.endsWith(".md")) {
+            files.push("docs/" + name);
+        }
     }
     for (const file of files) {
         const absolute = path.join(PROJECT_ROOT, file);
@@ -46,7 +51,9 @@ test("项目文档的相对链接和标题锚点有效", async () => {
             const [relative, fragment] = decodeURIComponent(link).split("#");
             const target = relative ? path.resolve(path.dirname(absolute), relative) : absolute;
             const message = `${file} 中的链接无效：${link}`;
-            await access(target).catch((cause) => { throw new Error(message, {cause}); });
+            await access(target).catch((cause) => {
+                throw new Error(message, {cause});
+            });
             if (fragment && target.endsWith(".md")) {
                 const markdown = await readFile(target, "utf8");
                 const ids = Array.from(markdown.matchAll(/^#+ (.+)$/gmu), ([, title]) =>

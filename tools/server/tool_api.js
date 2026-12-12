@@ -128,7 +128,9 @@ export function createToolHandler({lanPreview}) {
             const result = await route.run(body, (message) => logs.push(String(message)));
             sendJson(response, 200, {ok: true, result, logs});
         } catch (error) {
-            if (response.destroyed) return;
+            if (response.destroyed) {
+                return;
+            }
             const status = {OUTPUT_EXISTS: 409, OUTPUT_BUSY: 409, BODY_TOO_LARGE: 413}[error.code] ?? 400;
             fail(response, status, error.code || "TOOL_ERROR", error.message, logs);
         } finally {

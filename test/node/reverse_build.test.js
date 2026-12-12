@@ -17,7 +17,9 @@ test("逆向构建 CLI 取消时保留旧目录，确认后采用明确指定的
     for (const input of ["n\n", "y\n"]) {
         const run = spawnSync(process.execPath, command, {cwd: directory, input, encoding: "utf8", timeout: 10_000});
         assert.equal(run.status, 0, run.error?.message ?? run.stderr);
-        if (input === "n\n") assert.equal(await readFile(html, "utf8"), "旧内容");
+        if (input === "n\n") {
+            assert.equal(await readFile(html, "utf8"), "旧内容");
+        }
     }
     assert.equal(await readFile(path.join(directory, "preview", "js", "main.js"), "utf8"), "  run()  ");
 });
@@ -35,14 +37,19 @@ test("重复标签名跳过显式序号，保留不同内容并避开设备文�
     const outputDir = path.join(directory, "out");
     const ids = ["app", "app_1", "app", "app", "app_1", "CON", "lpt¹.txt"];
     await writeFile(inputFile, ids.map((id, i) => `<script id="${id}">${i}</script>`).join(""));
-    const {outputHtmlPath, jsCount} = await reverseBuild({inputFile, outputDir, logger() {}});
+    const {outputHtmlPath, jsCount} = await reverseBuild({
+        inputFile, outputDir, logger() {
+        }
+    });
     assert.equal(jsCount, ids.length);
     const html = await readFile(outputHtmlPath, "utf8");
     const names = [...html.matchAll(/src="\.\/js\/([^"]+)"/gu)].map((match) => match[1]);
     assert.deepEqual(names.slice(0, 5), ["app.js", "app_1.js", "app_2.js", "app_3.js", "app_1_1.js"]);
     assert.equal(names.length, ids.length);
     for (const [i, name] of names.entries()) {
-        if (i >= 5) assert.match(name, /^extracted_[a-f0-9]{8}\.js$/u);
+        if (i >= 5) {
+            assert.match(name, /^extracted_[a-f0-9]{8}\.js$/u);
+        }
         assert.equal(await readFile(path.join(outputDir, "js", name), "utf8"), String(i));
     }
 });
@@ -72,7 +79,10 @@ test("并发发布隔离同一目录、嵌套目录和路径别名，失败后�
     await mkdir(input);
     await writeFile(inputFile, "<script>1</script>");
     await writeFile(otherFile, "<style>body{}</style>");
-    const options = {inputFile: otherFile, force: true, logger() {}};
+    const options = {
+        inputFile: otherFile, force: true, logger() {
+        }
+    };
     await assert.rejects(withStagedDirectories([output], {inputPath: inputFile}, async () => {
         for (const outputDir of [output, parent, path.join(output, "sub"), path.join(alias, "out"), input]) {
             await assert.rejects(reverseBuild({...options, outputDir}), {code: "OUTPUT_BUSY"});
@@ -161,9 +171,13 @@ test("强制逆向构建在输入无效或提取失败时保留旧产物", async
         code: "INPUT_NOT_FOUND"
     });
     await assert.rejects(reverseBuild({...options, inputFile: inputDir}), {code: "INVALID_INPUT_FILE"});
-    await assert.rejects(reverseBuild({...options, inputFile, logger(line) {
-        if (line.includes("[CSS]")) throw new Error("测试中断提取");
-    }}), /测试中断提取/u);
+    await assert.rejects(reverseBuild({
+        ...options, inputFile, logger(line) {
+            if (line.includes("[CSS]")) {
+                throw new Error("测试中断提取");
+            }
+        }
+    }), /测试中断提取/u);
 
     assert.equal(await readFile(oldFile, "utf8"), "旧产物");
     assert.deepEqual(await readdir(outputDir), ["index.html"]);
@@ -184,7 +198,10 @@ test("拆分时区分属性、注释与原文元素，保留显式缩进和可�
     const script = '\n    const example = "<!--";\n';
     await writeFile(inputFile, untouched + `<script data-note="a > b src=ignored" id="a#b">${script}</script>
 <style media="screen and (width &gt; 0px)">body{}</style><script id="${"a".repeat(300)}">1</script>`);
-    const result = await reverseBuild({inputFile, outputDir, noDedent: true, logger() {}});
+    const result = await reverseBuild({
+        inputFile, outputDir, noDedent: true, logger() {
+        }
+    });
     assert.equal(result.cssCount, 1);
     assert.equal(result.jsCount, 2);
     const html = await readFile(result.outputHtmlPath, "utf8");
@@ -201,7 +218,10 @@ test("逆向构建识别以双点开头的普通子目录，并保护现有的�
     await mkdir(nested);
     const inputFile = path.join(nested, "input.html");
     await writeFile(inputFile, "<style>body{}</style>");
-    const options = {inputFile, force: true, logger() {}};
+    const options = {
+        inputFile, force: true, logger() {
+        }
+    };
     await assert.rejects(reverseBuild({...options, outputDir: directory}), {code: "UNSAFE_OUTPUT"});
     const outputFile = path.join(directory, "keep.txt");
     await writeFile(outputFile, "保留内容");

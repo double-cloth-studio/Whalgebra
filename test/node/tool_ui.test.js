@@ -10,7 +10,10 @@ const [sharedScript, toolScript, logScript] = await Promise.all(["shared", "tool
 function createPage(globals) {
     const page = vm.createContext({
         AbortSignal,
-        document: {readyState: "loading", addEventListener() {}},
+        document: {
+            readyState: "loading", addEventListener() {
+            }
+        },
         ...globals
     });
     page.window = page;
@@ -76,12 +79,22 @@ test("请求和响应体读取均受超时约束，主动中止保留原始原�
 test("文件模式禁用全部服务入口，局域网预览仍允许进入测试控制台", async () => {
     for (const isFile of [true, false]) {
         const status = {dataset: {}, querySelector: () => null};
-        const link = () => ({enabled: true, removeAttribute() { this.enabled = false; }, setAttribute() {}});
+        const link = () => ({
+            enabled: true, removeAttribute() {
+                this.enabled = false;
+            }, setAttribute() {
+            }
+        });
         const consoleLink = link();
         const toolLink = link();
         const document = {
             readyState: "complete",
-            body: {classList: {add() {}}},
+            body: {
+                classList: {
+                    add() {
+                    }
+                }
+            },
             querySelector: () => status,
             querySelectorAll: (selector) => selector === "[data-server-only=tool]" ? [toolLink] : [consoleLink, toolLink]
         };
@@ -98,22 +111,43 @@ test("文件模式禁用全部服务入口，局域网预览仍允许进入测�
 });
 
 function createToolPage(fetch, confirm) {
-    const submitButton = {setAttribute() {}, removeAttribute() {}};
-    const retryButton = {addEventListener(_, fn) { this.click = fn; }};
+    const submitButton = {
+        setAttribute() {
+        }, removeAttribute() {
+        }
+    };
+    const retryButton = {
+        addEventListener(_, fn) {
+            this.click = fn;
+        }
+    };
     const status = {dataset: {}, querySelector: () => null};
     const records = [];
-    const log = {replaceChildren() { records.length = 0; }};
+    const log = {
+        replaceChildren() {
+            records.length = 0;
+        }
+    };
     const input = {disabled: false};
     const form = {
         dataset: {endpoint: "/api/tools/reverse-build"},
         hasAttribute: (name) => name === "data-confirm-overwrite",
         querySelector: (name) => name.includes("submit") ? submitButton : retryButton,
         querySelectorAll: (name) => name === "input:enabled" ? [input] : [{name: "force", checked: false}],
-        addEventListener(_, fn) { this.submit = () => fn({preventDefault() {}}); }
+        addEventListener(_, fn) {
+            this.submit = () => fn({
+                preventDefault() {
+                }
+            });
+        }
     };
-    const page = createPage({fetch, confirm, FormData: class {
-        entries() { return [["outputDir", "tmp/example"]]; }
-    }});
+    const page = createPage({
+        fetch, confirm, FormData: class {
+            entries() {
+                return [["outputDir", "tmp/example"]];
+            }
+        }
+    });
     const nodes = {"[data-tool-form]": form, "[data-tool-log]": log, "[data-tool-status]": status};
     page.document = {querySelector: (name) => nodes[name]};
     page.WhalgebraUI.createLogConsole = () => ({addLog: (tag, text, level) => records.push({tag, text, level})});
@@ -203,8 +237,12 @@ test("批量日志每帧最多读取一次滚动高度，暂停时不会被已�
     const frames = [];
     const element = () => ({
         childNodes: [],
-        appendChild(node) { this.childNodes.push(node); },
-        append(...nodes) { this.childNodes.push(...nodes); }
+        appendChild(node) {
+            this.childNodes.push(node);
+        },
+        append(...nodes) {
+            this.childNodes.push(...nodes);
+        }
     });
     const page = createPage({requestAnimationFrame: (callback) => frames.push(callback)});
     page.document.createElement = element;
@@ -212,7 +250,12 @@ test("批量日志每帧最多读取一次滚动高度，暂停时不会被已�
     let reads = 0;
     const output = element();
     Object.defineProperty(output, "scrollHeight", {get: () => ++reads});
-    const button = {addEventListener(_, fn) { this.click = fn; }, setAttribute() {}};
+    const button = {
+        addEventListener(_, fn) {
+            this.click = fn;
+        }, setAttribute() {
+        }
+    };
     const logger = page.WhalgebraUI.createLogConsole(output, {autoScrollButton: button});
     for (let i = 0; i < 1_000; i += 1) {
         logger.addLog("INFO", `文件 %c${i}.svg`);
