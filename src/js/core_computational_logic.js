@@ -1609,7 +1609,7 @@
         }
 
         /**
-         * 比较至多三个十进制项的和与零，只对齐数量级接近的项。
+         * 比较至多四个十进制项的和与零，只对齐数量级接近的项。
          * @private
          * @param {Array<[bigint, bigint]>} terms - 各项的尾数和十进制指数。
          * @returns {bigint} 和的符号，为 -1n、0n 或 1n。
@@ -1745,8 +1745,21 @@
             const [ar, tailRe] = split(inputA.re);
             const [ai, tailIm] = split(inputA.im);
 
+            const magB = Math.max(BigNumber.getMag(inputB.re), BigNumber.getMag(inputB.im));
+            const divisorNoise = Math.max(inputB.re.noiseMag, inputB.im.noiseMag);
+            const margin = Public.noiseMargin(resultAcc);
+            // 实商和虚商的投影方向不同。按各自权重传播噪声，保留另一方向的精确小量。
+            const projectedNoise = (part, weight) => {
+                const scale = BigNumber.getMag(weight) - power;
+                return Math.max(
+                    part.noiseMag + scale,
+                    BigNumber.getMag(part) + Math.max(weight.noiseMag - power, scale + (divisorNoise - magB))
+                );
+            };
+
+            let corrected = false;
             // 在模数约简后的整数部分上计算商，并计入两分量的小数尾。
-            const floorQuotient = (intNumerator, factorRe, factorIm) => {
+            const floorQuotient = (intNumerator, factorRe, factorIm, noise) => {
                 const fraction = (intNumerator % norm + norm) % norm;
                 const quotient = (intNumerator - fraction) / norm;
                 // 两个小数尾的加权和的绝对值小于 |br| + |bi|，而该和不超过 norm。
@@ -1755,22 +1768,33 @@
                     [tailRe * factorRe, BigInt(inputA.re.power)],
                     [tailIm * factorIm, BigInt(inputA.im.power)]
                 ];
+                let offset = 0n;
                 if (MathPlus._modSign([[fraction, BigInt(power)], ...tails]) < 0n) {
-                    return quotient - 1n;
+                    offset = -1n;
+                } else if (MathPlus._modSign([[fraction - norm, BigInt(power)], ...tails]) >= 0n) {
+                    offset = 1n;
                 }
-                if (MathPlus._modSign([[fraction - norm, BigInt(power)], ...tails]) >= 0n) {
-                    return quotient + 1n;
+                // 与实数取模相同，容差至少比商的一个单位低两个数量级，且须有运算噪声依据。
+                if (Number.isFinite(noise) && divisorNoise + margin < magB) {
+                    const tolerancePower = BigInt(Math.floor(noise + Math.min(2, margin))) + 1n;
+                    const upper = fraction - (offset + 1n) * norm;
+                    if (tolerancePower <= BigInt(power) + BigInt(BigNumber.decimalLengthBigInt(norm) - 3) &&
+                        MathPlus._modSign([[upper, BigInt(power)], ...tails, [1n, tolerancePower]]) > 0n) {
+                        corrected = true;
+                        offset++;
+                    }
                 }
-                return quotient;
+                return quotient + offset;
             };
-            const qr = floorQuotient(ar * br + ai * bi, br, bi);
-            const qi = floorQuotient(ai * br - ar * bi, -bi, br);
+
+            const qr = floorQuotient(ar * br + ai * bi, br, bi,
+                Math.max(projectedNoise(inputA.re, inputB.re), projectedNoise(inputA.im, inputB.im)));
+            const qi = floorQuotient(ai * br - ar * bi, -bi, br,
+                Math.max(projectedNoise(inputA.re, inputB.im), projectedNoise(inputA.im, inputB.re)));
             const magA = Math.max(BigNumber.getMag(inputA.re), BigNumber.getMag(inputA.im));
-            const magB = Math.max(BigNumber.getMag(inputB.re), BigNumber.getMag(inputB.im));
 
             // 若被除数已经过约简，约简后的零商仍可能对应原商非零。
             const hasQuotient = magA >= magB || qr !== 0n || qi !== 0n;
-            const divisorNoise = Math.max(inputB.re.noiseMag, inputB.im.noiseMag);
             const scaledNoise = !hasQuotient || divisorNoise === -Infinity
                                 ? -Infinity
                                 : divisorNoise + Math.max(0, magA - magB + 2);
@@ -1783,7 +1807,8 @@
                 resultAcc, Math.max(inputA.im.noiseMag, scaledNoise)
             );
 
-            return new ComplexNumber([resultRe, resultIm]);
+            const result = new ComplexNumber([resultRe, resultIm]);
+            return corrected ? Public.cleanNoise(result) : result;
         }
 
         /**
@@ -2657,7 +2682,8 @@
          * @returns {ComplexNumber} 代表选定的 a 的 b 次方根。
          */
         static nroot(a, b) {
-            const inputA = MathPlus._arithmeticInput(a);
+            // 与复根分析采用相同的零点判定，避免高次根放大舍入残差。
+            const inputA = Public.cleanNoise(MathPlus._arithmeticInput(a));
             const inputB = MathPlus._arithmeticInput(b);
             const acc = Math.min(inputA.acc, inputB.acc);
             const oneOverB = MathPlus.divide([0, 1n, acc], inputB);
@@ -3808,6 +3834,21 @@
         }
 
         /**
+         * 取整前修正实数边界。噪声容差若已接近个位，就保留原小数，避免整段小数被吸附到整数。
+         * @private
+         * @param {ComplexNumber} input - 待取整的纯实数。
+         * @returns {ComplexNumber} 修正后的实数。
+         */
+        static _correctRoundingInput(input) {
+            const {power, noiseMag, acc} = input.re;
+            if (power >= 0 || noiseMag === -Infinity) {
+                return input;
+            }
+            const margin = Public.noiseMargin(acc);
+            return noiseMag + margin < -1 ? Public.integerCorrect(Public.cleanNoise(input)) : input;
+        }
+
+        /**
          * 计算一个数的向下取整 (floor)。
          * - 对于实数 x，返回不大于 x 的最大整数。
          * - 对于复数 a + bi，返回 floor(a) + floor(b)i。
@@ -3819,11 +3860,12 @@
             const input = MathPlus._complexInput(x);
 
             if (input.onlyReal) {
-                const re = input.re;
+                const corrected = MathPlus._correctRoundingInput(input);
+                const re = corrected.re;
                 const acc = re.acc;
 
                 if (re.power >= 0) {
-                    return input;
+                    return corrected;
                 }
 
                 const pow = -re.power;
@@ -3856,11 +3898,12 @@
             const input = MathPlus._complexInput(x);
 
             if (input.onlyReal) {
-                const re = input.re;
+                const corrected = MathPlus._correctRoundingInput(input);
+                const re = corrected.re;
                 const acc = re.acc;
 
                 if (re.power >= 0) {
-                    return input;
+                    return corrected;
                 }
 
                 const pow = -re.power;
@@ -3935,7 +3978,7 @@
          * @returns {ComplexNumber} 代表 sgn(x) 结果的 ComplexNumber 实例。
          */
         static sgn(x) {
-            const input = MathPlus._complexInput(x);
+            const input = Public.cleanNoise(MathPlus._complexInput(x));
             const acc = input.acc;
 
             if (input.isZero()) {
@@ -4645,7 +4688,8 @@
 
                 const b = stack.pop();
                 if (parameters === 2) {
-                    stack.push(MathPlus[method](stack.pop(), b));
+                    // 仅在表达式除法的入口清理除数，保留辐角、求根等内部算法使用的中间比值。
+                    stack.push(MathPlus[method](stack.pop(), method === 'divide' ? Public.cleanNoise(b) : b));
                 } else if (method === '_customFunc') {
                     stack.push(MathPlus._customFunc(token, {f, g}, b, acc));
                 } else {
@@ -6551,7 +6595,8 @@
          * @throws {Error} n 不是正整数时抛出。
          */
         static radicalFunctionAnalysis(z, n) {
-            z = MathPlus.calc(z)[0];
+            // 开方会放大零点附近的残差，通式与数值解须基于同一个修正后的被开方数。
+            z = Public.cleanNoise(MathPlus.calc(z)[0]);
             n = Public.realInputCorrect(MathPlus.calc(n)[0]);
 
             // 先消除虚部自身噪声并验证实数类型，再修正实数整数的计算误差。
@@ -6736,9 +6781,11 @@
                 && !MathPlus.minus(currentX, end).re.isPositive();
 
             while (k < maxCount && isWithinRange()) {
-                varList.push(Public.idealizationToString(currentX, formatOptions));
-                resultF.push(formatValue(compiledF, contextF, currentX));
-                resultG.push(formatValue(compiledG, contextG, currentX));
+                // 显示与代入共用同一采样点，保持区间判断和下一步位移的原始精度。
+                const sample = Public.cleanNoise(currentX);
+                varList.push(Public.idealizationToString(sample, formatOptions));
+                resultF.push(formatValue(compiledF, contextF, sample));
+                resultG.push(formatValue(compiledG, contextG, sample));
 
                 k++;
                 // 用 start + k * step 替代连续累加，消除长区间误差漂移。

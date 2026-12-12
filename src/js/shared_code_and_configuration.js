@@ -193,6 +193,32 @@
          */
         static typeOf = (value) => Object.prototype.toString.call(value).slice(8, -1).toLowerCase();
 
+        /** 噪声判定可使用的保护位数，最多四位，且不超过当前精度的余量。 */
+        static noiseMargin(acc) {
+            return Math.min(4, acc - Math.max(1, Math.floor(0.9 * acc), acc - 8));
+        }
+
+        /**
+         * 只清除各分量自身舍入噪声能解释的残差。计算时不能按另一分量的量级省略精确小量。
+         * @param {BigNumber|ComplexNumber} value - 携带运算噪声的数值。
+         * @returns {BigNumber|ComplexNumber} 保持输入类型和精度，未修正时复用原值。
+         */
+        static cleanNoise(value) {
+            if (value instanceof ComplexNumber) {
+                const re = Public.cleanNoise(value.re);
+                const im = Public.cleanNoise(value.im);
+                return re === value.re && im === value.im ? value : new ComplexNumber([re, im]);
+            }
+
+            if (value.noiseMag === -Infinity || value.isZero()) {
+                return value;
+            }
+
+            const acc = value.acc;
+            const margin = Public.noiseMargin(acc);
+            return BigNumber.getMag(value) <= value.noiseMag + margin ? new BigNumber(0n, {acc}) : value;
+        }
+
         /**
          * 将精度范围内可忽略的分量归零。
          * - 不传 refs 时：先按自身 noiseMag 清理底噪，再省略相对另一分量可忽略的小量。
@@ -208,22 +234,8 @@
             const acc = input.acc;
             const tol = Math.max(1, Math.floor(0.9 * acc), acc - 8);
 
-            /**
-             * 清理已落入累计噪声底限的分量，容差不超过当前精度的保护位。
-             *
-             * @param {BigNumber} bn - 待清理的分量。
-             * @returns {BigNumber} 原分量或同精度的零。
-             */
-            const cleanNoise = (bn) => {
-                const margin = Math.min(4, Math.max(0, bn.acc - Math.max(1, Math.floor(0.9 * bn.acc), bn.acc - 8)));
-                if (!bn.isZero() && bn.noiseMag !== -Infinity && BigNumber.getMag(bn) <= bn.noiseMag + margin) {
-                    return new BigNumber([0, 0n, bn.acc]);
-                }
-                return bn;
-            };
-
-            const cleanedRe = refs.length === 0 ? cleanNoise(input.re) : input.re;
-            const cleanedIm = refs.length === 0 ? cleanNoise(input.im) : input.im;
+            const cleanedRe = refs.length === 0 ? Public.cleanNoise(input.re) : input.re;
+            const cleanedIm = refs.length === 0 ? Public.cleanNoise(input.im) : input.im;
             const reMag = BigNumber.getMag(cleanedRe);
             const imMag = BigNumber.getMag(cleanedIm);
 
@@ -250,7 +262,7 @@
                 if (bn.isZero() || reference === -Infinity || reference - mag <= tol) {
                     return bn;
                 }
-                return refs.length === 0 ? new BigNumber([0, 0n, bn.acc]) : cleanNoise(bn);
+                return refs.length === 0 ? new BigNumber([0, 0n, bn.acc]) : Public.cleanNoise(bn);
             };
 
             const re = cleanRelative(cleanedRe, reMag, reRef);
