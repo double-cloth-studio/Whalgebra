@@ -2919,11 +2919,12 @@
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} angle - 以弧度表示的纯实角度；
          *   使用其实部进行周期归约，调用方负责分派非实数输入。
          * @param {'sin'|'cos'} name - 选择需要保留的象限符号规则；只接受 `sin` 或 `cos`。
+         * @param {number} [targetAcc] - 不含级数保护位的目标精度，默认使用角度自身精度。
          * @returns {[BigNumber, 1n|-1n]} 二元组：第 0 项是落在 `[0, π/2]` 的纯实弧度值，
          *   第 1 项是依据原角度象限和 `name` 得到的符号乘子；调用方将级数结果乘以该因子复原。
          * @throws {Error} 角度过大而无法保证精度时抛出。
          */
-        static _toLessThanHalfPi(angle, name) {
+        static _toLessThanHalfPi(angle, name, targetAcc) {
             const input = MathPlus._arithmeticInput(angle);
             angle = input instanceof BigNumber ? input : input.re;
             const acc = angle.acc;
@@ -2943,12 +2944,11 @@
             let reduced = false;
 
             const highPrecisionAcc = -CalcConfig.constants.invTwoPi[0];
-            if (!MathPlus.minus(angle, [highPrecisionAcc >> 1, 1n, acc]).re.isNegative()) {
-                if (!MathPlus.minus(angle, [highPrecisionAcc, 1n, acc]).re.isNegative()) {
-                    throw new Error(`[MathPlus] Input value (${angle.toString()}) is too large.`);
-                }
-                console.warn('[MathPlus] Unexpected loss of precision occurred in trigonometric calculations.');
+            const angleMag = BigNumber.getMag(angle);
+            if (angleMag >= highPrecisionAcc) {
+                throw new Error(`[MathPlus] Input value (${angle.toString()}) is too large.`);
             }
+
             const highPrecisionRe = new BigNumber(angle, {acc: highPrecisionAcc});
             const highPrecisionTwo = new BigNumber(2n, {acc: highPrecisionAcc});
             const highPrecisionPi = BigNumber.approximateConstant(CalcConfig.constants.pi, highPrecisionAcc);
@@ -2998,14 +2998,24 @@
             }
 
             if (reduced) {
-                angle = new BigNumber(angle, {acc: acc});
+                const phase = angle;
+                angle = new BigNumber(phase, {acc});
                 // 只清理相位误差内的残差，精确大角度的量级不能作为相对判零基准。
-                const noiseMag = Math.max(
-                    originalAngle.noiseMag,
-                    angle.noiseMag,
-                    BigNumber.getMag(originalAngle) - highPrecisionAcc
-                );
-                if (!angle.isZero() && BigNumber.getMag(angle) <= noiseMag + 4) {
+                const noiseMag = Math.max(originalAngle.noiseMag, angle.noiseMag, angleMag - highPrecisionAcc);
+                const nearZero = BigNumber.getMag(angle) <= noiseMag + 4;
+
+                // 极大角用舍入前的相位噪声估算可用位数，避免把级数保护位算作目标精度。
+                // 结果绝对值不超过 1，靠近零点时再按到零点的距离收紧误差要求。
+                if (angleMag >= highPrecisionAcc - CalcConfig.MAX_GLOBAL_CALC_ACCURACY) {
+                    const distance = name === 'sin' ? phase
+                        : MathPlus.realMinus(MathPlus.realDivide(highPrecisionPi, highPrecisionTwo), phase);
+                    const resultMag = Math.min(-1, BigNumber.getMag(distance));
+                    if (nearZero || phase.noiseMag + (targetAcc ?? acc) >= resultMag) {
+                        console.warn('[MathPlus] Unexpected loss of precision occurred in trigonometric calculations.');
+                    }
+                }
+
+                if (!angle.isZero() && nearZero) {
                     angle = new BigNumber([0, 0n, acc]);
                 }
             } else {
@@ -3032,7 +3042,7 @@
 
             if (input.onlyReal) {
                 // 将实数参数归约到 [0, π/4]，再用三倍角继续缩减。
-                let [re, sign] = MathPlus._toLessThanHalfPi(workInput.re, 'sin');
+                let [re, sign] = MathPlus._toLessThanHalfPi(workInput.re, 'sin', acc);
 
                 if (re.isZero()) {
                     return new ComplexNumber([0, 0n, acc]);
@@ -3157,7 +3167,7 @@
 
             if (input.onlyReal) {
                 // 将实数参数归约到 [0, π/4]，再用四倍角继续缩减。
-                let [re, sign] = MathPlus._toLessThanHalfPi(workInput.re, 'cos');
+                let [re, sign] = MathPlus._toLessThanHalfPi(workInput.re, 'cos', acc);
 
                 if (re.isZero()) {
                     return new ComplexNumber([0, sign, acc]);
@@ -3507,7 +3517,7 @@
 
         /**
          * 计算 x 的反双曲余弦。
-         * - 使用半角恒等式 arch(z) = 2 arsh(sqrt((z - 1)/2)) 计算主值。
+         * - 大参数使用主对数公式，其余使用半角恒等式 arch(z) = 2 arsh(sqrt((z - 1)/2))。
          * - 能够自动处理实数和复数输入。
          * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数；返回
          *   `ln(x + sqrt(x - 1)sqrt(x + 1))` 的主值。实数 `x >= 1` 时结果为非负实数，其他实数可得到复数。
@@ -3518,12 +3528,23 @@
             const acc = input.acc;
             const workAcc = acc + 6;
             const workInput = MathPlus._complexInput(input, workAcc);
+            const one = [0, 1n, workAcc];
+
+            // 远离单位圆时直接取对数，避免 arsh 反复半角归约放大噪声估计。
+            // 分别取两个主平方根，保留左半平面及负实轴上的分支符号。
+            if (Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im)) >= 1) {
+                const product = MathPlus.times(
+                    MathPlus.sqrt(MathPlus.minus(workInput, one)),
+                    MathPlus.sqrt(MathPlus.plus(workInput, one))
+                );
+                return new ComplexNumber(MathPlus.ln(MathPlus.plus(workInput, product)), {acc});
+            }
 
             // arch(z) = 2 arsh(sqrt((z - 1)/2))，在 z 接近 1 以及零附近均无需取单位模的对数。
             return new ComplexNumber(MathPlus.times(
                 [0, 2n, workAcc],
                 MathPlus.arsh(MathPlus.sqrt(MathPlus.divide(
-                    MathPlus.minus(workInput, [0, 1n, workAcc]),
+                    MathPlus.minus(workInput, one),
                     [0, 2n, workAcc]
                 )))
             ), {acc});
