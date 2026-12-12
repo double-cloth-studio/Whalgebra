@@ -1,108 +1,110 @@
-# Whalgebra
-
 <div align="center">
   <img src="./assets/images/icons/logo.png" alt="Whalgebra Logo" width="128" height="128" />
-  <h3>基于原生 Web 技术的代数计算工具</h3>
+  <h1>Whalgebra</h1>
+  <p>在浏览器中运行的高精度代数计算器</p>
+  <p>
+    <a href="https://double-cloth-studio.github.io/Whalgebra/"><strong>在线使用</strong></a> ·
+    <a href="https://github.com/double-cloth-studio/Whalgebra/releases">下载安装包</a> ·
+    <a href="#常用命令">常用命令</a> ·
+    <a href="./docs/README.md">开发文档</a>
+  </p>
 </div>
 
-**Whalgebra**（前身 D-Calculator）是一个基于原生 Web 技术栈构建的代数计算器。其在浏览器本地完成计算，支持高精度十进制数、复数、表达式、自定义函数、统计回归、函数数表，以及四次及以下实系数多项式分析。计算器无外部运行时依赖，单文件版可离线使用。
+Whalgebra 支持实数与复数运算、函数求值、多项式分析和统计回归。所有计算都在浏览器本地完成，表达式和样本数据无需上传。
 
-## 使用与本地启动
+如需**离线使用**，下载 [Whalgebra.html](./dist/Whalgebra.html) 并用现代浏览器打开即可。单个 HTML 文件已包含计算引擎和全部界面资源，无需安装依赖或启动服务。
 
-- [在线计算器](https://double-cloth-studio.github.io/Whalgebra/)
-- 离线使用：下载仓库中的 [Whalgebra.html](./dist/Whalgebra.html)，用现代浏览器打开。
-- 平台安装包：参见 [Releases](https://github.com/double-cloth-studio/Whalgebra/releases)。
+## 主要功能
 
-开发工具和测试兼容 **Node.js 20+**，推荐 Node.js 26 LTS。仓库没有 npm 依赖，无需运行 `npm install`。
+| 功能 | 说明 |
+| --- | --- |
+| 科学计算 | 支持高精度十进制运算、三角函数、对数、阶乘等 |
+| 复数运算 | 在代数式和极坐标之间转换，求复数的 n 次方根 |
+| 函数与数表 | 定义函数 `f` 和 `g`，按指定区间和步长生成数表，逐行比较函数值 |
+| 多项式分析 | 分析四次及以下的实系数多项式，求实根和复根，查看极值点、单调区间和值域 |
+| 统计与回归 | 计算均值、标准差和相关系数，按决定系数 R² 比较线性、二次、指数等七种回归模型 |
 
-```powershell
+计算精度和显示精度均以**有效数字**计。普通模式采用 36 位计算精度，最多显示 12 位。高精度模式采用 220 位计算精度，最多显示 100 位。
+
+## 计算示例
+
+在表达式模式下输入 `1/7`，按 `Enter` 执行计算。普通精度下，结果为 `0.142857142857`。按 `Escape` 返回输入区，或在计算过程中取消任务。更多快捷键见[键盘操作](./docs/ui_and_interaction.md#键盘行为)。
+
+要通过 JavaScript 调用计算引擎，请在**计算器页面**打开浏览器开发者控制台，运行以下示例。本地工作台首页不加载 `WorkerTools`。
+
+```javascript
+const sine = await WorkerTools.exec("sin(30[degree])");
+console.log(sine.result); // "0.5"
+
+const root = await WorkerTools.exec("sqrt(-1)", { printMode: "algebra" });
+console.log(root.result); // "[i]"
+
+const value = await WorkerTools.exec("f(3)", { f: "[x]^2+1" });
+console.log(value.result); // "10"
+```
+
+三角函数默认使用弧度。第一个示例中的 `30[degree]` 表示 30°。表达式中的常数和变量用方括号标记，例如 `[pi]`、`[e]`、`[i]` 和 `[x]`。
+
+## 本地开发
+
+请准备好 Git 和 **Node.js 20 或更高版本**。克隆仓库后可直接启动工作台，无需运行 `npm install`。
+
+```sh
 git clone https://github.com/double-cloth-studio/Whalgebra.git
 cd Whalgebra
 npm start
 ```
 
-访问终端显示的地址。服务默认仅监听 `127.0.0.1`，从 `8000` 开始查找可用端口。
+打开终端显示的地址即可进入工作台。服务默认监听 `127.0.0.1`，从端口 `8000` 开始查找可用端口。按 `Ctrl+C` 停止服务。
 
-```powershell
-npm start -- --open   # 启动并打开工作台
-npm start -- --lan    # 向局域网提供静态预览，工具 API 仅在本机模式启用
-npm start -- --log    # 输出 HTTP 访问日志
-npm test              # 运行 Node 回归、JSON 计算用例及发行版一致性检查
-npm run test:dist     # 仅在系统临时目录拆分比对，保持 src 和 dist 不变
-npm run benchmark     # 测量服务启动、堆内存和字体重复传输
-```
+- 选择「当前发行版」，打开单文件计算器。
+- 访问同一地址下的 `/src/`，预览 GitHub Pages 部署版本。
+- 选择「测试控制台」，通过浏览器的 Web Worker 运行计算用例。
 
-工作台的“当前发行版”入口打开单文件计算器。可在同一服务下访问 `/src/` 预览 Pages 部署版，或从工作台进入测试控制台、逆向构建和 SVG 压缩页面。
+### 常用命令
+
+在项目根目录执行以下命令。测试和基准测量可以独立运行，无需先启动工作台。
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm start` | 启动本地工作台 |
+| `npm start -- --open` | 启动服务并自动打开浏览器 |
+| `npm start -- --port 8080` | 从端口 `8080` 开始查找可用端口 |
+| `npm start -- --log` | 启动服务并记录 HTTP 访问日志 |
+| `npm start -- --lan` | 开放局域网静态预览，同时禁用工具 API |
+| `npm test` | 运行 Node 回归测试、计算用例和发行版一致性检查 |
+| `npm run test:dist` | 在系统临时目录拆分单文件，与 `src/` 逐文件比对 |
+| `npm run benchmark` | 测量服务启动耗时、堆内存占用和字体重复请求的传输量 |
+| `npm run reverse-build -- --out tmp/reverse-preview` | 将单文件拆分到独立的预览目录 |
+| `npm run compress-svg` | 压缩 `tmp/input/` 下的 SVG，生成优化后的 SVG 和图标样式表 |
+
+> 逆向构建时，若省略 `--out`，工具默认输出到 `src/`。确认覆盖后会**替换整个目录**。如只需检查一致性，请运行 `npm run test:dist`。各工具的输出路径和覆盖规则见[工具手册](./tools/README.md)。
 
 ## 系统架构
 
-计算器可以离线运行。GitHub Pages 只托管静态文件，表达式、统计样本与计算结果均在浏览器内处理。Node 服务只在开发时使用。
+计算器使用原生 HTML、CSS 和 JavaScript。单文件版和 GitHub Pages 版共用同一套计算逻辑。界面通过 `WorkerTools` 将任务交给 Web Worker，主线程负责输入和结果展示。
 
 ```mermaid
 flowchart TB
-    subgraph Local["本地开发"]
-        Portal["工作台与工具页"] -->|"同源 JSON"| API["Node 工具 API"]
-        CLI["命令行"] --> Tools["逆向构建 · SVG 压缩"]
-        API --> Tools
-        Server["Node 静态服务"] -->|"页面与资源"| Portal
-        Tools -->|"SVG 经内置 SVGO 处理"| Icons["tmp 下的 CSS 和 SVG"]
-    end
-    Single["dist/Whalgebra.html"] -->|"逆向构建输入"| Tools
-    Tools -->|"预览或授权同步"| Preview["临时预览目录或 src/"]
-    Preview -->|"仅发布 src/"| Pages["GitHub Pages"]
-    subgraph Browser["浏览器"]
-        UI["计算器界面"] -->|"任务与配置"| Worker["WorkerTools 与 Web Worker"]
-        Worker -->|"结果或错误"| UI
-        UI <-->|"界面状态"| Storage["localStorage"]
-        Worker --> Math["MathPlus 与分析工具"]
-    end
-    Pages -->|"静态资源"| UI
-    Single -->|"离线打开或本地预览"| UI
-    Server -->|"本地预览 src/"| UI
-    Cases["JSON 测试用例"] --> Console["浏览器测试控制台"]
-    Console -->|"iframe 加载单文件"| Worker
-    Cases --> Node["Node 测试 · vm"]
-    Single -->|"提取配置与计算脚本"| Node
+    Single["dist/Whalgebra.html"] -->|离线打开| UI["计算器界面"]
+    Single -->|逆向构建| Source["src/"]
+    Source -->|静态部署| Pages["GitHub Pages"]
+    Pages -->|在线访问| UI
+    UI <-->|界面状态| Store["localStorage"]
+    UI <-->|任务与结果| Bridge["WorkerTools"]
+    Bridge <-->|异步消息| Worker["Web Worker · MathPlus 与分析工具"]
 ```
 
-## 计算示例
+Node.js 仅用于本地开发、资源处理和测试。`index.html` 是工作台入口，`tools/` 提供本地服务和命令行工具，`assets/` 存放共享界面资源。浏览器和 Node 测试共用 `test/cases/` 下的计算用例。
 
-以下代码可在计算器页面的开发者控制台运行；根目录工作台不加载计算核心。
+## 项目文档
 
-```javascript
-const { result } = await WorkerTools.exec("2^10 + 24");
-console.log(result); // "1048"
-
-const complex = await WorkerTools.exec("sqrt(-1)", { printMode: "algebra" });
-console.log(complex.result); // "[i]"
-
-const custom = await WorkerTools.exec("f(3)", { f: "[x]^2+1" });
-console.log(custom.result); // "10"
-```
-
-表达式中的常数和变量使用 `[pi]`、`[e]`、`[i]`、`[x]`；三角函数默认采用弧度，例如 `sin(30[degree])` 得到 `0.5`。计算与输出精度均按**有效数字位数**计，当前全局计算精度上限为 220 位；界面提供普通精度（36 位计算、12 位输出）和高精度（220 位计算、100 位输出）两档。
-
-输入态下，`Enter` 执行计算，`Backspace` / `Delete` 删除左右词元，方向键移动光标，`Alt+e` / `Alt+i` / `Alt+x` 输入对应常数或变量。`Escape` 优先关闭遮罩或当前浮层，每次关闭一层；没有这些浮层时，在结果页返回输入，在计算中取消。完整规则见[界面与交互](./docs/ui_and_interaction.md)。
-
-## 目录与开发约定
-
-| 路径 | 用途 |
+| 主题 | 文档 |
 | --- | --- |
-| `index.html` | 本地工作台 |
-| `dist/Whalgebra.html` | 单文件计算器，浏览器测试和 Node 计算测试的核心来源 |
-| `src/` | 从单文件拆出的 HTML、CSS、JS，也是 GitHub Pages 部署目录 |
-| `assets/` | SVG 字形、图标、工具页共享 UI 和内置 SVGO 库 |
-| `tools/` | 本地服务器、逆向构建与 SVG 处理工具 |
-| `test/` | Node 测试、浏览器控制台与 JSON 用例 |
-| `docs/` | 计算接口与实现说明 |
+| 计算接口 | [表达式与数值类型](./docs/math_engine_and_constructors.md) · [MathPlus 函数](./docs/mathplus_functions.md) · [数学分析工具](./docs/advanced_analysis_tools.md) |
+| 浏览器运行机制 | [Worker 与任务管理](./docs/architecture_and_worker.md) · [界面与交互](./docs/ui_and_interaction.md) |
+| 开发与维护 | [开发、测试与部署](./docs/toolchain_and_testing.md) · [测试手册](./test/README.md) · [项目开发规范](./AGENTS.md) |
 
-外围维护直接运行 `npm test`。逆向构建的默认目标是 `src/`，确认覆盖会替换整个目录。手动预览时显式指定专用子目录，例如 `npm run reverse-build -- --out tmp/reverse-preview`。详见[开发与部署](./docs/toolchain_and_testing.md)和[项目开发规范](./AGENTS.md)。
+## 许可证与维护
 
-## 文档
-
-- [文档导航](./docs/README.md)：按任务查找 API 和实现说明。
-- [MathPlus 函数说明](./docs/mathplus_functions.md)：逐项查阅计算原理、用法与示例。
-- [工具使用](./tools/README.md)：命令参数、输出目录和 Web API 限制。
-- [测试维护](./test/README.md)：测试覆盖、用例格式和配置优先级。
-
-项目由 Double-Cloth 维护，联系邮箱：[Double-Cloth@outlook.com](mailto:Double-Cloth@outlook.com)。
+Whalgebra（原名 D-Calculator）采用 [MIT 许可证](./LICENSE)，由 [Double-Cloth](mailto:Double-Cloth@outlook.com) 维护。
