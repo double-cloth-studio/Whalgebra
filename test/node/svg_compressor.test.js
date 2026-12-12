@@ -1,10 +1,45 @@
 import assert from "node:assert/strict";
-import {writeFileSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {mkdirSync, writeFileSync} from "node:fs";
 import {mkdir, readdir, readFile, symlink, writeFile} from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import {compressSvg} from "../../tools/cli/svg_compressor.js";
-import {temporaryDirectory} from "./helpers/temp_directory.js";
+import {PROJECT_ROOT, temporaryDirectory} from "./helpers/temp_directory.js";
+
+test("SVG CLI 使用自定义路径，不允许替换当前工作目录", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const cwd = path.join(directory, "work");
+    await mkdir(cwd);
+    await mkdir(path.join(directory, "input"));
+    await writeFile(path.join(directory, "input", "test.svg"), "<svg/>");
+    const run = (output) => spawnSync(process.execPath, [
+        path.join(PROJECT_ROOT, "tools/cli/svg_compressor.js"), "-i", "../input", "--output", output, "--temp", "../svg"
+    ], {cwd, encoding: "utf8", timeout: 10_000});
+    const unsafe = run(".");
+    assert.equal(unsafe.status, 1);
+    assert.match(unsafe.stderr, /当前工作目录/u);
+    const valid = run("../css");
+    assert.equal(valid.status, 0, valid.error?.message ?? valid.stderr);
+    assert.match(await readFile(path.join(directory, "css", "icons.css"), "utf8"), /\._test_/u);
+    assert.deepEqual(await readdir(path.join(directory, "svg")), ["test.svg"]);
+});
+
+test("SVG 工具在创建输入目录前拒绝空路径和不可移植的 CSS 文件名", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const options = {
+        inputDir: path.join(directory, "input"),
+        outputDir: path.join(directory, "output-css"),
+        tempDir: path.join(directory, "output-svg")
+    };
+    for (const key of ["inputDir", "outputDir", "tempDir"]) {
+        await assert.rejects(compressSvg({...options, [key]: " "}), {code: "INVALID_ARGUMENT"});
+    }
+    for (const outputCssName of ["", "..", "../icons.css", "icons\\old.css", "com1.css", "aux .css", "a.", "x:y", "字".repeat(86)]) {
+        await assert.rejects(compressSvg({...options, outputCssName}), {code: "INVALID_ARGUMENT"});
+    }
+    assert.deepEqual(await readdir(directory), []);
+});
 
 test("SVG 工具拒绝可能清理输入数据的输出路径", async (t) => {
     const directory = await temporaryDirectory(t);
@@ -18,6 +53,26 @@ test("SVG 工具拒绝可能清理输入数据的输出路径", async (t) => {
         }),
         {code: "UNSAFE_OUTPUT"}
     );
+});
+
+test("第二个目录被外部进程创建时回滚第一个输出并保留新目录", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const inputDir = path.join(directory, "input");
+    const outputDir = path.join(directory, "css");
+    const tempDir = path.join(directory, "svg");
+    await mkdir(inputDir);
+    await mkdir(outputDir);
+    await writeFile(path.join(inputDir, "icon.svg"), "<svg/>");
+    await writeFile(path.join(outputDir, "old.css"), "旧内容");
+    await assert.rejects(compressSvg({inputDir, outputDir, tempDir, logger(line) {
+        if (line.includes(" DONE ")) {
+            mkdirSync(tempDir);
+            writeFileSync(path.join(tempDir, "external.svg"), "外部内容");
+        }
+    }}), {code: "OUTPUT_BUSY"});
+    assert.equal(await readFile(path.join(outputDir, "old.css"), "utf8"), "旧内容");
+    assert.equal(await readFile(path.join(tempDir, "external.svg"), "utf8"), "外部内容");
+    assert.deepEqual((await readdir(directory)).sort(), ["css", "input", "svg"]);
 });
 
 test("输入为空、无效或发布失败时保留上一批 SVG 产物", async (t) => {

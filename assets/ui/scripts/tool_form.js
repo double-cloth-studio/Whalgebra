@@ -5,8 +5,9 @@ WhalgebraUI.ready(() => {
     const log = document.querySelector("[data-tool-log]");
     const status = document.querySelector("[data-tool-status]");
     const submitButton = form?.querySelector('button[type="submit"]');
+    const retryButton = form?.querySelector('[data-action="retry"]');
 
-    if (!form || !log || !status || !submitButton) {
+    if (!form || !log || !status || !submitButton || !retryButton) {
         return;
     }
 
@@ -21,35 +22,20 @@ WhalgebraUI.ready(() => {
     }
 
     function classifyLogLine(line) {
-        if (/\[(?:error|err|!!)\]|FAIL|failed|not found|No valid|失败|错误/iu.test(line)) {
+        // 按工具的行首标识分类，避免路径中的 failed.svg、[WARN] 等名称改变日志级别。
+        if (/^(?:\[(?:error|err|!!)\]|\d+\s+FAIL\b)/iu.test(line)) {
             return {tag: "ERR", level: "error"};
         }
-        if (/\[WARN\]|Warning|Font detected|目录为空|已自动创建/iu.test(line)) {
+        if (/^(?:\[WARN\]|无法清理)/iu.test(line)) {
             return {tag: "WARN", level: "warn"};
         }
-        if (/DONE|Success|SUCCESSFUL|processed|执行完成|完成|已连接/iu.test(line)) {
+        if (/^(?:\d+\s+DONE\b|Success!|== BUILD SUCCESSFUL)/iu.test(line)) {
             return {tag: "OK", level: "success"};
         }
-        if (/\[(?:CSS|JS)\]|Processing|Output|Input|Target|Time|Status|Saved|Temp|Stats|Cleaning/iu.test(line)) {
+        if (/^(?:-\s+)?(?:\[(?:CSS|JS)\]|Processing|Output|Input|Target|Time|Status|Saved|Temp|Stats|Total Size)/iu.test(line)) {
             return {tag: "INFO", level: "info"};
         }
         return {tag: "SYS", level: "sys"};
-    }
-
-    function appendDivider() {
-        const divider = document.createElement("div");
-        divider.className = "console-divider";
-        log.appendChild(divider);
-    }
-
-    function normalizeLogText(line, tag) {
-        if (tag === "WARN") {
-            return line.replace(/\[WARN\]\s*/iu, "").trim();
-        }
-        if (tag === "ERR") {
-            return line.replace(/\[(?:ERROR|ERR|!!)\]\s*/iu, "").trim();
-        }
-        return line;
     }
 
     function renderLogLines(lines, fallback) {
@@ -61,22 +47,37 @@ WhalgebraUI.ready(() => {
         }
 
         visibleLines.forEach((line) => {
-            const text = String(line);
-            if (text.trim() === "" || /^[-=]{8,}$/u.test(text.trim())) {
-                appendDivider();
+            const text = String(line).trim();
+            if (text === "" || /^[-=]{8,}$/u.test(text)) {
+                logger.addDivider();
                 return;
             }
             const {tag, level} = classifyLogLine(text);
-            logger.addLog(tag, normalizeLogText(text, tag) || text, level);
+            logger.addLog(tag, text.replace(/^\[(?:WARN|ERROR|ERR|!!)\]\s*/iu, "") || text, level);
         });
     }
 
-    async function execute(payload) {
+    function execute(payload) {
         return WhalgebraUI.requestJson(form.dataset.endpoint, {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify(payload)
         });
+    }
+
+    async function executeWithConfirmation(payload) {
+        try {
+            return await execute(payload);
+        } catch (error) {
+            if (!form.hasAttribute("data-confirm-overwrite") || payload.force
+                || error.status !== 409 || error.code !== "OUTPUT_EXISTS") {
+                throw error;
+            }
+            if (!window.confirm(`${error.message}\n\n是否整体替换该目录并继续？`)) {
+                return null;
+            }
+            return execute({...payload, force: true});
+        }
     }
 
     async function submitForm(event) {
@@ -85,28 +86,22 @@ WhalgebraUI.ready(() => {
             return;
         }
         const payload = createPayload();
+        const inputs = form.querySelectorAll("input:enabled");
+        inputs.forEach((input) => input.disabled = true);
         submitButton.disabled = true;
         submitButton.setAttribute("aria-busy", "true");
         WhalgebraUI.setStatus(status, "loading", "正在执行工具任务……");
-        renderLogLines(["正在执行工具任务……"], "正在执行工具任务……");
+        renderLogLines([], "正在执行工具任务……");
 
         try {
-            let result;
-            try {
-                result = await execute(payload);
-            } catch (error) {
-                if (!form.hasAttribute("data-confirm-overwrite") || error.code !== "OUTPUT_EXISTS" || payload.force) {
-                    throw error;
-                }
-                if (!window.confirm(`${error.message}\n\n是否整体替换该目录并继续？`)) {
-                    renderLogLines([], "已取消覆盖。");
-                    WhalgebraUI.setStatus(status, "ready", "已取消覆盖");
-                    return;
-                }
-                result = await execute({...payload, force: true});
+            const response = await executeWithConfirmation(payload);
+            if (!response) {
+                renderLogLines([], "已取消覆盖。");
+                WhalgebraUI.setStatus(status, "ready", "已取消覆盖");
+                return;
             }
-            renderLogLines(Array.isArray(result.logs) ? result.logs : [], "执行完成。");
-            const {totalFiles, successCount} = result.result ?? {};
+            renderLogLines(response.logs, "执行完成。");
+            const {totalFiles, successCount} = response.result;
             if (totalFiles === 0) {
                 WhalgebraUI.setStatus(status, "warning", "输入目录中没有 SVG 文件");
             } else if (successCount < totalFiles) {
@@ -115,26 +110,39 @@ WhalgebraUI.ready(() => {
                 WhalgebraUI.setStatus(status, "success", "任务执行完成");
             }
         } catch (error) {
-            renderLogLines([...(error.logs || []), `[ERROR] ${error.message}`], "任务执行失败");
-            WhalgebraUI.setStatus(status, "error", "任务执行失败，请检查日志");
+            if (error.code === "INPUT_CREATED") {
+                renderLogLines([`[WARN] ${error.message}`, "放入 SVG 文件后请再次运行。"]);
+                WhalgebraUI.setStatus(status, "warning", "输入目录已创建，等待添加 SVG 文件");
+                return;
+            }
+            const uncertain = ["TIMEOUT", "NETWORK_ERROR", "INVALID_RESPONSE"].includes(error.code);
+            const hint = uncertain ? "服务端任务可能仍在执行，请先核对输出目录再决定是否重试。" : "";
+            renderLogLines([...(error.logs ?? []), `[ERROR] ${error.message} ${hint}`]);
+            WhalgebraUI.setStatus(status, "error", uncertain ? "执行结果未确认，请检查日志" : "任务执行失败，请检查日志");
         } finally {
+            inputs.forEach((input) => input.disabled = false);
             submitButton.disabled = false;
             submitButton.removeAttribute("aria-busy");
         }
     }
 
     async function checkServer() {
+        retryButton.hidden = true;
+        submitButton.disabled = true;
+        WhalgebraUI.setStatus(status, "loading", "正在检查服务……");
         try {
             await WhalgebraUI.requestJson("/api/tools/status");
             WhalgebraUI.setStatus(status, "ready", "工具服务已连接");
+            renderLogLines([], "等待执行。");
             submitButton.disabled = false;
         } catch (error) {
             WhalgebraUI.setStatus(status, "error", "工具服务不可用");
-            renderLogLines([`[ERROR] ${error.message}`, "请在项目根目录运行 npm start，再从终端显示的本机地址打开工具页。"], "工具服务不可用");
+            renderLogLines([`[ERROR] ${error.message}`, "请在项目根目录运行 npm start，再从终端显示的本机地址打开工具页。"]);
+            retryButton.hidden = false;
         }
     }
 
     form.addEventListener("submit", submitForm);
-    renderLogLines(["等待执行。"], "等待执行。");
+    retryButton.addEventListener("click", checkServer);
     checkServer();
 });

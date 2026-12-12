@@ -8,6 +8,8 @@
     "start": "node tools/server/run_server.js --dir .",
     "reverse-build": "node tools/cli/reverse_build.js",
     "compress-svg": "node tools/cli/svg_compressor.js",
+    "benchmark": "node tools/cli/benchmark.js",
+    "test:dist": "node --test test/node/distribution.test.js",
     "test": "cd test/node && node --test"
   },
   "engines": {

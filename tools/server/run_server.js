@@ -1,18 +1,19 @@
-import {open, realpath, stat} from "node:fs/promises";
+import {realpath, stat} from "node:fs/promises";
 import http from "node:http";
 import {networkInterfaces} from "node:os";
 import path from "node:path";
 import process from "node:process";
 import {spawn} from "node:child_process";
-import {pipeline} from "node:stream/promises";
-import {fileURLToPath} from "node:url";
-import {compressSvg, CONFIG as SVG_CONFIG} from "../cli/svg_compressor.js";
-import {GLOBAL_CONFIG as REVERSE_CONFIG, reverseBuild} from "../cli/reverse_build.js";
-import {isSameOrAncestor, PROJECT_ROOT, resolvePhysicalPath, resolveProjectPath} from "../shared/filesystem.js";
+import {isEntryPoint, PROJECT_ROOT, resolvePhysicalPath} from "../shared/filesystem.js";
+import {isLocalHost} from "./access_policy.js";
+import {sendText, serveStatic} from "./static_files.js";
+import {createToolHandler} from "./tool_api.js";
 
 export const SERVER_CONFIG = Object.freeze({
     DEFAULT_PORT: 8000,
     MAX_PORT_RETRIES: 1000,
+    HEADERS_TIMEOUT_MS: 15_000,
+    REQUEST_TIMEOUT_MS: 30_000,
     DEFAULT_DIR: PROJECT_ROOT,
     DEFAULT_OPEN: false,
     DEFAULT_LOG: false
@@ -21,289 +22,34 @@ export const SERVER_CONFIG = Object.freeze({
 const NOOP_LOGGER = () => {
 };
 
-const LAN_PREVIEW_DIRECTORIES = ["assets", "src", "test/web", "test/browser", "test/cases", "tools/web"];
-const LAN_PREVIEW_FILES = new Set(["", "index.html", "dist/Whalgebra.html"]);
-const TOOL_METHODS = new Map([
-    ["/api/tools/status", "GET"],
-    ["/api/tools/reverse-build", "POST"],
-    ["/api/tools/svg-compressor", "POST"]
-]);
-const MAX_BODY_BYTES = 1024 * 1024;
-const PHYSICAL_PROJECT_ROOT = resolvePhysicalPath(PROJECT_ROOT);
-
-const MIME_TYPES = new Map([
-    [".html", "text/html; charset=utf-8"],
-    [".css", "text/css; charset=utf-8"],
-    [".js", "text/javascript; charset=utf-8"],
-    [".json", "application/json; charset=utf-8"],
-    [".svg", "image/svg+xml"],
-    [".png", "image/png"],
-    [".ico", "image/x-icon"],
-    [".ttf", "font/ttf"],
-    [".otf", "font/otf"],
-    [".woff", "font/woff"],
-    [".woff2", "font/woff2"],
-    [".eot", "application/vnd.ms-fontobject"],
-    [".zip", "application/zip"],
-    [".apk", "application/vnd.android.package-archive"],
-    [".exe", "application/vnd.microsoft.portable-executable"],
-    [".txt", "text/plain; charset=utf-8"]
-]);
-
 function setCommonHeaders(response) {
     response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     response.setHeader("Pragma", "no-cache");
     response.setHeader("Expires", "0");
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("Referrer-Policy", "same-origin");
-}
-
-function sendJson(response, statusCode, body) {
-    response.statusCode = statusCode;
-    response.setHeader("Content-Type", "application/json; charset=utf-8");
-    response.end(JSON.stringify(body));
-}
-
-function sendText(response, statusCode, body) {
-    response.statusCode = statusCode;
-    response.setHeader("Content-Type", "text/plain; charset=utf-8");
-    response.end(body);
-}
-
-function isLanPreviewPath(rootDirectory, filePath) {
-    if (!isSameOrAncestor(rootDirectory, filePath)) {
-        return false;
-    }
-    const segments = path.relative(rootDirectory, filePath).split(path.sep);
-    if (segments.some((segment) => segment.startsWith("."))) {
-        return false;
-    }
-    if (path.relative(PHYSICAL_PROJECT_ROOT, rootDirectory) !== "") {
-        return true;
-    }
-    const relative = segments.join("/");
-    return LAN_PREVIEW_FILES.has(relative) || LAN_PREVIEW_DIRECTORIES.some((directory) =>
-        relative === directory || relative.startsWith(`${directory}/`));
-}
-
-function resolveWebToolPath(value, fallback, allowedDirectories, message) {
-    if (value !== undefined && (typeof value !== "string" || !value.trim())) {
-        throw Object.assign(new Error("路径字段必须是非空字符串。"), {code: "INVALID_ARGUMENT"});
-    }
-    const resolvedPath = resolveProjectPath(value, fallback);
-    const physicalPath = resolvePhysicalPath(resolvedPath);
-    if (!allowedDirectories.some((directory) => isSameOrAncestor(directory, resolvedPath)
-        && isSameOrAncestor(path.resolve(PHYSICAL_PROJECT_ROOT, path.relative(PROJECT_ROOT, directory)), physicalPath))) {
-        throw Object.assign(new Error(message), {code: "PATH_NOT_ALLOWED"});
-    }
-    return resolvedPath;
-}
-
-function isJsonRequest(request) {
-    const contentType = request.headers["content-type"];
-    return typeof contentType === "string" && contentType.toLowerCase().split(";")[0].trim() === "application/json";
-}
-
-function getRequestOrigin(request) {
-    const host = request.headers.host;
-    return host ? `http://${host}` : null;
-}
-
-function isAllowedApiOrigin(request) {
-    const origin = request.headers.origin;
-    return !origin || origin === getRequestOrigin(request);
-}
-
-async function readJson(request) {
-    const chunks = [];
-    let size = 0;
-    // 超限时继续排空请求流，让客户端能收到完整的 413 响应。
-    for await (const chunk of request.iterator({destroyOnReturn: false})) {
-        size += chunk.length;
-        if (size > MAX_BODY_BYTES) {
-            request.resume();
-            throw Object.assign(new Error("请求体不能超过 1 MiB。"), {code: "BODY_TOO_LARGE"});
-        }
-        chunks.push(chunk);
-    }
-
-    let body;
-    try {
-        body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-    } catch {
-        const error = new Error("请求体不是有效 JSON。");
-        error.code = "INVALID_JSON";
-        throw error;
-    }
-    if (body === null || typeof body !== "object" || Array.isArray(body)) {
-        throw Object.assign(new Error("请求体必须是 JSON 对象。"), {code: "INVALID_ARGUMENT"});
-    }
-    return body;
-}
-
-async function handleToolApi(request, response, pathname) {
-    const method = TOOL_METHODS.get(pathname);
-    if (!method) {
-        sendJson(response, 404, {ok: false, code: "NOT_FOUND", error: "工具接口不存在。"});
-        return;
-    }
-    if (request.method !== method) {
-        response.setHeader("Allow", `${method}, OPTIONS`);
-        if (request.method === "OPTIONS") {
-            response.writeHead(204).end();
-        } else {
-            sendJson(response, 405, {ok: false, code: "METHOD_NOT_ALLOWED", error: "工具接口不支持此请求方法。"});
-        }
-        return;
-    }
-    if (method === "GET") {
-        sendJson(response, 200, {ok: true});
-        return;
-    }
-
-    if (!isAllowedApiOrigin(request)) {
-        sendJson(response, 403, {ok: false, code: "FORBIDDEN_ORIGIN", error: "工具 API 只允许同源页面调用。"});
-        return;
-    }
-    if (!isJsonRequest(request)) {
-        sendJson(response, 415, {ok: false, code: "UNSUPPORTED_MEDIA_TYPE", error: "工具 API 只接受 application/json 请求。"});
-        return;
-    }
-
-    const logs = [];
-    const logger = (message) => logs.push(String(message));
-    const tmpDirectory = path.join(PROJECT_ROOT, "tmp");
-    const reverseBuildOutputDirectories = [REVERSE_CONFIG.DEFAULT_OUTPUT_DIR, tmpDirectory];
-
-    try {
-        const body = await readJson(request);
-        if (pathname === "/api/tools/reverse-build") {
-            for (const key of ["force", "noDedent"]) {
-                if (Object.hasOwn(body, key) && typeof body[key] !== "boolean") {
-                    throw Object.assign(new Error(`${key} 必须是布尔值。`), {code: "INVALID_ARGUMENT"});
-                }
-            }
-            const result = await reverseBuild({
-                inputFile: resolveWebToolPath(body.inputFile, REVERSE_CONFIG.DEFAULT_INPUT_FILE,
-                    [PROJECT_ROOT], "Web 逆向构建输入文件必须位于项目目录内。"),
-                outputDir: resolveWebToolPath(
-                    body.outputDir,
-                    REVERSE_CONFIG.DEFAULT_OUTPUT_DIR,
-                    reverseBuildOutputDirectories,
-                    "Web 逆向构建只能输出到 src 或 tmp 目录。"
-                ),
-                noDedent: body.noDedent,
-                force: body.force,
-                logger
-            });
-            sendJson(response, 200, {ok: true, result, logs});
-            return;
-        }
-
-        const svgPath = (key) => resolveWebToolPath(body[key], SVG_CONFIG[key], [tmpDirectory], "Web SVG 工具路径必须位于 tmp 目录内。");
-        const result = await compressSvg({
-            inputDir: svgPath("inputDir"),
-            outputDir: svgPath("outputDir"),
-            tempDir: svgPath("tempDir"),
-            logger,
-            colors: false
-        });
-        sendJson(response, 200, {ok: true, result, logs});
-    } catch (error) {
-        const statusCode = {OUTPUT_EXISTS: 409, BODY_TOO_LARGE: 413}[error.code] ?? 400;
-        sendJson(response, statusCode, {ok: false, code: error.code || "TOOL_ERROR", error: error.message, logs});
-    }
-}
-
-async function serveStatic(request, response, rootDirectory, {pathname, search}, lanPreview) {
-    const allowed = (target) => lanPreview ? isLanPreviewPath(rootDirectory, target) : isSameOrAncestor(rootDirectory, target);
-    const relativePath = decodeURIComponent(pathname).replace(/^[/\\]+/u, "");
-    let filePath = path.resolve(rootDirectory, relativePath);
-    if (!allowed(filePath)) {
-        sendText(response, 404, "404 - File not found");
-        return;
-    }
-    filePath = await realpath(filePath);
-    if (!allowed(filePath)) {
-        sendText(response, 404, "404 - File not found");
-        return;
-    }
-    let fileStat = await stat(filePath);
-    if (fileStat.isDirectory()) {
-        if (!pathname.endsWith("/")) {
-            response.statusCode = 301;
-            response.setHeader("Location", `${pathname.replace(/^\/+/, "/")}/${search}`);
-            response.end();
-            return;
-        }
-        try {
-            filePath = await realpath(path.join(filePath, "index.html"));
-        } catch (error) {
-            if (error.code !== "ENOENT") {
-                throw error;
-            }
-            sendText(response, 403, "403 - Forbidden");
-            return;
-        }
-        if (!allowed(filePath)) {
-            sendText(response, 404, "404 - File not found");
-            return;
-        }
-        fileStat = await stat(filePath);
-    }
-
-    if (!fileStat.isFile()) {
-        sendText(response, 404, "404 - File not found");
-        return;
-    }
-    const file = await open(filePath, "r");
-    try {
-        // 构建可能同时替换文件，响应长度和内容从同一个文件句柄读取。
-        const info = await file.stat();
-        if (!info.isFile()) {
-            sendText(response, 404, "404 - File not found");
-            return;
-        }
-        response.setHeader("Content-Type", MIME_TYPES.get(path.extname(filePath).toLowerCase()) || "application/octet-stream");
-        response.setHeader("Content-Length", info.size);
-        if (request.method === "HEAD") {
-            response.end();
-        } else {
-            await pipeline(file.createReadStream(), response);
-        }
-    } finally {
-        await file.close();
-    }
+    response.setHeader("X-Frame-Options", "SAMEORIGIN");
 }
 
 export function createRequestHandler(directory, logger = console.log, {lanPreview = false} = {}) {
     const rootDirectory = resolvePhysicalPath(directory);
+    const handleToolApi = createToolHandler({lanPreview});
     return async (request, response) => {
         setCommonHeaders(response);
         try {
             const requestUrl = new URL(request.url, "http://localhost");
-            logger(`[${new Date().toLocaleString()}] ${request.method} ${requestUrl.pathname}`);
+            if (logger !== NOOP_LOGGER) {
+                logger(`[${new Date().toLocaleString()}] ${request.method} ${requestUrl.pathname}`);
+            }
 
+            const localHost = !lanPreview && isLocalHost(request);
             if (requestUrl.pathname.startsWith("/api/tools/")) {
-                if (lanPreview) {
-                    sendJson(response, 403, {ok: false, code: "TOOLS_DISABLED_IN_LAN", error: "局域网预览模式已禁用工具 API。"});
-                } else {
-                    await handleToolApi(request, response, requestUrl.pathname);
-                }
-                return;
+                await handleToolApi(request, response, requestUrl.pathname, localHost);
+            } else if (!lanPreview && !localHost) {
+                sendText(response, 403, "403 - Forbidden");
+            } else {
+                await serveStatic(request, response, rootDirectory, requestUrl, lanPreview);
             }
-            if (request.method === "OPTIONS") {
-                response.statusCode = 204;
-                response.setHeader("Allow", "GET, HEAD, OPTIONS");
-                response.end();
-                return;
-            }
-            if (request.method !== "GET" && request.method !== "HEAD") {
-                response.setHeader("Allow", "GET, HEAD, OPTIONS");
-                sendText(response, 405, "405 - Method not allowed");
-                return;
-            }
-            await serveStatic(request, response, rootDirectory, requestUrl, lanPreview);
         } catch (error) {
             if (!response.headersSent && !response.destroyed) {
                 response.removeHeader("Content-Length");
@@ -335,18 +81,26 @@ function listen(server, port, host) {
     });
 }
 
-export async function createServer(targetDirectory, startPort, bindAll, logger = console.log) {
-    if (!Number.isInteger(startPort) || startPort < 0 || startPort > 65535) {
+function validatePort(port) {
+    if (!Number.isInteger(port) || port < 0 || port > 65535) {
         throw new Error("端口必须是 0 到 65535 之间的整数。");
     }
+}
+
+export async function createServer(targetDirectory, startPort, bindAll, logger = console.log) {
+    validatePort(startPort);
     const rootDirectory = await realpath(targetDirectory);
     if (!(await stat(rootDirectory)).isDirectory()) {
         throw new Error(`静态服务目录不是目录：${targetDirectory}`);
     }
     const host = bindAll ? "0.0.0.0" : "127.0.0.1";
-    const lastPort = Math.min(65535, startPort + SERVER_CONFIG.MAX_PORT_RETRIES - 1);
+    const lastPort = startPort === 0 ? 0 : Math.min(65535, startPort + SERVER_CONFIG.MAX_PORT_RETRIES - 1);
+    const handler = createRequestHandler(rootDirectory, logger, {lanPreview: bindAll});
     for (let port = startPort; port <= lastPort; port += 1) {
-        const server = http.createServer(createRequestHandler(rootDirectory, logger, {lanPreview: bindAll}));
+        const server = http.createServer({
+            headersTimeout: SERVER_CONFIG.HEADERS_TIMEOUT_MS,
+            requestTimeout: SERVER_CONFIG.REQUEST_TIMEOUT_MS
+        }, handler);
         try {
             await listen(server, port, host);
             const actualPort = server.address().port;
@@ -389,7 +143,7 @@ function openBrowser(url) {
 
 function printHelp() {
     console.log(`Node.js 静态文件服务器
-支持：并发请求、禁用缓存、开发工具 API。
+支持：静态预览、字体验证缓存、开发工具 API。
 
 用法:
   node tools/server/run_server.js [选项]
@@ -445,9 +199,7 @@ export function parseArguments(argv) {
             throw new Error(`未知参数: ${argument}`);
         }
     }
-    if (!Number.isInteger(options.port) || options.port < 0 || options.port > 65535) {
-        throw new Error("端口必须是 0 到 65535 之间的整数。");
-    }
+    validatePort(options.port);
     return options;
 }
 
@@ -481,12 +233,12 @@ async function runCli() {
         console.log("\n正在停止服务器...");
         server.close(() => {
             console.log("服务器已关闭。");
-            process.exit(0);
+            process.exitCode = 0;
         });
     });
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta)) {
     runCli().catch((error) => {
         console.error(`发生错误: ${error.message}`);
         process.exitCode = 1;

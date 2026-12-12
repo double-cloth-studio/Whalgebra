@@ -93,33 +93,9 @@
     accent-color: var(--color-primary);
 }
 
-.tool-log {
-    font: 0.77rem/1.6 var(--font-code);
-    overflow: auto;
-    flex: 1;
-    min-height: 0;
-    margin: 0;
-    padding: 12px;
-    user-select: text;
-    color: var(--console-text);
-}
-
-.tool-log .log-content {
-    overflow-wrap: anywhere;
-}
-
-.tool-log::-webkit-scrollbar {
-    width: 7px;
-}
-
-.tool-log::-webkit-scrollbar-thumb {
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.12);
-}
-
 @media (max-width: 780px) {
     .tool-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .tool-page .console-panel {

@@ -6,7 +6,7 @@
 tools/
 ├── cli/       # 命令行工具，可导入其导出函数
 ├── server/    # 静态服务与受限 Web API
-├── shared/    # 路径检查和换行处理
+├── shared/    # 共享默认配置、路径校验、暂存发布与回滚
 └── web/       # 浏览器工具页面
 ```
 
@@ -23,15 +23,19 @@ npm start -- --lan
 | 参数 | 含义 |
 | --- | --- |
 | `--dir <PATH>` | 静态服务目录，默认项目根目录 |
-| `--port <PORT>` | 十进制整数，默认 `8000`。`0` 由系统分配端口；从 `1–65535` 开始时，端口被占用会继续向上查找，最高到 `65535` |
+| `--port <PORT>` | 十进制整数，默认 `8000`。`0` 由系统分配端口；从 `1–65535` 开始时，端口被占用会继续向上查找，合计最多尝试 1,000 个端口且不超过 `65535` |
 | `--local` / `--lan` | 监听 `127.0.0.1`（默认）/ `0.0.0.0` |
 | `--open` / `--no-open` | 自动打开 / 不打开浏览器（默认） |
 | `--log` / `--no-log` | 输出 / 不输出 HTTP 访问日志（默认） |
 | `-h, --help` | 帮助 |
 
-静态服务支持 `GET`、`HEAD` 和 `OPTIONS`，禁用缓存，并添加 `nosniff` 和 `Referrer-Policy: same-origin` 响应头。目录 URL 补上尾部斜杠时保留查询参数。缺少 `index.html` 的目录返回 403，指向服务目录外的链接返回 404。`--lan` 仅用于静态预览，工具 API 统一返回 403，即使从本机访问。运行 Web 工具须使用默认的 `--local` 模式。
+静态服务支持 `GET`、`HEAD` 和 `OPTIONS`。目录 URL 补上尾部斜杠时保留查询参数。没有 `index.html` 的目录返回 403，指向服务目录外的链接返回 404。本机只接受与监听端口匹配的回环主机名或地址，请使用终端显示的地址。本机预览也会屏蔽 `.git`、`.env`、构建备份等私有路径。访问日志只记录时间、方法和路径。
 
-从项目根目录提供局域网预览时，仅开放工作台、计算器及资源目录。使用 `--dir` 指定其他目录时，请只放入要共享的文件。局域网模式还会屏蔽隐藏路径。
+字体允许浏览器私有缓存。再次访问时，服务依据文件句柄的标识、长度与时间生成弱 ETag，匹配 `If-None-Match` 时返回 304。其他响应继续使用 `no-store`。响应限制内容类型嗅探、跨源引用来源和跨源嵌入，SVG 预览另禁用脚本。
+
+`--lan` 仅用于静态预览，工具 API 统一返回 403，即使从本机访问。运行 Web 工具须使用默认的 `--local` 模式。
+
+从项目根目录提供局域网预览时，仅开放工作台、计算器及资源目录。使用 `--dir` 指定其他目录时，请只放入可信且打算共享的文件。该选项只改变静态目录，本机模式下同源页面仍可调用项目工具。局域网模式还会屏蔽隐藏路径。
 
 ### Web 工具 API
 
@@ -44,30 +48,33 @@ npm start -- --lan
 
 工具页通过 `GET /api/tools/status` 探测服务，成功响应为 `{"ok":true}`。本机模式下，已知 API 的 `OPTIONS` 请求返回 204，可从 `Allow` 响应头读取支持的方法。
 
-工具 POST 请求使用 `Content-Type: application/json`，正文为 JSON 对象，最多 1 MiB（1,048,576 字节）。携带 `Origin` 时须与服务同源。CLI 请求可以省略 `Origin`。省略可选字段时采用工具默认值。传入的路径须为非空字符串，布尔选项只接受 JSON 的 `true` 和 `false`。
+工具 POST 请求使用 `Content-Type: application/json`，正文为 JSON 对象，最多 1 MiB（1,048,576 字节）。携带 `Origin` 时须与服务同源。CLI 请求可以省略 `Origin`。只接受下表列出的字段，未知字段会报错，以免写错参数时覆盖默认目标。省略可选字段时采用工具默认值。路径须为不含控制字符的非空字符串，布尔选项只接受 JSON 的 `true` 和 `false`。正文须为有效 UTF-8。
 
 | 操作 | 请求字段 | 允许的路径 |
 | --- | --- | --- |
-| 逆向构建 | `inputFile`、`outputDir`、`noDedent`、`force` | 从项目内读取，输出到 `src/`、`tmp/` 或其子目录 |
-| SVG 压缩 | `inputDir`、`outputDir`、`tempDir` | 三个目录均位于项目的 `tmp/` 内 |
+| 逆向构建 | `inputFile`、`outputDir`、`noDedent`、`force` | 从项目非私有路径读取，输出到 `src/`、其子目录或 `tmp/` 下的专用子目录 |
+| SVG 压缩 | `inputDir`、`outputDir`、`tempDir` | 三个目录均在项目 `tmp/` 内，输出不能替换 `tmp/` 本身 |
 
-路径以项目根目录为基准，服务在解析文件系统链接后检查范围。`--dir` 只选择静态文件的服务目录。下面的请求将逆向构建结果写入专用预览目录。
+路径以项目根目录为基准，逻辑路径和解析链接后的实际路径都要通过检查。下面的请求将逆向构建结果写入专用预览目录。
 
 ```json
 { "outputDir": "tmp/reverse-preview", "force": false }
 ```
 
-成功响应含 `ok: true`、`result` 和 `logs`。错误响应含 `ok: false`、`code` 和 `error`，有运行日志时可查看 `logs`。
+POST 成功响应包含 `ok: true`、`result` 和字符串数组 `logs`。逆向构建返回 `inputPath`、`outputPath`、`outputHtmlPath`、`cssCount`、`jsCount`。SVG 返回目录路径 `inputPath`、`outputPath`、`tempPath` 及 `totalFiles`、`successCount`，有产物时还返回 `outputFile`、`totalOriginalSize` 与 `totalOptimizedSize`。结果和日志可含本机路径，分享前请脱敏。
+
+错误响应含 `ok: false`、`code` 和 `error`，有运行日志时可查看 `logs`。
 
 | HTTP 状态 | 含义 |
 | --- | --- |
-| 400 | JSON、字段或路径无效，或工具处理失败 |
-| 403 | 来源不允许，或在局域网预览模式下调用工具 API |
-| 404 / 405 | 工具 API 路径不存在 / 该路径不支持请求方法 |
-| 409 | 逆向构建目标已存在，须确认覆盖 |
-| 413 / 415 | 请求体超出上限 / 媒体类型错误 |
+| 400 | `INVALID_JSON`、`INVALID_ARGUMENT`、`PATH_OUTSIDE_PROJECT`、`PATH_NOT_ALLOWED` 等参数或路径错误，也包括 `INPUT_CREATED`、`NO_VALID_SVG` 等工具错误 |
+| 403 | `FORBIDDEN_HOST`、`FORBIDDEN_ORIGIN`、`TOOLS_DISABLED_IN_LAN` |
+| 404 / 405 | `NOT_FOUND` / `METHOD_NOT_ALLOWED` |
+| 409 | `OUTPUT_EXISTS` 需确认覆盖，`OUTPUT_BUSY` 表示目录被占用或已变化，先核对目录 |
+| 413 / 415 | `BODY_TOO_LARGE` / `UNSUPPORTED_MEDIA_TYPE` |
+| 503 | `TOOLS_BUSY`，当前服务已在处理 4 个工具 POST 请求，稍后再试 |
 
-浏览器工具页会先检查本地 API 是否可用。逆向构建默认保留已有目录，用户确认覆盖后才以 `force: true` 重试。直接调用 API 的客户端自行决定是否发送覆盖请求。
+服务接收请求头与整个请求的超时分别设置为 15 和 30 秒。页面探活最多等 5 秒，工具 POST 最多等 120 秒。探活失败可手动重新连接。仅在逆向构建收到 `409 OUTPUT_EXISTS` 且用户确认后，页面才会以 `force: true` 重试一次。断线或超时无法确认发布结果，服务端可能仍在执行，先检查输出再决定是否重试。
 
 ## 逆向构建
 
@@ -88,7 +95,7 @@ CLI 用法：`node tools/cli/reverse_build.js [input_file] [选项]`。
 | `-f, --force` | 跳过确认，构建成功后替换已有输出目录 |
 | `-h, --help` | 帮助 |
 
-输出包含 `index.html`、`.nojekyll`、`css/`、`js/`。目标目录已存在且未传 `--force` 时，CLI 要求确认。目标须为新路径或已有的普通目录，不能是磁盘根目录、项目根目录或包含输入文件的目录。
+输出包含 `index.html`、`.nojekyll`、`css/`、`js/`。目标目录已存在且未传 `--force` 时，CLI 要求确认。目标须为新路径或已有的普通目录，不能覆盖磁盘根目录、项目根目录、当前工作目录、项目的 `tmp/` 根目录或包含输入文件的目录。
 
 工具先在目标目录旁的临时目录生成完整产物。读取或构建失败时保留旧产物，构建完成后才整体替换目标目录。如果将新产物移入目标目录时失败，工具会尝试恢复旧目录。恢复也失败时，错误消息会给出旧产物的备份路径。
 
@@ -100,7 +107,7 @@ npm run compress-svg
 npm run compress-svg -- --input tmp/input --output tmp/output-css --temp tmp/output-svg
 ```
 
-工具使用内置 SVGO，处理输入目录直属的 `.svg` 文件，不递归遍历子目录。
+工具使用内置 [SVGO 4.1.0](https://github.com/svg/svgo/releases/tag/v4.1.0)，只处理输入目录直属的 `.svg` 普通文件。每个成功文件的 Base64 规则按顺序写入暂存 CSS。仅处理可信素材。压缩不会完整移除 SVG 的主动内容，详见[上游安全说明](https://github.com/svg/svgo/security/advisories/GHSA-w27v-7q3p-w38r)。
 
 | 参数 | 默认值 | 用途 |
 | --- | --- | --- |
@@ -118,7 +125,7 @@ npm run compress-svg -- --input tmp/input --output tmp/output-css --temp tmp/out
 }
 ```
 
-输入目录不存在时，工具创建该目录并退出，放入 SVG 后重新运行。两处输出目录应专供生成文件使用，不能包含输入目录、项目根目录，也不能彼此嵌套。
+输入目录不存在时，工具创建该目录并退出，放入 SVG 后重新运行。两处输出目录应专供生成文件使用，不能包含输入目录、当前工作目录、项目根目录或项目的 `tmp/` 根目录，也不能彼此嵌套。
 
 | 输入情况 | 结果 |
 | --- | --- |
@@ -132,4 +139,6 @@ npm run compress-svg -- --input tmp/input --output tmp/output-css --temp tmp/out
 
 工具共用[文件系统辅助函数](./shared/filesystem.js)。服务通过 `resolvePhysicalPath()` 校验实际路径，两种生成工具都通过 `assertSafeOutputPaths()` 检查目录关系，并用 `withStagedDirectories()` 在新产物就绪后替换旧目录。
 
-命令行入口放在 `cli/`，页面放在 `web/`；页面复用 `assets/ui/` 的样式和脚本。修改后运行 `npm test`。计算器同步和部署流程见[开发流程](../docs/toolchain_and_testing.md)，测试维护见[测试手册](../test/README.md)。
+同一进程拒绝重叠输出和会替换其他活动任务输入的发布。提交前复核实际路径与原目录的设备号、文件编号、修改时间。这些检查不能发现所有文件内容变化，也不提供跨进程锁。请勿同时用 CLI 和 Web 工具写同一目录。发布时若报告恢复失败，保留报错给出的工作区，在确认旧目录 `previous` 和新目录 `output` 内容后再手动恢复。
+
+默认配置见 [tool_config.js](./shared/tool_config.js)。[服务入口](./server/run_server.js) 调用[访问规则](./server/access_policy.js)、[静态服务](./server/static_files.js)和[工具路由](./server/tool_api.js)。工具处理函数按请求加载，CLI 仍可独立使用。浏览器页面复用 `assets/ui/`，修改后运行 `npm test`。计算器同步和部署流程见[开发流程](../docs/toolchain_and_testing.md)，测试维护见[测试手册](../test/README.md)。

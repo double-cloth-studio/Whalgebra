@@ -66,7 +66,7 @@ body.environment-file .portal-shell {
 }
 
 .portal-brand:focus-visible {
-    outline: 3px solid rgba(23, 107, 104, 0.24);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
 }
 
@@ -447,7 +447,7 @@ body.environment-file .portal-hero {
 }
 
 .portal-action:focus-visible {
-    outline: 3px solid rgba(23, 107, 104, 0.24);
+    outline: 2px solid var(--color-primary);
     outline-offset: 3px;
 }
 
@@ -497,6 +497,8 @@ body.environment-file .portal-hero {
 }
 
 .portal-action svg {
+    position: relative;
+    z-index: 1;
     width: 42px;
     height: 42px;
     padding: 8px;
@@ -525,11 +527,6 @@ body.environment-file .portal-hero {
     gap: 5px;
 }
 
-.portal-action svg {
-    position: relative;
-    z-index: 1;
-}
-
 .portal-action strong {
     font-size: 1rem;
     line-height: 1.15;
@@ -540,6 +537,7 @@ body.environment-file .portal-hero {
     font-size: 0.78rem;
     font-weight: 650;
     line-height: 1.35;
+    overflow-wrap: anywhere;
     transition: color 180ms ease;
     color: var(--color-text-muted);
 }

@@ -1,18 +1,23 @@
 import assert from "node:assert/strict";
-import path from "node:path";
 import test from "node:test";
-import {pathToFileURL} from "node:url";
-import {PROJECT_ROOT} from "./helpers/temp_directory.js";
+import {inspect} from "node:util";
+import {test as runBrowserTest} from "../browser/test_logic.js";
 import {createCalcCoreWindow} from "./helpers/calc_core.js";
-import {installCasesFetch} from "./helpers/browser_test_harness.js";
-
-function browserTestLogicUrl() {
-    return pathToFileURL(path.join(PROJECT_ROOT, "test", "browser", "test_logic.js")).href;
-}
+import {fetchCases} from "./helpers/browser_test_harness.js";
 
 // 把进度写到标准输出，让 `npm test` 运行时能看到“运行全部测试集”的实时进展。
 function reportProgress(line) {
     process.stdout.write(`      ${line}\n`);
+}
+
+function describeFailure(detail) {
+    const actual = detail.Actual;
+    if (actual?.error) {
+        return actual.error;
+    }
+    const check = actual?.checks?.find((entry) => !entry.pass);
+    const data = check ?? {expected: detail.Expected, actual, mid: detail.MidResultCheck, reference: detail.ReferenceCheck};
+    return inspect(data, {depth: 3, maxArrayLength: 8, maxStringLength: 256});
 }
 
 // 复用测试工作台的日志约定：
@@ -54,8 +59,8 @@ function createProgressLogger() {
         if (typeof template !== "string") {
             return;
         }
-        const passed = template.includes("[Passed]");
-        const failed = template.includes("[Failed]");
+        const passed = template.startsWith("%c[Passed]%c");
+        const failed = template.startsWith("%c[Failed]%c");
         if (!passed && !failed) {
             return;
         }
@@ -64,7 +69,7 @@ function createProgressLogger() {
         }
         if (failed) {
             const title = stripStyles(template).replace("[Failed]", "").trim();
-            failures.push({title, detail: args[args.length - 1]});
+            failures.push({title, reason: describeFailure(args.at(-1))});
             reportProgress(`  ✗ ${title}`);
         }
     };
@@ -84,24 +89,17 @@ function createProgressLogger() {
 }
 
 test("测试工作台“运行全部测试集”在真实计算核心上全部通过", async () => {
-    const restoreFetch = installCasesFetch();
-    try {
-        const {test: runBrowserTest} = await import(browserTestLogicUrl());
-        const win = await createCalcCoreWindow();
-        const engineFrame = {contentWindow: win};
-        const {failures, finish, logger} = createProgressLogger();
+    const engineFrame = {contentWindow: await createCalcCoreWindow()};
+    const {failures, finish, logger} = createProgressLogger();
 
-        // mode=0 对应测试工作台的“运行全部测试集”，会按 includeInAll 依次执行各测试集。
-        const allPassed = await runBrowserTest(0, engineFrame, {logger});
-        finish();
+    // mode=0 对应测试工作台的“运行全部测试集”，会按 includeInAll 依次执行各测试集。
+    const allPassed = await runBrowserTest(0, engineFrame, {logger, fetch: fetchCases});
+    finish();
 
-        assert.equal(
-            allPassed,
-            true,
-            `运行全部测试集存在未通过用例：\n${failures.map((item) => `- ${item.title}`).join("\n")}`
-        );
-        assert.equal(failures.length, 0);
-    } finally {
-        restoreFetch();
-    }
+    assert.equal(
+        allPassed,
+        true,
+        `运行全部测试集存在未通过用例：\n${failures.map((item) => `- ${item.title}\n${item.reason}`).join("\n")}`
+    );
+    assert.equal(failures.length, 0);
 });

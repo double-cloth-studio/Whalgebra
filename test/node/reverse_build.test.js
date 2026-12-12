@@ -1,9 +1,105 @@
 import assert from "node:assert/strict";
-import {mkdir, readdir, readFile, writeFile} from "node:fs/promises";
+import {spawnSync} from "node:child_process";
+import {mkdir, readdir, readFile, rename, symlink, writeFile} from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
-import {reverseBuild} from "../../tools/cli/reverse_build.js";
-import {temporaryDirectory} from "./helpers/temp_directory.js";
+import {dedent, reverseBuild} from "../../tools/cli/reverse_build.js";
+import {assertSafeOutputPaths, withStagedDirectories} from "../../tools/shared/filesystem.js";
+import {PROJECT_ROOT, temporaryDirectory} from "./helpers/temp_directory.js";
+
+test("逆向构建 CLI 取消时保留旧目录，确认后采用明确指定的输入、输出和缩进选项", async (t) => {
+    const directory = await temporaryDirectory(t);
+    await mkdir(path.join(directory, "preview"));
+    const html = path.join(directory, "preview", "index.html");
+    await writeFile(html, "旧内容");
+    await writeFile(path.join(directory, "input.html"), '<script id="main">  run()  </script>');
+    const command = [path.join(PROJECT_ROOT, "tools/cli/reverse_build.js"), "input.html", "-o", "preview", "--no-dedent"];
+    for (const input of ["n\n", "y\n"]) {
+        const run = spawnSync(process.execPath, command, {cwd: directory, input, encoding: "utf8", timeout: 10_000});
+        assert.equal(run.status, 0, run.error?.message ?? run.stderr);
+        if (input === "n\n") assert.equal(await readFile(html, "utf8"), "旧内容");
+    }
+    assert.equal(await readFile(path.join(directory, "preview", "js", "main.js"), "utf8"), "  run()  ");
+});
+
+test("去缩进只移除非空行的公共空白前缀并归一化换行", () => {
+    assert.equal(dedent("\t  a\r\n \r\t   b\n"), "a\n \n b\n");
+    assert.equal(dedent("  a\r\n\tb"), "  a\n\tb");
+    assert.equal(dedent("   \r\n\t"), "   \n\t");
+    assert.equal(dedent("a\n  b"), "a\n  b");
+});
+
+test("重复标签名跳过显式序号，保留不同内容并避开设备文件名", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const inputFile = path.join(directory, "single.html");
+    const outputDir = path.join(directory, "out");
+    const ids = ["app", "app_1", "app", "app", "app_1", "CON", "lpt¹.txt"];
+    await writeFile(inputFile, ids.map((id, i) => `<script id="${id}">${i}</script>`).join(""));
+    const {outputHtmlPath, jsCount} = await reverseBuild({inputFile, outputDir, logger() {}});
+    assert.equal(jsCount, ids.length);
+    const html = await readFile(outputHtmlPath, "utf8");
+    const names = [...html.matchAll(/src="\.\/js\/([^"]+)"/gu)].map((match) => match[1]);
+    assert.deepEqual(names.slice(0, 5), ["app.js", "app_1.js", "app_2.js", "app_3.js", "app_1_1.js"]);
+    assert.equal(names.length, ids.length);
+    for (const [i, name] of names.entries()) {
+        if (i >= 5) assert.match(name, /^extracted_[a-f0-9]{8}\.js$/u);
+        assert.equal(await readFile(path.join(outputDir, "js", name), "utf8"), String(i));
+    }
+});
+
+test("构建拒绝空输出、整体替换项目 tmp 和字符串覆盖标记", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const inputFile = path.join(directory, "single.html");
+    const outputDir = path.join(directory, "output");
+    await writeFile(inputFile, "<script>1</script>");
+    await mkdir(outputDir);
+    assert.throws(() => assertSafeOutputPaths([path.join(PROJECT_ROOT, "tmp")]), {code: "UNSAFE_OUTPUT"});
+    await assert.rejects(reverseBuild({inputFile, outputDir: "  "}), {code: "INVALID_ARGUMENT"});
+    await assert.rejects(reverseBuild({inputFile, outputDir, force: "false"}), {code: "INVALID_ARGUMENT"});
+    assert.deepEqual(await readdir(outputDir), []);
+});
+
+test("并发发布隔离同一目录、嵌套目录和路径别名，失败后可立即重试", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const parent = path.join(directory, "parent");
+    const output = path.join(parent, "out");
+    const alias = path.join(directory, "alias");
+    const input = path.join(directory, "input");
+    const inputFile = path.join(input, "single.html");
+    const otherFile = path.join(directory, "other.html");
+    await mkdir(parent);
+    await symlink(parent, alias, "junction");
+    await mkdir(input);
+    await writeFile(inputFile, "<script>1</script>");
+    await writeFile(otherFile, "<style>body{}</style>");
+    const options = {inputFile: otherFile, force: true, logger() {}};
+    await assert.rejects(withStagedDirectories([output], {inputPath: inputFile}, async () => {
+        for (const outputDir of [output, parent, path.join(output, "sub"), path.join(alias, "out"), input]) {
+            await assert.rejects(reverseBuild({...options, outputDir}), {code: "OUTPUT_BUSY"});
+        }
+        await reverseBuild({...options, outputDir: path.join(parent, "independent")});
+        throw new Error("测试中断发布");
+    }), /测试中断发布/u);
+    await reverseBuild({...options, outputDir: output});
+    assert.deepEqual((await readdir(parent)).sort(), ["independent", "out"]);
+    assert.equal(await readFile(inputFile, "utf8"), "<script>1</script>");
+});
+
+test("生成期间父目录链接被重定向时不替换任一目标", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const first = path.join(directory, "first");
+    const second = path.join(directory, "second");
+    const alias = path.join(directory, "alias");
+    await mkdir(first);
+    await mkdir(second);
+    await symlink(first, alias, "junction");
+    await assert.rejects(withStagedDirectories([path.join(alias, "out")], {force: true}, async () => {
+        await rename(alias, path.join(directory, "old-alias"));
+        await symlink(second, alias, "junction");
+    }), {code: "UNSAFE_OUTPUT"});
+    assert.deepEqual(await readdir(first), []);
+    assert.deepEqual(await readdir(second), []);
+});
 
 test("逆向构建会提取有效的内联 CSS 和 JavaScript", async (t) => {
     const directory = await temporaryDirectory(t);

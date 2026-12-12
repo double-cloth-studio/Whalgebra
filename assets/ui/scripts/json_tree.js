@@ -1,12 +1,7 @@
 (() => {
     "use strict";
 
-    function createSpan(text, className = "") {
-        const span = document.createElement("span");
-        span.className = className;
-        span.textContent = text;
-        return span;
-    }
+    const {createSpan} = WhalgebraUI;
 
     function renderPrimitive(text, className, key) {
         const wrapper = document.createElement("div");

@@ -5,7 +5,14 @@ import http from "node:http";
 import path from "node:path";
 import test from "node:test";
 import {createRequestHandler, createServer, parseArguments} from "../../tools/server/run_server.js";
+import {withStagedDirectories} from "../../tools/shared/filesystem.js";
 import {PROJECT_ROOT, temporaryDirectory} from "./helpers/temp_directory.js";
+
+async function startServer(t, directory, lan = false) {
+    const {server, port} = await createServer(directory, 0, lan, () => {});
+    t.after(() => new Promise((resolve) => server.close(resolve)));
+    return {server, port, url: `http://127.0.0.1:${port}`};
+}
 
 async function projectTemporaryDirectory(t, prefix) {
     const tmpRoot = path.join(PROJECT_ROOT, "tmp");
@@ -28,9 +35,7 @@ test("静态服务器默认仅本机监听并提供安全响应头", async (t) =
     await mkdir(path.join(directory, "empty"), {recursive: true});
     await writeFile(path.join(directory, "index.html"), "server-ok", "utf8");
     await writeFile(path.join(directory, "font.ttf"), "font-ok", "utf8");
-    const {server, port} = await createServer(directory, 0, false, () => {
-    });
-    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const {server, port} = await startServer(t, directory);
     assert.equal(server.address().address, "127.0.0.1");
 
     const response = await fetch(`http://127.0.0.1:${port}/`);
@@ -61,9 +66,7 @@ test("静态服务器默认仅本机监听并提供安全响应头", async (t) =
 
 test("工具状态接口不暴露项目绝对路径", async (t) => {
     const directory = await temporaryDirectory(t);
-    const {server, port} = await createServer(directory, 0, false, () => {
-    });
-    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const {port} = await startServer(t, directory);
 
     const response = await fetch(`http://127.0.0.1:${port}/api/tools/status`);
     assert.equal(response.status, 200);
@@ -72,9 +75,7 @@ test("工具状态接口不暴露项目绝对路径", async (t) => {
 });
 
 test("局域网模式只开放工作台、计算器和预览资源，禁用工具 API", async (t) => {
-    const {server, port} = await createServer(PROJECT_ROOT, 0, true, () => {
-    });
-    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const {server, port} = await startServer(t, PROJECT_ROOT, true);
     assert.equal(server.address().address, "0.0.0.0");
     const baseUrl = `http://127.0.0.1:${port}`;
 
@@ -101,24 +102,21 @@ test("局域网自定义静态目录拒绝隐藏文件和指向目录外的链�
     const externalDirectory = await temporaryDirectory(t);
     await writeFile(path.join(directory, "index.html"), "preview", "utf8");
     await writeFile(path.join(directory, ".private.txt"), "fixture", "utf8");
+    await writeFile(path.join(directory, "preview.env"), "fixture", "utf8");
     await writeFile(path.join(externalDirectory, "index.html"), "fixture", "utf8");
     await symlink(externalDirectory, path.join(directory, "external"), "junction");
-    const {server, port} = await createServer(directory, 0, true, () => {
-    });
-    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const {port} = await startServer(t, directory, true);
     const baseUrl = `http://127.0.0.1:${port}`;
 
     assert.equal(await (await fetch(`${baseUrl}/`)).text(), "preview");
-    for (const pathname of ["/.private.txt", "/external/", "/external/index.html"]) {
+    for (const pathname of ["/.private.txt", "/preview.env", "/external/", "/external/index.html"]) {
         assert.equal((await fetch(`${baseUrl}${pathname}`, {method: "HEAD"})).status, 404, pathname);
     }
 });
 
 test("工具 API 拒绝跨源和非 JSON 请求", async (t) => {
     const directory = await temporaryDirectory(t);
-    const {server, port} = await createServer(directory, 0, false, () => {
-    });
-    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const {port} = await startServer(t, directory);
     const endpoint = `http://127.0.0.1:${port}/api/tools/reverse-build`;
 
     const crossOrigin = await postJson(endpoint, {}, {Origin: "http://example.invalid"});
@@ -136,9 +134,7 @@ test("工具 API 拒绝跨源和非 JSON 请求", async (t) => {
 
 test("Web 工具 API 限制可写目录", async (t) => {
     const directory = await temporaryDirectory(t);
-    const {server, port} = await createServer(directory, 0, false, () => {
-    });
-    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const {port} = await startServer(t, directory);
     const rootUrl = `http://127.0.0.1:${port}`;
 
     const reverseReject = await postJson(`${rootUrl}/api/tools/reverse-build`, {
@@ -159,9 +155,7 @@ test("Web 工具 API 限制可写目录", async (t) => {
 
 test("Web 逆向构建允许输出到 tmp 目录", async (t) => {
     const directory = await temporaryDirectory(t);
-    const {server, port} = await createServer(directory, 0, false, () => {
-    });
-    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const {port} = await startServer(t, directory);
 
     const workspace = await projectTemporaryDirectory(t, "server-reverse-");
     const inputFile = path.join(workspace, "single.html");
@@ -210,8 +204,7 @@ test("端口须是完整十进制整数，服务根路径须为目录", async (t
 });
 
 test("工具接口分别报告路由、方法、请求大小和字段错误", async (t) => {
-    const {server, port} = await createServer(await temporaryDirectory(t), 0, false, () => {});
-    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const {port} = await startServer(t, await temporaryDirectory(t));
     const base = `http://127.0.0.1:${port}/api/tools`;
     const endpoint = `${base}/reverse-build`;
     const outputDir = await projectTemporaryDirectory(t, "server-invalid-");
@@ -235,8 +228,7 @@ test("Web 工具的目录检查包含实际父目录，拒绝链接到允许范�
     const workspace = await projectTemporaryDirectory(t, "server-link-");
     const external = await temporaryDirectory(t);
     await symlink(external, path.join(workspace, "linked"), "junction");
-    const {server, port} = await createServer(workspace, 0, false, () => {});
-    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const {port} = await startServer(t, workspace);
     const url = `http://127.0.0.1:${port}`;
     const response = await postJson(`${url}/api/tools/reverse-build`, {
         outputDir: path.join(workspace, "linked", "new")
@@ -261,4 +253,161 @@ test("Web 工具的目录检查包含实际父目录，拒绝链接到允许范�
         }
         assert.equal((await fetch(`${previewUrl}/outside/`, {method: "HEAD"})).status, 404);
     }
+});
+
+test("字体仅在验证通过时复用，文件替换或删除后不会返回旧内容", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const file = path.join(directory, "font.ttf");
+    await writeFile(file, "first");
+    const {url} = await startServer(t, directory);
+    const endpoint = `${url}/font.ttf`;
+    const first = await fetch(endpoint);
+    assert.equal(await first.text(), "first");
+    assert.equal(first.headers.get("cache-control"), "private, no-cache");
+    const tag = first.headers.get("etag");
+    assert.match(tag, /^W\/"[^"]+"$/u);
+    const headers = {"If-None-Match": `"other", ${tag}`};
+    for (const method of ["GET", "HEAD"]) {
+        const response = await fetch(endpoint, {method, headers});
+        assert.equal(response.status, 304);
+        assert.equal(response.headers.get("etag"), tag);
+        assert.equal(await response.text(), "");
+    }
+    await writeFile(file, "updated");
+    const updated = await fetch(endpoint, {headers});
+    assert.equal(updated.status, 200);
+    assert.notEqual(updated.headers.get("etag"), tag);
+    assert.equal(await updated.text(), "updated");
+    await rm(file);
+    assert.equal((await fetch(endpoint, {headers})).status, 404);
+});
+
+test("本机服务核对 Host、端口、Origin 并隐藏私有文件与构建备份", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const {port, url} = await startServer(t, directory);
+    const status = `${url}/api/tools/status`;
+    for (const host of ["example.invalid", "localhost:0"]) {
+        const response = await new Promise((resolve, reject) => {
+            http.get(status, {headers: {host}}, resolve).on("error", reject);
+        });
+        assert.equal(response.statusCode, 403);
+        let body = "";
+        for await (const chunk of response) body += chunk;
+        assert.equal(JSON.parse(body).code, "FORBIDDEN_HOST");
+    }
+    const wrongOrigin = await fetch(status, {headers: {Origin: `http://localhost:${port}`}});
+    assert.equal(wrongOrigin.status, 403);
+    assert.equal((await wrongOrigin.json()).code, "FORBIDDEN_ORIGIN");
+    const sameOrigin = await fetch(status, {headers: {Origin: url}});
+    assert.equal(sameOrigin.status, 200);
+    assert.equal(sameOrigin.headers.get("x-frame-options"), "SAMEORIGIN");
+    for (const file of [".env.local", "local.env", ".venv/config", ".git/config", ".whalgebra-build-test/previous/index.html"]) {
+        await mkdir(path.dirname(path.join(directory, file)), {recursive: true});
+        await writeFile(path.join(directory, file), "private");
+        assert.equal((await fetch(`${url}/${file}`)).status, 404);
+    }
+    const invalid = await fetch(`${url}/invalid%zz`);
+    assert.equal(invalid.status, 400);
+});
+
+test("工具 API 拒绝未知字段、控制字符、无效 UTF-8 与私有目录", async (t) => {
+    const workspace = await projectTemporaryDirectory(t, "server-validation-");
+    const {url} = await startServer(t, workspace);
+    const endpoint = `${url}/api/tools/reverse-build`;
+    const outputDir = path.join(workspace, "out");
+    for (const [input, code] of [
+        [{outputDir, force: true, outptDir: "tmp/typo"}, "INVALID_ARGUMENT"],
+        [{outputDir, inputFile: "invalid\0.html"}, "INVALID_ARGUMENT"],
+        [{outputDir, inputFile: ".git/config"}, "PATH_NOT_ALLOWED"],
+        [{outputDir: path.join(workspace, ".whalgebra-build-old", "previous")}, "PATH_NOT_ALLOWED"]
+    ]) {
+        const response = await postJson(endpoint, input);
+        assert.equal(response.status, 400);
+        assert.equal((await response.json()).code, code);
+    }
+    const invalid = await fetch(endpoint, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: Buffer.concat([Buffer.from('{"inputFile":"'), Buffer.from([0xff]), Buffer.from('"}')])
+    });
+    assert.equal((await invalid.json()).code, "INVALID_JSON");
+    const options = await fetch(endpoint, {method: "OPTIONS"});
+    assert.equal(options.status, 204);
+    assert.equal(options.headers.get("allow"), "POST, OPTIONS");
+});
+
+test("Web SVG 任务从 JSON 请求到发布产物并通过静态服务预览", async (t) => {
+    const directory = await projectTemporaryDirectory(t, "server-svg-");
+    const {url} = await startServer(t, directory);
+    const inputDir = path.join(directory, "input");
+    await mkdir(inputDir);
+    await writeFile(path.join(inputDir, "icon.svg"), '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>');
+    const payload = {inputDir, outputDir: path.join(directory, "css"), tempDir: path.join(directory, "svg")};
+    const response = await postJson(`${url}/api/tools/svg-compressor`, payload, {Origin: url});
+    assert.equal(response.status, 200);
+    const {ok, result, logs} = await response.json();
+    assert.equal(ok, true);
+    assert.equal(result.successCount, 1);
+    assert.ok(logs.length > 0);
+    const css = await (await fetch(`${url}/css/icons.css`)).text();
+    const svg = await fetch(`${url}/svg/icon.svg`);
+    assert.match(svg.headers.get("content-security-policy"), /script-src 'none'/u);
+    const data = Buffer.from(css.match(/base64,([^)]+)/u)[1], "base64").toString();
+    assert.equal(await svg.text(), data);
+});
+
+test("占用输出时返回 409，释放后能重试且不会自动覆盖", async (t) => {
+    const workspace = await projectTemporaryDirectory(t, "server-busy-");
+    const {url} = await startServer(t, workspace);
+    const inputFile = path.join(workspace, "single.html");
+    const outputDir = path.join(workspace, "preview");
+    await writeFile(inputFile, "<script>1</script>");
+    const endpoint = `${url}/api/tools/reverse-build`;
+    const build = (force) => postJson(endpoint, {inputFile, outputDir, force});
+    await mkdir(outputDir);
+    await withStagedDirectories([outputDir], {force: true}, async ([stage]) => {
+        await writeFile(path.join(stage, "old"), "保留");
+        for (const force of [true, false]) {
+            const conflict = await build(force);
+            assert.equal(conflict.status, 409);
+            assert.equal((await conflict.json()).code, "OUTPUT_BUSY");
+        }
+    });
+    const existing = await build(false);
+    assert.equal(existing.status, 409);
+    assert.equal((await existing.json()).code, "OUTPUT_EXISTS");
+    assert.equal(await readFile(path.join(outputDir, "old"), "utf8"), "保留");
+    assert.equal((await build(true)).status, 200);
+    assert.match(await readFile(path.join(outputDir, "index.html"), "utf8"), /extracted_/u);
+});
+
+test("限制并发工具请求期间仍可探活，正文失败后释放配额", {timeout: 10_000}, async (t) => {
+    const {server, url} = await startServer(t, await temporaryDirectory(t));
+    const endpoint = `${url}/api/tools/reverse-build`;
+    const pending = [];
+    // 先只写部分正文，等服务端收到请求后再检查上限，不依赖工具运行耗时。
+    try {
+        for (let index = 0; index < 4; index += 1) {
+            const received = once(server, "request");
+            const request = http.request(endpoint, {method: "POST", headers: {"Content-Type": "application/json"}});
+            pending.push(request);
+            request.write("{");
+            await received;
+        }
+        const busy = await postJson(endpoint, null);
+        assert.equal(busy.status, 503);
+        assert.equal((await busy.json()).code, "TOOLS_BUSY");
+        assert.equal((await fetch(`${url}/api/tools/status`)).status, 200);
+    } finally {
+        await Promise.all(pending.map(async (request) => {
+            const response = once(request, "response");
+            request.end();
+            const [result] = await response;
+            result.resume();
+            assert.equal(result.statusCode, 400);
+        }));
+    }
+    const next = await postJson(endpoint, null);
+    assert.equal(next.status, 400);
+    assert.equal((await next.json()).code, "INVALID_ARGUMENT");
 });

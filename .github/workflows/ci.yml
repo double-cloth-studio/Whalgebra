@@ -2,45 +2,41 @@ name: CI
 
 on:
   push:
-    branches: [ "main" ]
-    paths:
-      - "index.html"
-      - "assets/**"
-      - "dist/Whalgebra.html"
-      - "tools/**"
-      - "test/**"
-      - "src/**"
-      - "package.json"
-      - ".github/workflows/ci.yml"
+    branches: [main]
   pull_request:
-    paths:
-      - "index.html"
-      - "assets/**"
-      - "dist/Whalgebra.html"
-      - "tools/**"
-      - "test/**"
-      - "src/**"
-      - "package.json"
-      - ".github/workflows/ci.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        node: [20, 26]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
-      - name: Check out
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 20
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
 
-      - name: Run tests
+      - name: 检查外围脚本语法
+        if: runner.os == 'Linux'
+        shell: bash
+        run: git ls-files -z -- 'tools/*.js' 'test/*.js' 'assets/ui/*.js' | xargs -0 -n 1 node --check
+
+      - name: 运行全量回归和发行版一致性检查
         run: npm test
+
+      - name: 检查计算器目录未被测试改写
+        run: git diff --exit-code -- src dist

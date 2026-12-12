@@ -108,7 +108,8 @@ console.log(stats.linear.regressionEquation); // "2[x]"
 全零因变量也需要满足各模型的定义域及参数唯一性要求，不会无条件生成零系数。即使能够返回方程 `"0"`，因 y 的总离差为零，`R2` 仍为 `"error"`；例如 x 为 `[1,2,3]`、y 为 `[0,0,0]` 时，线性模型可返回零系数，而指数模型仍不适用。
 
 ```javascript
-const best = stats[stats.bestModel];
+const sample = StatisticsTools.statisticsCalc([1, 2, 3], [2, 4, 6]);
+const best = sample[sample.bestModel];
 if (best.R2 !== 'error') {
     console.log(best.regressionEquation);
 }

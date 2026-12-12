@@ -6,6 +6,8 @@
 
 ```powershell
 npm test
+npm run test:dist     # 只读比对单文件与 Pages
+npm run benchmark     # 服务启动和字体传输
 # 只运行某个 Node 测试文件
 node --test test/node/browser_suites.test.js
 ```
@@ -19,13 +21,24 @@ node --test test/node/browser_suites.test.js
 - `cases/test_statistics.json`：全零因变量时的回归定义域、样本数量和参数唯一性。
 - `expression_compile.test.js`：只检查规范化文本、逆波兰指令、语法错误以及深层嵌套；数值求值断言由 JSON 用例执行。
 - `power_function.test.js`：捕获求根校验的警告，检查逐根残差或整组系数校验失败时的升精路径、上限警告及全局配置不变性。
-- `reverse_build.test.js`、`svg_compressor.test.js`、`server.test.js` 覆盖资源拆分、输出目录替换及失败恢复、请求校验和静态服务的路径边界。
-- `tool_ui.test.js` 检查工具页能否区分有效的成功响应、无效响应和 API 错误，以及错误码和日志是否传递给页面。
+- `reverse_build.test.js` 和 `svg_compressor.test.js` 直接运行 CLI 并检查路径、冲突、发布、失败回滚及生成内容。
+- `server.test.js` 启动独立 HTTP 服务，检查本机与局域网、同源及路径限制、字体验证缓存、工具并发和 SVG 发布预览。
+- `distribution.test.js` 在系统临时目录重新生成部署文件并逐一比对。 `project_files.test.js` 验证外围页面引用、表单 API 与文档相对链接和标题锚点。
+- `tool_ui.test.js` 使用轻量 DOM 替身检查请求超时、失败重连、重复提交、覆盖确认和批量日志滚动。
 - `test_runner.test.js` 覆盖清单读取失败后的重试、无效用例、配置恢复、同一计算核心的并发运行限制及步骤断言。
 
 实时预览的请求作废、子屏幕提交的重复执行与取消、浮层关闭顺序等界面行为仍需浏览器人工检查，详见[界面与交互](../docs/ui_and_interaction.md#修改后的人工检查)。
 
-运行 `npm start`，从工作台进入测试控制台，按清单中的测试集名称选择运行，或点击“运行全部测试集”。控制台通过 iframe 加载单文件计算器，使用真实 Worker。性能基准单独运行。清单加载失败会显示原因，修复后刷新页面即可重试。查看较大的日志对象时，可逐层展开，聚焦展开按钮后按 `Enter` 或空格也可操作。
+运行 `npm start`，从工作台进入测试控制台，按清单中的测试集名称选择运行，或点击“运行全部测试集”。控制台通过 iframe 加载单文件计算器，使用真实 Worker。性能基准单独运行。清单或用例读取超时为 15 秒。清单失败后可点击“重新加载测试清单”。同一页面首次成功后缓存清单，修改清单需刷新页面。查看较大的日志对象时，可逐层展开，聚焦展开按钮后按 `Enter` 或空格也可操作。
+
+测试控制台逐条检查取消，按约 8 ms 的时间预算在用例之间让出事件循环。取消会等待正在执行的 Worker 任务完成取消与必要的恢复，之后才允许重跑。单次运行日志完整保留，开始新一轮时若已有超过 4,000 个日志节点，只清理上一轮之前的记录，并显示提示。
+
+工作台交互回归建议使用桌面与手机宽度各一次，重点检查以下操作。
+
+1. 运行全部、取消后重跑单集、展开一个结果对象、关闭自动滚动再清空日志。观察状态、焦点和按钮是否恢复。
+2. 模拟清单或工具探活请求失败，恢复后用页面按钮重试。使用 `--lan` 时应保留测试控制台，两个写入工具入口禁用。
+3. 逆向构建指向临时专用子目录，先生成再取消覆盖，确认原文件仍在。仅对该子目录确认重试。SVG 使用独立输入、CSS 与 SVG 目录，分别检查空输入、混合成功和全部失败。
+4. 性能比较见[基准条件](../docs/toolchain_and_testing.md#性能记录)。浏览器的第 9 组独立测量 Pow 与 Fact，各执行 111 次，不纳入全量通过率。
 
 检查 Worker 生命周期或虚拟列表时，从工作台打开单文件计算器，在新加载的计算器页面开发者控制台执行以下命令。检查返回表格中的每项结果；注入重测失败时，开发者控制台会出现预期的错误日志。
 
@@ -48,9 +61,9 @@ test/
 
 ## 测试集清单
 
-浏览器按钮、单集执行和“运行全部”共用[测试集清单](./cases/test_suites.json)。清单记录 `id`、`title`、`file`、`description` 和 `includeInAll`。文件名相对于 `test/cases/`。模式 `0` 按清单顺序运行所有 `includeInAll: true` 的测试集。性能基准由执行器定义，使用 `file: null` 单独运行。
+浏览器按钮、单集执行和“运行全部”共用[测试集清单](./cases/test_suites.json)。清单记录 `id`、`title`、`file`、`description` 和 `includeInAll`。文件名为 `test/cases/` 直属 JSON 文件名。编号使用整数，`includeInAll` 必须为布尔值。模式 `0` 按清单顺序运行所有 `includeInAll: true` 的测试集。性能基准由执行器定义，使用 `file: null` 单独运行。
 
-新增测试集时，需在[执行器](./browser/test_logic.js)中注册对应编号。重复或未注册的编号、空的全量选择、无法读取的清单或用例、无效 JSON、结构错误及空用例集都会报告错误。
+新增测试集时，需在[执行器](./browser/test_logic.js)的 `caseRunners` 中注册对应编号。调用 `test(mode, iframe, {signal, logger, fetch})` 或 `loadWhalgebraTestSuites({signal, fetch})` 时可注入兼容 Fetch 的读取函数。浏览器默认使用原生请求，Node 通过 [fetchCases](./node/helpers/browser_test_harness.js) 读取文件，缓存按读取函数隔离。重复或未注册的编号、空的全量选择、无法读取的清单或用例、无效 JSON、结构错误及空用例集都会报告错误。
 
 ## 配置与文件格式
 
@@ -148,7 +161,7 @@ case 文件可直接是数组；需要统一配置时，用对象包裹。推荐
 
 ### 底层数值步骤用例
 
-需要检查实例精度、尾数、噪声、引用复用等内部状态时，在对应 JSON 测试集中使用 `steps`，使浏览器控制台和 `npm test` 共用同一断言。每条用例按顺序执行步骤，至少包含一个断言；临时方法监听和只读配置会在结束或异常后恢复。
+需要检查实例精度、尾数、噪声、引用复用等内部状态时，在对应 JSON 测试集中使用 `steps`，使浏览器控制台和 `npm test` 共用同一断言。`steps` 必须是非空数组，断言放在步骤内部，不再同时指定顶层 `expected`。至少包含一个断言，临时监听和只读配置会在结束或异常后恢复。引用只从步骤变量、有限的内置工具和[同步计算导出](./browser/case_steps.js)中解析。缺失引用、无效指令及步骤定义错误均会失败，也不能匹配为预期的计算异常。仅运行可信仓库中的用例。
 
 ```json
 {
@@ -165,7 +178,7 @@ case 文件可直接是数组；需要统一配置时，用对象包裹。推荐
 
 - `let` 与 `value` 一起保存步骤值，后续通过 `$ref` 和点路径读取。路径首项也可使用计算核心导出的类名，例如 `MathPlus`、`CalcConfig`。
 - `$new` 构造实例，`$call` 调用方法，参数统一使用 `args`，支持嵌套描述；`$get: {value, path}` 读取嵌套调用结果。
-- `$bigint`、`$number` 表示 JSON 无法直接保存的 bigint 和非有限数值；普通数组和对象按结构递归解析。
+- `$bigint` 使用整数字符串或安全整数，`$number` 支持 `"NaN"`、`"Infinity"` 和 `"-Infinity"` 等数值字符串。普通数组和对象按结构递归解析。
 - `$map: {items, as, value}` 逐项读取或计算数组；`$clone` 模拟 Worker 的结构化克隆；`$freeze` 冻结输入及其分量以检查不变性。
 - `$spy` 监听方法并记录 `args` 和返回的 `result`。`$sequence` 按次序定义回调。每次调用先执行 `steps`，再求值 `result` 或抛出 `error`；两者都能通过 `$ref` 读取该次调用的 `args` 和步骤保存的局部变量。
 - 断言使用 `actual`、`expected`，默认深度比较；`compare` 可用 `same`（引用相同）、`notEqual`、`gte`、`lte`、`throws`。`throws` 的字符串期望匹配错误消息片段，异常引用期望检查同一个错误实例。

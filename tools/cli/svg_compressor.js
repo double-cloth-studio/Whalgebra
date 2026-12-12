@@ -1,29 +1,21 @@
-import {mkdir, readdir, readFile, writeFile} from "node:fs/promises";
+import {mkdir, open, readdir, readFile, writeFile} from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import {fileURLToPath} from "node:url";
 import {optimize} from "../../assets/lib/svgo.browser.js";
-import {assertSafeOutputPaths, nativeNewlines, PROJECT_ROOT, withStagedDirectories} from "../shared/filesystem.js";
+import {
+    assertSafeOutputPaths, isEntryPoint, isPortableFilename, nativeNewlines, PROJECT_ROOT, withStagedDirectories
+} from "../shared/filesystem.js";
+import {SVG_CONFIG as CONFIG} from "../shared/tool_config.js";
 
-export {PROJECT_ROOT};
+export {CONFIG, PROJECT_ROOT};
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-
-export const CONFIG = Object.freeze({
-    inputDir: path.join(PROJECT_ROOT, "tmp", "input"),
-    outputDir: path.join(PROJECT_ROOT, "tmp", "output-css"),
-    tempDir: path.join(PROJECT_ROOT, "tmp", "output-svg"),
-    outputCssName: "icons.css",
-    defaultHeight: "5dvmin"
-});
 
 const ANSI = Object.freeze({
     cyan: "\u001b[96m",
     green: "\u001b[92m",
     yellow: "\u001b[93m",
     red: "\u001b[91m",
-    grey: "\u001b[90m",
-    bold: "\u001b[1m",
     reset: "\u001b[0m"
 });
 
@@ -87,27 +79,7 @@ export function optimizeSvg(source) {
     }).data;
 }
 
-export async function compressSvg({
-    inputDir = CONFIG.inputDir,
-    outputDir = CONFIG.outputDir,
-    tempDir = CONFIG.tempDir,
-    outputCssName = CONFIG.outputCssName,
-    defaultHeight = CONFIG.defaultHeight,
-    logger = console.log,
-    colors = process.stdout.isTTY
-} = {}) {
-    const inputPath = path.resolve(inputDir);
-    const [outputPath, tempPath] = assertSafeOutputPaths([outputDir, tempDir], {
-        inputPath,
-        disallowOverlapping: true,
-        message: "输出目录不能包含输入目录、项目根目录或彼此嵌套。"
-    });
-
-    if (typeof outputCssName !== "string" || !outputCssName.trim() || outputCssName === "." || outputCssName === ".."
-        || path.win32.basename(outputCssName) !== outputCssName || outputCssName.includes(":")) {
-        throw new Error("CSS 输出名称必须是单个文件名。");
-    }
-
+async function listSvgFiles(inputPath) {
     const entries = await readdir(inputPath, {withFileTypes: true}).catch(async (cause) => {
         if (cause.code !== "ENOENT") {
             throw cause;
@@ -117,28 +89,20 @@ export async function compressSvg({
         error.code = "INPUT_CREATED";
         throw error;
     });
-    const inputFiles = entries
+    return entries
         .filter((entry) => entry.isFile() && path.extname(entry.name).toLowerCase() === ".svg")
         .map((entry) => entry.name)
         .sort();
+}
 
-    if (inputFiles.length === 0) {
-        logger(`[WARN] 输入目录没有 SVG 文件: ${formatPath(inputPath)}`);
-        return {inputPath, outputPath, tempPath, totalFiles: 0, successCount: 0};
-    }
-
-    logger("");
-    logger(colorize("== SVG OPTIMIZER ENGINE ==", ANSI.cyan, colors));
-    logger(`Input Dir       : ${formatPath(inputPath)}`);
-    logger(`Target Files    : ${inputFiles.length} SVG(s)`);
-    logger("-".repeat(60));
-
-    const startTime = performance.now();
-    const outputFile = path.join(outputPath, outputCssName);
+async function writeIcons(inputFiles, {inputPath, svgDir, cssFile, defaultHeight, logger, colors}) {
+    let successCount = 0;
     let totalOriginalSize = 0;
     let totalOptimizedSize = 0;
-    const successCount = await withStagedDirectories([outputPath, tempPath], {force: true, logger}, async ([cssDir, svgDir]) => {
-        const cssRules = [];
+    // 逐条写入暂存文件，避免同时持有整批 Base64 规则和拼接后的 CSS。
+    const css = await open(cssFile, "wx");
+    try {
+        await css.writeFile("/* 由 svg_compressor 生成的 Base64 图标 */");
         const usedClasses = new Set();
         for (const [index, filename] of inputFiles.entries()) {
             let source;
@@ -154,9 +118,11 @@ export async function compressSvg({
                 continue;
             }
 
-            await writeFile(path.join(svgDir, filename), nativeNewlines(optimizedSvg), "utf8");
+            await writeFile(path.join(svgDir, filename), nativeNewlines(optimizedSvg), {flag: "wx"});
             const base64 = Buffer.from(optimizedSvg, "utf8").toString("base64");
-            cssRules.push(`${uniqueCssClassname(filename, usedClasses)} {\n    height: ${defaultHeight};\n    content: url(data:image/svg+xml;base64,${base64});\n}`);
+            const selector = uniqueCssClassname(filename, usedClasses);
+            await css.writeFile(nativeNewlines(`\n\n${selector} {\n    height: ${defaultHeight};\n    content: url(data:image/svg+xml;base64,${base64});\n}`));
+            successCount += 1;
             const originalSize = Buffer.byteLength(source, "utf8");
             const optimizedSize = Buffer.byteLength(optimizedSvg, "utf8");
             totalOriginalSize += originalSize;
@@ -168,17 +134,56 @@ export async function compressSvg({
                 logger(colorize("     [WARN] Font detected (<text>). Please convert to outlines.", ANSI.yellow, colors));
             }
         }
+    } finally {
+        await css.close();
+    }
+    logger("-".repeat(60));
+    if (!successCount) {
+        throw Object.assign(new Error("没有可发布的有效 SVG。"), {code: "NO_VALID_SVG"});
+    }
+    return {successCount, totalOriginalSize, totalOptimizedSize};
+}
 
-        logger("-".repeat(60));
-        if (cssRules.length === 0) {
-            const error = new Error("没有可发布的有效 SVG。");
-            error.code = "NO_VALID_SVG";
-            throw error;
-        }
-        const header = "/* 由 svg_compressor 生成的 Base64 图标 */\n\n";
-        await writeFile(path.join(cssDir, outputCssName), nativeNewlines(header + cssRules.join("\n\n")), "utf8");
-        return cssRules.length;
+export async function compressSvg({
+    inputDir = CONFIG.inputDir,
+    outputDir = CONFIG.outputDir,
+    tempDir = CONFIG.tempDir,
+    outputCssName = CONFIG.outputCssName,
+    defaultHeight = CONFIG.defaultHeight,
+    logger = console.log,
+    colors = process.stdout.isTTY
+} = {}) {
+    if (typeof inputDir !== "string" || !inputDir.trim()) {
+        throw Object.assign(new Error("输入目录必须是非空路径。"), {code: "INVALID_ARGUMENT"});
+    }
+    const inputPath = path.resolve(inputDir);
+    const [outputPath, tempPath] = assertSafeOutputPaths([outputDir, tempDir], {
+        inputPath,
+        disallowOverlapping: true,
+        message: "输出目录不能包含输入目录、当前工作目录、项目根目录或项目的 tmp 根目录，也不能彼此嵌套。"
     });
+    if (!isPortableFilename(outputCssName)) {
+        throw Object.assign(new Error("CSS 输出名称必须是单个文件名。"), {code: "INVALID_ARGUMENT"});
+    }
+    const inputFiles = await listSvgFiles(inputPath);
+    if (inputFiles.length === 0) {
+        logger(`[WARN] 输入目录没有 SVG 文件: ${formatPath(inputPath)}`);
+        return {inputPath, outputPath, tempPath, totalFiles: 0, successCount: 0};
+    }
+
+    logger("");
+    logger(colorize("== SVG OPTIMIZER ENGINE ==", ANSI.cyan, colors));
+    logger(`Input Dir       : ${formatPath(inputPath)}`);
+    logger(`Target Files    : ${inputFiles.length} SVG(s)`);
+    logger("-".repeat(60));
+
+    const startTime = performance.now();
+    const outputFile = path.join(outputPath, outputCssName);
+    const totals = await withStagedDirectories([outputPath, tempPath], {force: true, logger, inputPath},
+        ([cssDir, svgDir]) => writeIcons(inputFiles, {
+            inputPath, svgDir, cssFile: path.join(cssDir, outputCssName), defaultHeight, logger, colors
+        }));
+    const {successCount, totalOriginalSize, totalOptimizedSize} = totals;
     const duration = (performance.now() - startTime) / 1000;
     const totalSaved = totalOriginalSize - totalOptimizedSize;
     const totalSavedPercent = totalOriginalSize > 0 ? (totalSaved / totalOriginalSize) * 100 : 0;
@@ -217,26 +222,19 @@ function printHelp() {
 }
 
 function parseArguments(argv) {
-    const result = {inputDir: CONFIG.inputDir, outputDir: CONFIG.outputDir, tempDir: CONFIG.tempDir};
+    const result = {};
+    const paths = new Map([["-i", "inputDir"], ["--input", "inputDir"], ["--output", "outputDir"], ["--temp", "tempDir"]]);
     for (let index = 0; index < argv.length; index += 1) {
         const argument = argv[index];
         if (argument === "-h" || argument === "--help") {
             result.help = true;
-        } else if (["-i", "--input", "--output", "--temp"].includes(argument)) {
+        } else if (paths.has(argument)) {
             const value = argv[index + 1];
-            if (!value || value.startsWith("-")) {
+            if (!value?.trim() || value.startsWith("-")) {
                 throw new Error(`${argument} 缺少路径参数。`);
             }
             index += 1;
-            if (argument === "-i" || argument === "--input") {
-                result.inputDir = path.resolve(value);
-            }
-            if (argument === "--output") {
-                result.outputDir = path.resolve(value);
-            }
-            if (argument === "--temp") {
-                result.tempDir = path.resolve(value);
-            }
+            result[paths.get(argument)] = path.resolve(value);
         } else {
             throw new Error(`未知参数: ${argument}`);
         }
@@ -253,7 +251,7 @@ async function runCli() {
     await compressSvg(options);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta)) {
     runCli().catch((error) => {
         console.error(`[ERROR] ${error.message}`);
         if (error.code === "INPUT_CREATED") {

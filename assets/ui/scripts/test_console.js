@@ -10,10 +10,19 @@ WhalgebraUI.ready(() => {
     const suiteButtons = document.querySelector("[data-suite-buttons]");
     const clearButton = document.querySelector('[data-action="clear"]');
     const cancelButton = document.querySelector('[data-action="cancel"]');
+    const retryButton = document.querySelector('[data-action="retry"]');
     const autoScrollButton = document.querySelector('[data-action="auto-scroll"]');
     const runStatus = document.querySelector("[data-run-status]");
     const runStatusText = document.querySelector("[data-run-status-text]");
     const logger = WhalgebraUI.createLogConsole(output, {autoScrollButton});
+    const testLogger = Object.freeze({
+        log: (...args) => logger.addLog("LOG", args),
+        info: (...args) => logger.addLog("INFO", args, "success"),
+        warn: (...args) => logger.addLog("WARN", args, "warn"),
+        error: (...args) => logger.addLog("ERR", args, "error")
+    });
+    const HISTORY_LIMIT = 4_000;
+    let lastRunStart;
     let isEngineConnected = false;
     let suitesReady = false;
     let activeRun = null;
@@ -22,53 +31,42 @@ WhalgebraUI.ready(() => {
         return new Promise((resolve) => window.requestAnimationFrame(() => resolve()));
     }
 
-    function createTestOutputLogger() {
-        return Object.freeze({
-            log: (...args) => logger.addLog("LOG", args),
-            info: (...args) => logger.addLog("INFO", args, "success"),
-            warn: (...args) => logger.addLog("WARN", args, "warn"),
-            error: (...args) => logger.addLog("ERR", args, "error")
-        });
+    function startRunLog(title) {
+        // 每次运行完整保留。只在下一轮开始时回收更早的记录，避免反复执行后长期持有大对象。
+        if (output.childElementCount > HISTORY_LIMIT && lastRunStart?.parentNode === output) {
+            while (output.firstChild !== lastRunStart) {
+                output.firstChild.remove();
+            }
+            logger.addLog("SYS", "历史日志较多，已清理上轮之前的记录。", "sys");
+        }
+        lastRunStart = logger.addDivider();
+        logger.addLog("SYS", `开始运行：${title}`, "sys");
     }
 
     function syncControls() {
         const disabled = Boolean(activeRun) || !isEngineConnected || !suitesReady;
         allButton.disabled = disabled;
-        suiteButtons.querySelectorAll("button").forEach((button) => {
+        suiteButtons.querySelectorAll("[data-test-mode]").forEach((button) => {
             button.disabled = disabled;
         });
-        if (cancelButton) {
-            cancelButton.hidden = !activeRun;
-            cancelButton.disabled = !activeRun || Boolean(activeRun.cancelRequested);
+        document.body.classList.toggle("is-test-running", Boolean(activeRun));
+        runStatus.hidden = !activeRun;
+        cancelButton.hidden = !activeRun;
+        cancelButton.disabled = !activeRun || activeRun.controller.signal.aborted;
+        if (activeRun) {
+            const action = activeRun.controller.signal.aborted ? "正在取消" : "正在运行";
+            runStatusText.textContent = `${action}：${activeRun.title}`;
+            WhalgebraUI.setStatus(status, "loading", runStatusText.textContent);
         }
-    }
-
-    function setRunStatus(title) {
-        document.body.classList.add("is-test-running");
-        if (runStatus) {
-            runStatus.hidden = false;
-        }
-        if (runStatusText) {
-            runStatusText.textContent = `正在运行：${title}`;
-        }
-        WhalgebraUI.setStatus(status, "loading", `正在运行：${title}`);
-        syncControls();
-    }
-
-    function clearRunStatus() {
-        document.body.classList.remove("is-test-running");
-        if (runStatus) {
-            runStatus.hidden = true;
-        }
-        syncControls();
     }
 
     function updateEngineStatus() {
         let isLoading = false;
         try {
-            isEngineConnected = Boolean(iframe.contentWindow?.MathPlus);
+            const engine = iframe.contentWindow;
             const frameDocument = iframe.contentDocument;
             isLoading = frameDocument && (frameDocument.URL === "about:blank" || frameDocument.readyState !== "complete");
+            isEngineConnected = !isLoading && Boolean(engine?.MathPlus && engine.CalcConfig && engine.WorkerTools);
         } catch {
             isEngineConnected = false;
         }
@@ -97,18 +95,16 @@ WhalgebraUI.ready(() => {
         }
 
         const controller = new AbortController();
-        activeRun = {controller, title, cancelRequested: false};
-        setRunStatus(title);
-        const divider = document.createElement("div");
-        divider.className = "console-divider";
-        output.appendChild(divider);
-        logger.addLog("SYS", `开始运行：${title}`, "sys");
+        activeRun = {controller, title};
+        syncControls();
+        startRunLog(title);
         try {
             await waitForPaint();
-            if (!isEngineConnected) {
+            controller.signal.throwIfAborted();
+            if (!updateEngineStatus()) {
                 throw new Error("计算核心连接已断开");
             }
-            const result = await test(mode, iframe, {signal: controller.signal, logger: createTestOutputLogger()});
+            const result = await test(mode, iframe, {signal: controller.signal, logger: testLogger});
             logger.addLog("SYS", result ? "测试通过" : "测试未通过，存在错误", result ? "success" : "error");
         } catch (error) {
             if (error?.name === "AbortError") {
@@ -118,14 +114,15 @@ WhalgebraUI.ready(() => {
             }
         } finally {
             activeRun = null;
-            clearRunStatus();
             updateEngineStatus();
         }
     }
 
     async function loadSuiteButtons() {
+        retryButton.hidden = true;
+        WhalgebraUI.setStatus(status, "loading", "正在加载测试清单……");
         try {
-            const suites = await loadWhalgebraTestSuites({logger: createTestOutputLogger()});
+            const suites = await loadWhalgebraTestSuites();
             for (const suite of suites) {
                 const button = document.createElement("button");
                 button.type = "button";
@@ -140,30 +137,29 @@ WhalgebraUI.ready(() => {
             updateEngineStatus();
         } catch (error) {
             logger.addLog("ERR", error.message, "error");
-            WhalgebraUI.setStatus(status, "error", "测试清单加载失败，请刷新重试");
+            WhalgebraUI.setStatus(status, "error", "测试清单加载失败，请重试");
+            retryButton.hidden = false;
         }
     }
 
     allButton.addEventListener("click", () => runTest(0, "全部测试集"));
     clearButton.addEventListener("click", logger.clearLog);
-    cancelButton?.addEventListener("click", () => {
-        if (!activeRun || activeRun.cancelRequested) {
+    retryButton.addEventListener("click", loadSuiteButtons);
+    cancelButton.addEventListener("click", () => {
+        if (!activeRun || activeRun.controller.signal.aborted) {
             return;
         }
-        activeRun.cancelRequested = true;
         activeRun.controller.abort();
-        cancelButton.disabled = true;
-        if (runStatusText) {
-            runStatusText.textContent = `正在取消：${activeRun.title}`;
-        }
-        WhalgebraUI.setStatus(status, "loading", `正在取消：${activeRun.title}`);
+        syncControls();
         logger.addLog("SYS", `正在取消：${activeRun.title}`, "warn");
     });
     iframe.addEventListener("load", () => {
+        // iframe 重新导航后 WindowProxy 仍然存在，不能把旧用例继续派发给新核心。
+        activeRun?.controller.abort();
         if (updateEngineStatus()) {
             logger.addLog("SYS", "计算核心 MathPlus 已加载。", "success");
         } else {
-            logger.addLog("ERR", "页面已加载，但未找到 MathPlus 对象。", "error");
+            logger.addLog("ERR", "页面已加载，但计算核心未就绪，请刷新页面重试。", "error");
         }
     });
 

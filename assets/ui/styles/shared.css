@@ -2,7 +2,7 @@
     font-family: "Whalgebra Latin";
     font-style: normal;
     font-weight: 400 599;
-    font-display: block;
+    font-display: swap;
     src: url("../fonts/SourceCodePro-Regular.ttf") format("truetype");
     unicode-range: U+0000-00FF,
     U+2000-206F,
@@ -18,7 +18,7 @@
     font-family: "Whalgebra Latin";
     font-style: normal;
     font-weight: 600 900;
-    font-display: block;
+    font-display: swap;
     src: url("../fonts/SourceCodePro-Bold.ttf") format("truetype");
     unicode-range: U+0000-00FF,
     U+2000-206F,
@@ -34,7 +34,7 @@
     font-family: "Whalgebra CJK";
     font-style: normal;
     font-weight: 400 599;
-    font-display: block;
+    font-display: swap;
     src: url("../fonts/LXGWWenKaiMono-Regular.ttf") format("truetype");
 }
 
@@ -42,7 +42,7 @@
     font-family: "Whalgebra CJK";
     font-style: normal;
     font-weight: 600 900;
-    font-display: block;
+    font-display: swap;
     src: url("../fonts/LXGWWenKaiMono-Medium.ttf") format("truetype");
 }
 
@@ -57,9 +57,9 @@
     --color-primary: #176B68;
     --color-primary-dark: #21485D;
     --color-accent: #D88A3D;
-    --color-success: #10B981;
-    --color-warning: #F59E0B;
-    --color-danger: #EF4444;
+    --color-success: #087557;
+    --color-warning: #92520C;
+    --color-danger: #B42323;
     --color-info: #3B82F6;
     --shadow-panel: 0 28px 70px -38px rgba(20, 38, 50, 0.42), inset 0 1px rgba(255, 255, 255, 0.82);
     --shadow-control: 0 14px 28px -20px rgba(21, 50, 64, 0.46);
@@ -257,7 +257,7 @@ a {
 
 .button:focus-visible,
 input:focus-visible {
-    outline: 3px solid rgba(23, 107, 104, 0.24);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
 }
 
@@ -332,13 +332,11 @@ input:focus-visible {
     background: rgba(255, 255, 255, 0.68);
 }
 
-.only-file,
-.only-server {
+.only-file {
     display: none;
 }
 
-body.environment-file .only-file,
-body.environment-server .only-server {
+body.environment-file .only-file {
     display: revert;
 }
 

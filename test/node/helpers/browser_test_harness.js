@@ -14,18 +14,9 @@ function resolveCaseFile(requestUrl) {
     return path.join(CASES_DIR, fileName);
 }
 
-// 安装一个仅覆盖 test/cases JSON 读取的 globalThis.fetch，返回卸载函数。
-export function installCasesFetch() {
-    const previousFetch = globalThis.fetch;
-    globalThis.fetch = async (requestUrl, {signal} = {}) => {
-        const filePath = resolveCaseFile(requestUrl);
-        const text = await readFile(filePath, {encoding: "utf8", signal});
-        return {
-            ok: true,
-            json: async () => JSON.parse(text)
-        };
-    };
-    return () => {
-        globalThis.fetch = previousFetch;
-    };
+// 只为本次执行提供文件读取，避免并发测试互相覆盖全局 fetch。
+export async function fetchCases(requestUrl, {signal} = {}) {
+    const filePath = resolveCaseFile(requestUrl);
+    const text = await readFile(filePath, {encoding: "utf8", signal});
+    return {ok: true, json: async () => JSON.parse(text)};
 }

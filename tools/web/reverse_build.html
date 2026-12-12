@@ -10,15 +10,11 @@
     <link href="../../assets/ui/styles/test-console.css" rel="stylesheet">
     <link href="../../assets/ui/styles/tool-page.css" rel="stylesheet">
     <script defer src="../../assets/ui/scripts/shared.js"></script>
-    <script defer src="../../assets/ui/scripts/json_tree.js"></script>
     <script defer src="../../assets/ui/scripts/log_console.js"></script>
     <script defer src="../../assets/ui/scripts/tool_form.js"></script>
 </head>
 <body class="test-page tool-page">
-<div aria-hidden="true" class="ambient-background">
-    <span class="ambient-blob"></span><span class="ambient-blob"></span>
-    <span class="ambient-blob"></span><span class="ambient-blob"></span>
-</div>
+<div aria-hidden="true" class="ambient-background"></div>
 
 <header class="test-header glass-panel">
     <div class="test-heading">
@@ -38,14 +34,14 @@
         <form class="tool-form" data-confirm-overwrite data-endpoint="/api/tools/reverse-build" data-tool-form>
             <section class="control-group">
                 <h2 class="section-title">路径设置</h2>
-                <p class="field-hint">输出可选 <code>src</code>、<code>tmp</code> 或其子目录。覆盖会整体替换所选目录。</p>
+                <p class="field-hint" id="output-hint">输出可选 <code>src</code>、其子目录或 <code>tmp</code> 下的子目录。覆盖会整体替换所选目录。</p>
                 <div class="field">
                     <label for="reverse-input">输入 HTML</label>
                     <input id="reverse-input" name="inputFile" pattern=".*\S.*" required type="text" value="dist/Whalgebra.html">
                 </div>
                 <div class="field">
                     <label for="reverse-output">输出目录</label>
-                    <input id="reverse-output" name="outputDir" pattern=".*\S.*" required type="text" value="src">
+                    <input aria-describedby="output-hint" id="reverse-output" name="outputDir" pattern=".*\S.*" required type="text" value="src">
                 </div>
             </section>
             <section class="control-group">
@@ -58,6 +54,7 @@
             <section class="control-group">
                 <h2 class="section-title">全局操作</h2>
                 <button class="button button--primary test-button" disabled type="submit">执行逆向构建</button>
+                <button class="button button--secondary test-button" data-action="retry" hidden type="button">重新连接工具服务</button>
             </section>
         </form>
     </aside>
@@ -66,7 +63,7 @@
         <header class="console-header">
             <span class="console-title">BUILD OUTPUT</span>
         </header>
-        <div aria-live="polite" class="tool-log" data-tool-log role="log"></div>
+        <div aria-label="工具日志" class="console-output" data-tool-log role="log" tabindex="0"></div>
     </section>
 </main>
 </body>

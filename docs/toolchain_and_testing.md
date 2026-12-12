@@ -1,60 +1,62 @@
 # 开发、测试与部署
 
-项目使用原生 JavaScript 和 Node.js 20+，`package.json` 未声明 npm 依赖，无需安装依赖即可启动和测试。SVG 工具使用仓库内置的 `assets/lib/svgo.browser.js`。
-
-## 入口与数据流
-
-```text
-dist/Whalgebra.html ── reverse-build ──→ src/ ── Pages workflow ──→ 在线计算器
-        │
-        ├── 浏览器测试控制台：iframe + 真实 Worker
-        └── npm test：抽取核心脚本 + Node vm + WorkerTools 同步替身
-```
-
-当前没有 `src/` → 单文件的打包脚本。`dist/Whalgebra.html` 是逆向拆分和计算回归测试的输入；计算器代码及注释均以该文件为修改入口。
+使用原生 JavaScript 与 Node.js 内置模块。推荐使用 [Node.js 26 LTS](https://nodejs.org/en/about/previous-releases)，保留 Node.js 20 兼容性。无需安装 npm 依赖。入口和数据流见[系统架构图](../README.md#系统架构)。
 
 ## 日常开发
 
-```powershell
-npm start -- --open
-npm test
-```
-
-在终端显示的地址打开工作台。工作台的计算器入口和测试控制台均加载 `dist/Whalgebra.html`。要核对部署源码，访问同一服务下的 `/src/`。
-
-修改计算器时：
-
-1. 核对 `dist/Whalgebra.html` 与 `src/` 中对应实现，确认需保留的改动，再直接修改单文件。
-2. 将单文件改动先拆到临时目录，检查文件和引用。
-3. 确认后同步 `src/`，检查差异并运行测试。
-4. 在浏览器验证受影响的页面和真实 Worker 行为。
+在项目根目录运行以下命令。
 
 ```powershell
-# 首次预览写入新目录，已存在时 CLI 会询问是否替换
-npm run reverse-build -- --out tmp/reverse-preview
-# 构建成功后会整体替换输出目录，先确认 dist 已包含需保留的 src 改动
-npm run reverse-build -- --force
+npm start
 npm test
+npm run test:dist
+npm run benchmark
 ```
 
-仅修改工具、测试页或文档时，直接验证相应入口。需要核对拆分结果时，将 `--out` 指向专用的临时目录。逆向构建的文件命名、路径限制与覆盖行为见[工具手册](../tools/README.md#逆向构建)。
+- `npm start` 启动工作台。选“当前发行版”打开单文件，访问 `/src/` 预览 Pages 版本。终端显示实际端口，按 `Ctrl+C` 停止服务。静态目录、日志、局域网限制和 API 参数详见[工具手册](../tools/README.md)。
+- `npm test` 包含专项回归、JSON 用例、文档相对链接、页面资源及发行版比对。可以在另一终端运行，不要求先启动服务。
+- `npm run test:dist` 单独验证交付内容。它将 `dist/Whalgebra.html` 拆到系统临时目录，检查文件清单、入口引用以及统一 CRLF/LF 后的 SHA-256。不会重写 `src/` 或 `dist/`。若不一致，先根据提示核对相应文件，注意保留两侧已有改动。
+- `npm run benchmark` 测量本地服务启动和字体重复传输。测试执行器和资源工具的测量条件见[性能记录](#性能记录)。
 
-## 测试覆盖与边界
+### 维护边界
 
-| 验证入口 | 适用改动 |
-| --- | --- |
-| `npm test` | 工具链、服务器、测试执行器、表达式编译结构及清单中参与全量运行的 JSON 数值用例 |
-| 浏览器测试控制台 | 在真实 Worker 中复查数值用例、调试单个测试集或运行性能基准 |
-| 浏览器生命周期回归 | Worker 取消与重启、虚拟列表恢复与定位 |
-| 人工浏览器检查 | 模式切换、输入、结果、取消、响应式布局、滚动等受影响流程 |
+| 变更 | 主要实现 | 补充验证 |
+| --- | --- | --- |
+| HTTP 与工具 API | [请求入口](../tools/server/run_server.js)、[静态资源](../tools/server/static_files.js)、[工具路由](../tools/server/tool_api.js)、[访问校验](../tools/server/access_policy.js) | 本机与局域网、无效输入、同源和目录限制 |
+| 逆向构建与 SVG | [CLI](../tools/cli/)、[共享配置和目录发布](../tools/shared/) | 使用独占目录核对成功、失败保留及覆盖取消 |
+| 工作台与控制台 | [共享 UI](../assets/ui/)、[测试执行器](../test/browser/) | 真实 Worker、断线重试、取消后重跑、窄屏和键盘焦点 |
+| 计算器 | 单文件发行版及拆分源码 | [计算器界面检查](./ui_and_interaction.md#修改后的人工检查)、[Worker 生命周期](../test/README.md#运行与覆盖) |
 
-Node 测试通过 `test/node/helpers/calc_core.js` 抽取发行版的配置与计算脚本，使用 `WorkerTools` 同步替身调用真实数学实现。它复用浏览器 JSON 用例和执行逻辑，但不启动 Web Worker，也不运行计算器完整页面。
+外围改动将计算器目录作为只读输入。需要查看临时产物时，使用 `npm run reverse-build -- --out tmp/reverse-preview`，在本机服务访问 `/tmp/reverse-preview/`。请先确认该目录专供预览使用。
 
-数值回归用例保存在 `test/cases/`，浏览器与 Node 共用。日志、编译结构等专项检查位于 `test/node/`。新增用例、运行生命周期回归见[测试手册](../test/README.md)。实时预览、子屏幕提交和键盘操作见[界面检查项](./ui_and_interaction.md#修改后的人工检查)。
+### 经授权同步计算器
 
-## 工具与发布
+仓库只有从单文件拆出 Pages 源码的工具。仅在任务明确允许更新计算器时，先核对并保留两侧改动，再修改单文件并在专用目录预览。确认同步内容后，`npm run reverse-build` 使用默认输出 `src/`，交互确认会**整体替换**此目录。检查差异，运行全量测试并在两种入口验证真实 Worker。不要用同步命令修复未调查的比对失败。
 
-- `npm run compress-svg` 处理 `tmp/input` 直属的 SVG，将 CSS 和优化后的 SVG 分别写入各自的输出目录。保留旧结果与部分成功的规则见 [SVG 压缩](../tools/README.md#svg-压缩)。
-- 本地服务器默认仅本机监听，`--lan` 可开启局域网访问；Web API 的同源、JSON、请求大小和目录限制见[工具手册](../tools/README.md)。
-- 推送到 `main` 或提交 PR 时，匹配路径的改动会在 Ubuntu 和 Windows 上分别使用 Node.js 20 运行 `npm test`，也可手动触发。见 [CI 工作流](../.github/workflows/ci.yml)。
-- `main` 中的 `src/**` 或部署工作流发生变更时，Pages 上传 `src/`，也支持手动触发。见 [Pages 工作流](../.github/workflows/deploy.yml)。
+## 发布与恢复
+
+[CI](../.github/workflows/ci.yml) 在推送到 `main`、提交 PR 和手动触发时运行。Ubuntu 和 Windows 都使用 Node.js 20 与 26，Linux 额外检查外围脚本语法。相同引用的新运行会取消旧运行。工作流固定第三方 Action 的提交，更新时核对实际版本和输入参数。
+
+[Pages](../.github/workflows/deploy.yml) 在 `main` 的 `src/**` 或部署工作流变化时触发，也可手动运行。先验证入口并运行回归，通过后仅上传 `src/`。部署任务单独获得 Pages 与身份令牌写权限。首次使用需在仓库 Pages 设置中选择 GitHub Actions。部署后打开[线上计算器](https://double-cloth-studio.github.io/Whalgebra/)验证计算与资源加载。仓库未提供桌面和 Android 安装包构建流程。
+
+线上异常时先核对部署提交、上传目录与两份实现的一致性。经维护者确认后，用正常的回退提交恢复已验证的单文件和 Pages 源码，再通过同一流程发布。静态站点更新不要求迁移数据库。浏览器状态保存在相应来源的 `localStorage`，清理站点数据前请先保留需要的输入。
+
+## 性能记录
+
+对比基线为 `9ccf200`。同一台 Windows x64 主机，Node.js 26.13.0、Chrome 158，未修改计算器、测试数据或结果期望。耗时受机器负载影响，不设固定 CI 阈值。
+
+| 场景 | 基线 | 本次实测 |
+| --- | ---: | ---: |
+| 服务模块导入至开始监听，11 个进程中位数 | 103.19 ms | 60.92 ms |
+| 监听时 V8 堆使用量中位数 | 18,272,848 B | 8,900,816 B |
+| 两款未变中文字体的第二次请求正文 | 51,048,912 B | 0 B，均为 304 |
+| Node 全量测试内的 8 组 JSON 用例 | 25.99 s | 4.91–6.03 s |
+| 浏览器真实 Worker 全量运行 | 44.01 s | 15.92–17.12 s |
+| 发行版逆向构建，5 轮中位数 | 41.56 ms | 42.84 ms |
+| 250 个同名脚本拆分，5 轮中位数 | 1,057.04 ms | 86.03 ms |
+| SVG 合成长字符串批次，进程峰值内存中位数 | 292.35 MiB | 198.03 MiB |
+
+- `npm run benchmark` 测量当前版本。表中服务对照在同级临时目录使用相同探针，各预热一次再交替启动新旧进程各 11 次，不计进程创建时间。字体第二次请求携带首次返回的 ETag。首次传输量不变。服务启动时不加载 SVGO，首次执行 SVG 工具时才导入。
+- JSON 执行器按时间预算让出事件循环，仅在配置变化时同步。Node 使用同步替身，浏览器在 1366 × 850 下从点击“运行全部测试集”计时到重新就绪，两边均执行 1,542 条用例。表中对比一次基线和两次优化后采样。数据反映调度、测试和日志开销，不能用于推断数学算法提速。
+- 拆分基准在系统临时目录分别使用发行版和 250 份连续的 `<script id="repeated">1</script>`。各预热一次，再交错运行，包含发布与清理。生成内容一致。普通发行版拆分基本持平，重名输入省去了从头探测每个序号的开销。
+- SVG 压力样本为 125 个文件，各含长度 96 KiB 的合成 Base64 文本。分别启动 3 个独立进程，在最后一条成功日志调用显式 GC，记录 `process.resourceUsage().maxRSS`。逐条写入后 CSS 摘要保持一致。此结果只衡量长字符串批量处理场景。

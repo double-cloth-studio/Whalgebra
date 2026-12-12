@@ -4,48 +4,35 @@ import {mkdir, readFile, stat, writeFile} from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import readline from "node:readline/promises";
-import {fileURLToPath} from "node:url";
-import {assertSafeOutputPaths, nativeNewlines, PROJECT_ROOT, withStagedDirectories} from "../shared/filesystem.js";
+import {
+    assertSafeOutputPaths, isEntryPoint, isPortableFilename, nativeNewlines, PROJECT_ROOT, withStagedDirectories
+} from "../shared/filesystem.js";
+import {REVERSE_CONFIG as GLOBAL_CONFIG} from "../shared/tool_config.js";
 
-export {PROJECT_ROOT};
-
-export const GLOBAL_CONFIG = Object.freeze({
-    DEFAULT_INPUT_FILE: path.join(PROJECT_ROOT, "dist", "Whalgebra.html"),
-    DEFAULT_OUTPUT_DIR: path.join(PROJECT_ROOT, "src"),
-    ENCODING: "utf8",
-    CSS_DIR_NAME: "css",
-    JS_DIR_NAME: "js"
-});
+export {GLOBAL_CONFIG, PROJECT_ROOT};
 
 export function calculateHash(content) {
     return createHash("md5").update(content, GLOBAL_CONFIG.ENCODING).digest("hex").slice(0, 8);
 }
 
-function commonWhitespacePrefix(values) {
-    if (values.length === 0) {
-        return "";
-    }
-
-    let prefix = values[0];
-    for (const value of values.slice(1)) {
-        let index = 0;
-        while (index < prefix.length && index < value.length && prefix[index] === value[index]) {
-            index += 1;
-        }
-        prefix = prefix.slice(0, index);
-        if (!prefix) {
-            break;
-        }
-    }
-    return prefix;
-}
-
 export function dedent(content) {
-    const lines = content.replace(/\r\n?/g, "\n").split("\n");
-    const indents = lines
-        .filter((line) => /\S/.test(line))
-        .map((line) => line.match(/^[\t ]*/u)[0]);
-    const prefix = commonWhitespacePrefix(indents);
+    const normalized = content.replace(/\r\n?/gu, "\n");
+    const lines = normalized.split("\n");
+    let prefix;
+    for (const line of lines) {
+        if (!/\S/u.test(line)) continue;
+        if (prefix === undefined) {
+            prefix = line.match(/^[\t ]*/u)[0];
+        } else {
+            let index = 0;
+            while (index < prefix.length && prefix[index] === line[index]) {
+                index += 1;
+            }
+            prefix = prefix.slice(0, index);
+        }
+        if (!prefix) return normalized;
+    }
+    if (!prefix) return normalized;
     return lines.map((line) => line.startsWith(prefix) ? line.slice(prefix.length) : line).join("\n");
 }
 
@@ -61,19 +48,22 @@ function parseAttributes(source) {
     return attributes;
 }
 
-function uniqueFilepath(directory, filename) {
+async function writeAsset(directory, filename, content, nextSuffix) {
     const extension = path.extname(filename);
     const name = path.basename(filename, extension);
-    let candidate = path.join(directory, filename);
-    let counter = 1;
-
-    while (existsSync(candidate)) {
-        const suffixed = `${name}_${counter}${extension}`;
-        candidate = path.join(directory, Buffer.byteLength(suffixed) <= 255
-            ? suffixed : `extracted_${calculateHash(name)}_${counter}${extension}`);
-        counter += 1;
+    // 按原文件名记住下一序号。已有的显式序号和大小写别名由文件系统最终裁决。
+    for (let counter = nextSuffix.get(filename) ?? 0; ; counter += 1) {
+        const suffixed = counter ? `${name}_${counter}${extension}` : filename;
+        const candidate = Buffer.byteLength(suffixed) <= 255
+            ? suffixed : `extracted_${calculateHash(name)}_${counter}${extension}`;
+        try {
+            await writeFile(path.join(directory, candidate), content, {encoding: GLOBAL_CONFIG.ENCODING, flag: "wx"});
+            nextSuffix.set(filename, counter + 1);
+            return candidate;
+        } catch (error) {
+            if (error.code !== "EEXIST") throw error;
+        }
     }
-    return candidate;
 }
 
 const RAW_TEXT_TAGS = new Set(["script", "style", "textarea", "title", "iframe", "noembed", "noframes", "noscript", "xmp"]);
@@ -86,6 +76,7 @@ async function extractInlineAssets(html, stagedPath, noDedent, logger) {
     let cursor = 0;
     let templateDepth = 0;
     const counts = {cssCount: 0, jsCount: 0};
+    const nextSuffix = new Map();
     let match;
     while ((match = tag.exec(html))) {
         const [, closing, name, attributeText] = match;
@@ -126,15 +117,12 @@ async function extractInlineAssets(html, stagedPath, noDedent, logger) {
         const directory = isStyle ? GLOBAL_CONFIG.CSS_DIR_NAME : GLOBAL_CONFIG.JS_DIR_NAME;
         const extension = isStyle ? ".css" : ".js";
         const tagId = attributes.get("id")?.value;
-        const safeId = tagId && !/[<>:"/\\|?*\x00-\x1f]/u.test(tagId)
-            && !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(tagId)
-            && Buffer.byteLength(tagId + extension) <= 255;
+        const safeId = tagId && isPortableFilename(tagId + extension);
         const filename = safeId ? tagId + extension : `extracted_${calculateHash(content)}${extension}`;
-        const filePath = uniqueFilepath(path.join(stagedPath, directory), filename);
-        await writeFile(filePath, nativeNewlines(content), GLOBAL_CONFIG.ENCODING);
+        const savedName = await writeAsset(path.join(stagedPath, directory), filename, nativeNewlines(content), nextSuffix);
         result += html.slice(cursor, match.index);
         cursor = tag.lastIndex;
-        const relativePath = `./${directory}/${encodeURIComponent(path.basename(filePath))}`;
+        const relativePath = `./${directory}/${encodeURIComponent(savedName)}`;
         if (isStyle) {
             const media = attributes.get("media");
             result += `<link rel="stylesheet" href="${relativePath}"${media ? " " + media.raw : ""}>`;
@@ -145,7 +133,7 @@ async function extractInlineAssets(html, stagedPath, noDedent, logger) {
             result += `<script${cleanAttributes}${separator} src="${relativePath}"></script>`;
             counts.jsCount += 1;
         }
-        logger(`  [${extension.slice(1).toUpperCase()}] 已提取 ${directory}/${path.basename(filePath)}`);
+        logger(`  [${extension.slice(1).toUpperCase()}] 已提取 ${directory}/${savedName}`);
     }
     return {html: result + html.slice(cursor), ...counts};
 }
@@ -157,8 +145,13 @@ export async function reverseBuild({
     force = false,
     logger = console.log
 } = {}) {
+    if (typeof force !== "boolean" || typeof noDedent !== "boolean") {
+        throw Object.assign(new Error("force 和 noDedent 必须是布尔值。"), {code: "INVALID_ARGUMENT"});
+    }
+    if (typeof inputFile !== "string" || !inputFile.trim()) {
+        throw Object.assign(new Error("输入文件必须是非空路径。"), {code: "INVALID_ARGUMENT"});
+    }
     const inputPath = path.resolve(inputFile);
-    const outputPathValue = outputDir || path.join(process.cwd(), `split_files_of_${path.parse(inputPath).name}`);
 
     const inputStat = await stat(inputPath).catch((error) => {
         if (error.code === "ENOENT" || error.code === "ENOTDIR") {
@@ -176,16 +169,13 @@ export async function reverseBuild({
         error.code = "INVALID_INPUT_FILE";
         throw error;
     }
-    const [outputPath] = assertSafeOutputPaths([outputPathValue], {
-        inputPath,
-        message: "输出目录不能是磁盘/项目根目录，也不能包含输入文件。"
-    });
+    const [outputPath] = assertSafeOutputPaths([outputDir], {inputPath});
     logger(`Processing: ${path.basename(inputPath)}`);
     logger(`Output to: ${outputPath}`);
     logger("-".repeat(40));
 
     const outputHtmlPath = path.join(outputPath, "index.html");
-    const {cssCount, jsCount} = await withStagedDirectories([outputPath], {force, logger}, async ([stagedPath]) => {
+    const {cssCount, jsCount} = await withStagedDirectories([outputPath], {force, logger, inputPath}, async ([stagedPath]) => {
         const source = await readFile(inputPath, GLOBAL_CONFIG.ENCODING);
         await mkdir(path.join(stagedPath, GLOBAL_CONFIG.CSS_DIR_NAME));
         await mkdir(path.join(stagedPath, GLOBAL_CONFIG.JS_DIR_NAME));
@@ -242,7 +232,7 @@ function parseArguments(argv) {
             result.noDedent = true;
         } else if (argument === "-o" || argument === "--out") {
             index += 1;
-            if (!argv[index] || argv[index].startsWith("-")) {
+            if (!argv[index]?.trim() || argv[index].startsWith("-")) {
                 throw new Error(`${argument} 缺少路径参数。`);
             }
             result.outputDir = path.resolve(argv[index]);
@@ -267,19 +257,22 @@ async function runCli() {
 
     if (existsSync(options.outputDir) && !options.force) {
         const prompt = readline.createInterface({input: process.stdin, output: process.stdout});
-        const answer = (await prompt.question(`\n[Warning] 目标文件夹已存在: ${options.outputDir}\n是否在构建成功后替换该目录? [y/N]: `)).trim().toLowerCase();
-        prompt.close();
-        if (answer !== "y") {
-            console.log("操作已取消。");
-            return;
+        try {
+            const answer = await prompt.question(`\n[Warning] 目标文件夹已存在: ${options.outputDir}\n是否在构建成功后替换该目录? [y/N]: `);
+            if (answer.trim().toLowerCase() !== "y") {
+                console.log("操作已取消。");
+                return;
+            }
+            options.force = true;
+        } finally {
+            prompt.close();
         }
-        options.force = true;
     }
 
     await reverseBuild(options);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta)) {
     runCli().catch((error) => {
         console.error(`Error: ${error.message}`);
         process.exitCode = 1;

@@ -13,7 +13,7 @@
 - 离线使用：下载仓库中的 [Whalgebra.html](./dist/Whalgebra.html)，用现代浏览器打开。
 - 平台安装包：参见 [Releases](https://github.com/double-cloth-studio/Whalgebra/releases)。
 
-开发工具和测试需要 **Node.js 20+**。仓库没有 npm 依赖，无需先运行 `npm install`。
+开发工具和测试兼容 **Node.js 20+**，推荐 Node.js 26 LTS。仓库没有 npm 依赖，无需运行 `npm install`。
 
 ```powershell
 git clone https://github.com/double-cloth-studio/Whalgebra.git
@@ -27,10 +27,43 @@ npm start
 npm start -- --open   # 启动并打开工作台
 npm start -- --lan    # 向局域网提供静态预览，工具 API 仅在本机模式启用
 npm start -- --log    # 输出 HTTP 访问日志
-npm test              # 运行 Node 回归测试及 JSON 计算用例
+npm test              # 运行 Node 回归、JSON 计算用例及发行版一致性检查
+npm run test:dist     # 仅在系统临时目录拆分比对，保持 src 和 dist 不变
+npm run benchmark     # 测量服务启动、堆内存和字体重复传输
 ```
 
 工作台的“当前发行版”入口打开单文件计算器。可在同一服务下访问 `/src/` 预览 Pages 部署版，或从工作台进入测试控制台、逆向构建和 SVG 压缩页面。
+
+## 系统架构
+
+计算器可以离线运行。GitHub Pages 只托管静态文件，表达式、统计样本与计算结果均在浏览器内处理。Node 服务只在开发时使用。
+
+```mermaid
+flowchart TB
+    subgraph Local["本地开发"]
+        Portal["工作台与工具页"] -->|"同源 JSON"| API["Node 工具 API"]
+        CLI["命令行"] --> Tools["逆向构建 · SVG 压缩"]
+        API --> Tools
+        Server["Node 静态服务"] -->|"页面与资源"| Portal
+        Tools -->|"SVG 经内置 SVGO 处理"| Icons["tmp 下的 CSS 和 SVG"]
+    end
+    Single["dist/Whalgebra.html"] -->|"逆向构建输入"| Tools
+    Tools -->|"预览或授权同步"| Preview["临时预览目录或 src/"]
+    Preview -->|"仅发布 src/"| Pages["GitHub Pages"]
+    subgraph Browser["浏览器"]
+        UI["计算器界面"] -->|"任务与配置"| Worker["WorkerTools 与 Web Worker"]
+        Worker -->|"结果或错误"| UI
+        UI <-->|"界面状态"| Storage["localStorage"]
+        Worker --> Math["MathPlus 与分析工具"]
+    end
+    Pages -->|"静态资源"| UI
+    Single -->|"离线打开或本地预览"| UI
+    Server -->|"本地预览 src/"| UI
+    Cases["JSON 测试用例"] --> Console["浏览器测试控制台"]
+    Console -->|"iframe 加载单文件"| Worker
+    Cases --> Node["Node 测试 · vm"]
+    Single -->|"提取配置与计算脚本"| Node
+```
 
 ## 计算示例
 
@@ -63,7 +96,7 @@ console.log(custom.result); // "10"
 | `test/` | Node 测试、浏览器控制台与 JSON 用例 |
 | `docs/` | 计算接口与实现说明 |
 
-计算核心测试读取 `dist/Whalgebra.html`，GitHub Pages 部署 `src/`。修改计算器时先核对两份实现，再从单文件逆向拆分。维护工具、测试页或文档时可直接运行 `npm test`。临时目录预览和同步命令见[开发流程](./docs/toolchain_and_testing.md#日常开发)。
+外围维护直接运行 `npm test`。逆向构建的默认目标是 `src/`，确认覆盖会替换整个目录。手动预览时显式指定专用子目录，例如 `npm run reverse-build -- --out tmp/reverse-preview`。详见[开发与部署](./docs/toolchain_and_testing.md)和[项目开发规范](./AGENTS.md)。
 
 ## 文档
 

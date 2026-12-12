@@ -2,6 +2,8 @@
 
 计算器界面由 `src/js/ui_styling_control.js` 和 `src/js/init.js` 管理，样式位于 `src/css/`。数学字形和符号使用 SVG；本地工作台、工具页、测试页使用独立的 `assets/ui/` 资源。
 
+下文描述计算器界面。工作台的连接状态、取消、重试与日志操作见[控制台回归检查](../test/README.md#运行与覆盖)，工具页覆盖规则见[工具 API](../tools/README.md#web-工具-api)。
+
 ## 模块职责
 
 | 模块 | 职责 |
