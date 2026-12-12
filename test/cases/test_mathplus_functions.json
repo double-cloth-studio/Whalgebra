@@ -26766,5 +26766,1174 @@
         "compare": "gte"
       }
     ]
+  },
+  {
+    "description": [
+      "[big-number:60845e9] Round exact ties to even, distinguish a nonzero tail and carry into the next decade"
+    ],
+    "steps": [
+      {
+        "actual": {
+          "$map": {
+            "items": [
+              "1.245",
+              "1.255",
+              "-1.245",
+              "-1.255",
+              "1.245000001",
+              "9.995"
+            ],
+            "as": "decimal",
+            "value": {
+              "$call": "Public.idealizationToString",
+              "args": [
+                {
+                  "$new": "BigNumber",
+                  "args": [
+                    {
+                      "$ref": "decimal"
+                    },
+                    {
+                      "acc": 3
+                    }
+                  ]
+                },
+                {
+                  "acc": 3
+                }
+              ]
+            }
+          }
+        },
+        "expected": [
+          "1.24",
+          "1.26",
+          "-1.24",
+          "-1.26",
+          "1.25",
+          "10"
+        ]
+      }
+    ]
+  },
+  {
+    "description": [
+      "[precision:9a4f017] A negative output precision keeps all 12 digits of a recurring quotient"
+    ],
+    "function": "divide",
+    "args": [
+      "1",
+      "11"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 12,
+      "outputAccuracy": -1
+    },
+    "expected": "0.0909090909091"
+  },
+  {
+    "description": [
+      "[precision:74ad8e0,fdc7ccb] Proportional output keeps at least one digit and the adjacent imaginary decade"
+    ],
+    "function": "plus",
+    "args": [
+      "1",
+      "0.1[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 1,
+      "outputAccuracy": 0.9
+    },
+    "expected": "1+0.1[i]"
+  },
+  {
+    "description": [
+      "[precision:e45bbc8,7d6f71d] Series limits and constants follow the 60-digit input even at six global digits"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 6
+    },
+    "steps": [
+      {
+        "actual": {
+          "$call": "Public.idealizationToString",
+          "args": [
+            {
+              "$call": "MathPlus.exp",
+              "args": [
+                {
+                  "$new": "BigNumber",
+                  "args": [
+                    "2.5",
+                    {
+                      "acc": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "acc": 30
+            }
+          ]
+        },
+        "expected": "12.1824939607034734380701759512"
+      },
+      {
+        "actual": {
+          "$call": "Public.idealizationToString",
+          "args": [
+            {
+              "$call": "MathPlus.ln",
+              "args": [
+                {
+                  "$new": "BigNumber",
+                  "args": [
+                    "1.2",
+                    {
+                      "acc": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "acc": 30
+            }
+          ]
+        },
+        "expected": "0.182321556793954626211718025155"
+      },
+      {
+        "actual": {
+          "$call": "Public.idealizationToString",
+          "args": [
+            {
+              "$call": "MathPlus.sin",
+              "args": [
+                {
+                  "$new": "BigNumber",
+                  "args": [
+                    "1.5",
+                    {
+                      "acc": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "acc": 30
+            }
+          ]
+        },
+        "expected": "0.997494986604054430941723371141"
+      },
+      {
+        "actual": {
+          "$call": "Public.idealizationToString",
+          "args": [
+            {
+              "$call": "MathPlus.cos",
+              "args": [
+                {
+                  "$new": "BigNumber",
+                  "args": [
+                    "1.5",
+                    {
+                      "acc": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "acc": 30
+            }
+          ]
+        },
+        "expected": "0.0707372016677029100881898514343"
+      },
+      {
+        "actual": {
+          "$call": "Public.idealizationToString",
+          "args": [
+            {
+              "$call": "MathPlus.arctan",
+              "args": [
+                {
+                  "$new": "BigNumber",
+                  "args": [
+                    "0.5",
+                    {
+                      "acc": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "acc": 30
+            }
+          ]
+        },
+        "expected": "0.463647609000806116214256231461"
+      }
+    ]
+  },
+  {
+    "description": [
+      "[noise:65fb50b] At three digits, a value two decades above its noise remains visible"
+    ],
+    "steps": [
+      {
+        "actual": {
+          "$call": "Public.idealizationToString",
+          "args": [
+            {
+              "$new": "BigNumber",
+              "args": [
+                "1E-5",
+                {
+                  "acc": 3,
+                  "noiseMag": -7
+                }
+              ]
+            },
+            {
+              "acc": 3
+            }
+          ]
+        },
+        "expected": "0.00001"
+      }
+    ]
+  },
+  {
+    "description": [
+      "[noise:de8bcf2] Discarded addends contribute to the noise bound in either operand order"
+    ],
+    "steps": [
+      {
+        "let": "tiny",
+        "value": {
+          "$new": "BigNumber",
+          "args": [
+            "1E-50",
+            {
+              "acc": 36
+            }
+          ]
+        }
+      },
+      {
+        "let": "one",
+        "value": {
+          "$new": "BigNumber",
+          "args": [
+            1,
+            {
+              "acc": 36
+            }
+          ]
+        }
+      },
+      {
+        "actual": {
+          "$get": {
+            "value": {
+              "$call": "MathPlus.plus",
+              "args": [
+                {
+                  "$ref": "tiny"
+                },
+                {
+                  "$ref": "one"
+                }
+              ]
+            },
+            "path": "re.noiseMag"
+          }
+        },
+        "expected": -50,
+        "compare": "gte"
+      },
+      {
+        "actual": {
+          "$get": {
+            "value": {
+              "$call": "MathPlus.plus",
+              "args": [
+                {
+                  "$ref": "one"
+                },
+                {
+                  "$ref": "tiny"
+                }
+              ]
+            },
+            "path": "re.noiseMag"
+          }
+        },
+        "expected": -50,
+        "compare": "gte"
+      },
+      {
+        "actual": {
+          "$get": {
+            "value": {
+              "$call": "MathPlus.plus",
+              "args": [
+                {
+                  "$ref": "one"
+                },
+                {
+                  "$new": "BigNumber",
+                  "args": [
+                    "1E-100",
+                    {
+                      "acc": 36
+                    }
+                  ]
+                }
+              ]
+            },
+            "path": "re.noiseMag"
+          }
+        },
+        "expected": -100,
+        "compare": "gte"
+      }
+    ]
+  },
+  {
+    "description": [
+      "[noise:f481f7f] Keep a residual within the reference precision and clear it for display"
+    ],
+    "steps": [
+      {
+        "let": "input",
+        "value": {
+          "$new": "ComplexNumber",
+          "args": [
+            "1E-30",
+            {
+              "acc": 36,
+              "noiseMag": -31
+            }
+          ]
+        }
+      },
+      {
+        "let": "relative",
+        "value": {
+          "$call": "Public.zeroCorrect",
+          "args": [
+            {
+              "$ref": "input"
+            },
+            1
+          ]
+        }
+      },
+      {
+        "actual": {
+          "$call": "relative.toString",
+          "args": []
+        },
+        "expected": "1E-30"
+      },
+      {
+        "actual": {
+          "$call": "Public.idealizationToString",
+          "args": [
+            {
+              "$ref": "input"
+            }
+          ]
+        },
+        "expected": "0"
+      }
+    ]
+  },
+  {
+    "description": [
+      "[mod:c1d6e95] Reduce a large negative dividend modulo 0.7 using the period of six for powers of ten modulo seven"
+    ],
+    "function": "mod",
+    "args": [
+      "-1E2022",
+      "0.7"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "0.4"
+  },
+  {
+    "description": [
+      "[mod:c1d6e95] A negative divisor gives the opposite remainder for the reflected inputs"
+    ],
+    "function": "mod",
+    "args": [
+      "1E2022",
+      "-0.7"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "-0.4"
+  },
+  {
+    "description": [
+      "[mod:c1d6e95] The negative tail puts 1.35 minus 1E-100 just below the two-digit midpoint"
+    ],
+    "function": "mod",
+    "args": [
+      [
+        -100,
+        -1,
+        2
+      ],
+      [
+        -2,
+        135,
+        3
+      ]
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "1.3"
+  },
+  {
+    "description": [
+      "[mod:cebe208] An inexact divisor of one third leaves no residual at a positive multiple"
+    ],
+    "function": "mod",
+    "args": [
+      "1",
+      {
+        "expr": "1/3"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "0"
+  },
+  {
+    "description": [
+      "[mod:cebe208] An inexact divisor of one third must not return a full period at a negative multiple"
+    ],
+    "function": "mod",
+    "args": [
+      "-1",
+      {
+        "expr": "1/3"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "0"
+  },
+  {
+    "description": [
+      "[mod:2b5ee90] Preserve the divisor sign when the exponent gap exceeds a safe integer"
+    ],
+    "function": "mod",
+    "args": [
+      [
+        9007199254740991,
+        -1,
+        36
+      ],
+      [
+        -9007199254740990,
+        7,
+        36
+      ]
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "4E-9007199254740990"
+  },
+  {
+    "description": [
+      "[mod:2b5ee90] Reduce a shift of 2022 modulo seven without materializing the full power of ten"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36
+    },
+    "steps": [
+      {
+        "let": "powers",
+        "value": {
+          "$spy": "BigNumber.pow10"
+        }
+      },
+      {
+        "let": "remainder",
+        "value": {
+          "$call": "MathPlus.mod",
+          "args": [
+            "-1E2022",
+            "7"
+          ]
+        }
+      },
+      {
+        "actual": {
+          "$call": "remainder.toString",
+          "args": []
+        },
+        "expected": "6"
+      },
+      {
+        "let": "exponents",
+        "value": {
+          "$map": {
+            "items": {
+              "$ref": "powers"
+            },
+            "as": "invocation",
+            "value": {
+              "$ref": "invocation.args.0"
+            }
+          }
+        }
+      },
+      {
+        "actual": {
+          "$call": "exponents.includes",
+          "args": [
+            2022
+          ]
+        },
+        "expected": false
+      }
+    ]
+  },
+  {
+    "description": [
+      "[pow:0f76e5e] Preserve the sign and scale of a large negative odd power"
+    ],
+    "function": "pow",
+    "args": [
+      "-2",
+      "-40001"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "-3.156046876233635175444112E-12042"
+  },
+  {
+    "description": [
+      "[pow:32eb085] Raising 1 + 10^-35 to -10^35 approaches 1/e"
+    ],
+    "function": "pow",
+    "args": [
+      "1.00000000000000000000000000000000001",
+      "-1E35"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "0.3678794411714423215955238"
+  },
+  {
+    "description": [
+      "[pow:d6ac7d6] Recover the odd numerator and denominator of a negative recurring exponent"
+    ],
+    "function": "pow",
+    "args": [
+      "-128",
+      {
+        "expr": "-5/7"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "-0.03125"
+  },
+  {
+    "description": [
+      "[pow:d6ac7d6] An even numerator over seven gives the positive real power"
+    ],
+    "function": "pow",
+    "args": [
+      "-128",
+      {
+        "expr": "2/7"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "4"
+  },
+  {
+    "description": [
+      "[pow:d6ac7d6] Keep the principal complex root for a recurring exponent with an even denominator"
+    ],
+    "function": "pow",
+    "args": [
+      "-64",
+      {
+        "expr": "1/6"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "1.732050807568877293527446+[i]"
+  },
+  {
+    "description": [
+      "[pow:5857735] Retain the dominant imaginary component when scaling the reciprocal underflows the real part"
+    ],
+    "function": "pow",
+    "args": [
+      [
+        [
+          -5000000000000000,
+          1
+        ],
+        [
+          5000000000000000,
+          1
+        ]
+      ],
+      "-1"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "-1E-5000000000000000*[i]"
+  },
+  {
+    "description": [
+      "[pow:5857735] Compute a unit-circle power in the last allowed decade below 10^250"
+    ],
+    "function": "pow",
+    "args": [
+      "0.6+0.8[i]",
+      "1E249"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "0.9538992987508892587909502+0.3001268529181647914000766[i]"
+  },
+  {
+    "description": [
+      "[abs:9f96beb] Compute a scaled 15-20-25 triangle without overflowing the component squares"
+    ],
+    "function": "abs",
+    "args": [
+      [
+        [
+          5000000000000000,
+          15
+        ],
+        [
+          5000000000000001,
+          2
+        ]
+      ]
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "2.5E+5000000000000001"
+  },
+  {
+    "description": [
+      "[sqrt:9f17eef,df2b802] Scale the square of 32 when its scientific exponent exceeds the safe integer range"
+    ],
+    "function": "sqrt",
+    "args": [
+      [
+        9007199254740990,
+        1024,
+        36
+      ]
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "3.2E+4503599627370496"
+  },
+  {
+    "description": [
+      "[cbrt:9f17eef,d7f81db] Scale the cube of -11 without rounding the exponent before division by three"
+    ],
+    "function": "cbrt",
+    "args": [
+      [
+        9007199254740990,
+        -1331,
+        36
+      ]
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "-1.1E+3002399751580331"
+  },
+  {
+    "description": [
+      "[cbrt-complex:5c4ecd8] Recover the scaled principal root 2-i of 2-11i near the exponent limit"
+    ],
+    "function": "cbrt",
+    "args": [
+      [
+        [
+          9007199254740987,
+          2
+        ],
+        [
+          9007199254740987,
+          -11
+        ]
+      ]
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "2E+3002399751580329-1E+3002399751580329*[i]"
+  },
+  {
+    "description": [
+      "[sqrt:4416d22] Resolve the positive real component just below the negative real axis"
+    ],
+    "function": "re",
+    "args": [
+      {
+        "expr": "sqrt(-1-1E-1800*[i])"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "5E-1801"
+  },
+  {
+    "description": [
+      "[fact:69748f4] The residue at -5 gives a negative imaginary term of magnitude 10^1000 / 4!"
+    ],
+    "function": "fact",
+    "args": [
+      "-5+1E-1000[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "-4.166666666666666666666667E+998*[i]"
+  },
+  {
+    "description": [
+      "[fact:69748f4] The next pole reverses the sign and gives a magnitude of 10^1000 / 5!"
+    ],
+    "function": "fact",
+    "args": [
+      "-6+1E-1000[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "8.333333333333333333333333E+997*[i]"
+  },
+  {
+    "description": [
+      "[fact:f395ea0] A tiny complex argument left of zero has a factorial close to one"
+    ],
+    "function": "fact",
+    "args": [
+      "-1E-300+1E-300[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "1"
+  },
+  {
+    "description": [
+      "[gamma:f395ea0] Gamma near a complex pole retains both components of the reciprocal"
+    ],
+    "function": "gamma",
+    "args": [
+      "-1E-1000+1E-1000[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "-5E+999-5E+999*[i]"
+  },
+  {
+    "description": [
+      "[ln:95a1c4f] Keep the logarithm of the nearest 36-digit decimal below one"
+    ],
+    "function": "ln",
+    "args": [
+      "0.999999999999999999999999999999999999"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "-1E-36"
+  },
+  {
+    "description": [
+      "[log:f0156f8] A base just above one has a nonzero logarithm"
+    ],
+    "function": "log",
+    "args": [
+      "1.00000000000000000000000000000000001",
+      "10"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "2.302585092994045684017991E+35"
+  },
+  {
+    "description": [
+      "[trigonometry:4319ae3,36e73af] Keep the negative sine of the first 36-digit decimal above pi"
+    ],
+    "function": "sin",
+    "args": [
+      "3.14159265358979323846264338327950289"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "-5.802830600624894179025055E-36"
+  },
+  {
+    "description": [
+      "[trigonometry:545a12b,e47b0fa] Reduce an exact angle at the warning threshold without snapping its sine to zero"
+    ],
+    "function": "sin",
+    "args": [
+      "1E220"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "-0.5754306282692942173118624"
+  },
+  {
+    "description": [
+      "[trigonometry:144dd7b] Reject a negative angle exactly at the reduction limit"
+    ],
+    "function": "cos",
+    "args": [
+      "-1E440"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": {
+      "error": "[MathPlus] Input value (1E+440) is too large."
+    }
+  },
+  {
+    "description": [
+      "[trigonometry:1bdae17] Preserve both parts of the sine of a tiny complex argument"
+    ],
+    "function": "sin",
+    "args": [
+      "1E-1000+1E-1000[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "1E-1000+1E-1000*[i]"
+  },
+  {
+    "description": [
+      "[trigonometry:5ca17ff] The tangent of pi/4 + i ln(2) is (8 + 15i)/17"
+    ],
+    "function": "tan",
+    "args": [
+      {
+        "expr": "[pi]/4+[i]*ln(2)"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "0.4705882352941176470588235+0.8823529411764705882352941[i]"
+  },
+  {
+    "description": [
+      "[polar:5ca17ff] An imaginary angle of i ln(2) halves both components of the radius"
+    ],
+    "function": "toPolar",
+    "args": [
+      "1+[i]",
+      {
+        "expr": "[i]*ln(2)"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "0.5+0.5[i]"
+  },
+  {
+    "description": [
+      "[polar:0251830] Print a negative argument without parentheses in ordinary notation"
+    ],
+    "function": "conj",
+    "args": [
+      "[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25,
+      "globalPrintMode": "polar"
+    },
+    "expected": "1[toPolar]-1.570796326794896619231322"
+  },
+  {
+    "description": [
+      "[polar:0251830] Keep parentheses around a negative argument in scientific notation"
+    ],
+    "function": "conj",
+    "args": [
+      "1+1E-30[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25,
+      "globalPrintMode": "polar"
+    },
+    "expected": "1[toPolar](-1E-30)"
+  },
+  {
+    "description": [
+      "[arctan:131b3e4] Choose the negative half-pi branch on the lower imaginary cut"
+    ],
+    "function": "arctan",
+    "args": [
+      "-3[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "-1.570796326794896619231322-0.3465735902799726547086161[i]"
+  },
+  {
+    "description": [
+      "[arctan:4416d22] Keep the reciprocal contribution to the imaginary part in the second quadrant"
+    ],
+    "function": "im",
+    "args": [
+      {
+        "expr": "arctan(-1E1500+1E1500*[i])"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "5E-1501"
+  },
+  {
+    "description": [
+      "[arccos:4416d22] Resolve the small positive angle for 1 - 10^-35"
+    ],
+    "function": "arccos",
+    "args": [
+      "0.99999999999999999999999999999999999"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "4.472135954999579392818347E-18"
+  },
+  {
+    "description": [
+      "[sh:1bdae17] Preserve the small real part of a hyperbolic sine with a negative imaginary part"
+    ],
+    "function": "sh",
+    "args": [
+      "1E-1000-1E-1000[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "1E-1000-1E-1000*[i]"
+  },
+  {
+    "description": [
+      "[th:e9bea88] Reject the pole at i pi/2 even when the computed denominator has a residual"
+    ],
+    "function": "th",
+    "args": [
+      {
+        "expr": "[i]*[pi]/2"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": {
+      "error": "[MathPlus] mathematical error: Division by zero."
+    }
+  },
+  {
+    "description": [
+      "[th:e9bea88] A real shift of ln(3)/2 away from the pole gives exactly two"
+    ],
+    "function": "th",
+    "args": [
+      {
+        "expr": "[i]*[pi]/2+ln(3)/2"
+      }
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "2"
+  },
+  {
+    "description": [
+      "[th:1284595,966e5e0] A large positive real part saturates tanh without overflowing the complex exponential"
+    ],
+    "function": "th",
+    "args": [
+      "1E20-2[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "1"
+  },
+  {
+    "description": [
+      "[th:24815f3] Keep both components of tanh when exp(2z) would round to one"
+    ],
+    "function": "th",
+    "args": [
+      "1E-1000-1E-1000[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "1E-1000-1E-1000*[i]"
+  },
+  {
+    "description": [
+      "[arsh:1284595] Use odd symmetry to avoid a vanishing log argument for a large negative real input"
+    ],
+    "function": "arsh",
+    "args": [
+      "-1E2022"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "-4656.520205214520318393796"
+  },
+  {
+    "description": [
+      "[arsh:4416d22] Preserve the sign and phase of a large second-quadrant argument"
+    ],
+    "function": "arsh",
+    "args": [
+      "-1E1000+1E1000[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "-2303.624813764885601982117+0.7853981633974483096156608[i]"
+  },
+  {
+    "description": [
+      "[arch:36e73af] Retain the real part and principal phase just to the left of -1"
+    ],
+    "function": "arch",
+    "args": [
+      "-1.00000000000000000000000000000000001"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "4.472135954999579392818347E-18+3.141592653589793238462643[i]"
+  },
+  {
+    "description": [
+      "[arth:f0156f8] Keep a small nonzero distance to the positive pole in atanh"
+    ],
+    "function": "arth",
+    "args": [
+      "0.99999999999999999999999999999999999"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "40.64181271767577212502347"
+  },
+  {
+    "description": [
+      "[arth:24815f3] Retain both components below the cancellation threshold of the logarithmic formula"
+    ],
+    "function": "arth",
+    "args": [
+      "-1E-1000-1E-1000[i]"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 25
+    },
+    "expected": "-1E-1000-1E-1000*[i]"
   }
 ]

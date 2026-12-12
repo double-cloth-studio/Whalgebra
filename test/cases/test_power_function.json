@@ -9722,6 +9722,294 @@
           "expected": 1
         }
       ]
+    },
+    {
+      "description": [
+        "[power:linear:a88544f,fdc7ccb] Return a flat root list and format the negative scientific constant as subtraction"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        0,
+        0,
+        0,
+        2,
+        "-3E-14"
+      ],
+      "expected": {
+        "equation": "2[x]-3E-14",
+        "range": [
+          "-inf",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "-inf",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "roots": [
+          "1.5E-14"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:quartic:5857735] Keep both imaginary pairs of (x^2+1)(x^2+4) when D is negative"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        1,
+        0,
+        5,
+        0,
+        4
+      ],
+      "expected": {
+        "equation": "[x]^4+5[x]^2+4",
+        "range": [
+          "4",
+          "+inf"
+        ],
+        "increasingInterval": [
+          [
+            "0",
+            "+inf"
+          ]
+        ],
+        "decreasingInterval": [
+          [
+            "-inf",
+            "0"
+          ]
+        ],
+        "maximumPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "minimumPoint": [
+          [
+            "0",
+            "4"
+          ]
+        ],
+        "convexInterval": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "concaveInterval": [
+          [
+            "-inf",
+            "+inf"
+          ]
+        ],
+        "inflectionPoint": [
+          [
+            "null",
+            "null"
+          ]
+        ],
+        "roots": [
+          "[i]",
+          "-[i]",
+          "2[i]",
+          "-2[i]"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[power:discriminant:f481f7f] Recover the double root and two simple roots of (t-1)^2(t-3)(t-4) for t=x-10^8"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                1,
+                -400000009,
+                "60000002700000027",
+                "-4000000270000005400000031",
+                "100000009000000270000003100000012"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "result.roots.sort",
+            "args": []
+          },
+          "expected": [
+            "100000001",
+            "100000003",
+            "100000004"
+          ]
+        }
+      ]
+    },
+    {
+      "description": [
+        "[power:root-cancellation:7082d21] Keep both small roots of (x-10^12)(x^2-10^-8) after cancellation"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                1,
+                "-1E12",
+                "-1E-8",
+                "1E4"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "result.roots.sort",
+            "args": []
+          },
+          "expected": [
+            "-0.0001",
+            "0.0001",
+            "1E+12"
+          ]
+        }
+      ]
+    },
+    {
+      "description": [
+        "[power:root-set:25b3ef4] Preserve the conjugate pair of t^3+t for t=x-10^9 when repeated real candidates have zero residual"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                0,
+                1,
+                "-3000000000",
+                "3000000000000000001",
+                "-1000000000000000001000000000"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "result.roots.sort",
+            "args": []
+          },
+          "expected": [
+            "1000000000",
+            "1000000000+[i]",
+            "1000000000-[i]"
+          ]
+        }
+      ]
+    },
+    {
+      "description": [
+        "[power:root-set:25b3ef4] Keep exactly one zero and all three nonzero roots of x(x-10^12)(x^2-10^-8)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              [
+                1,
+                "-1E12",
+                "-1E-8",
+                "1E4",
+                0
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$call": "result.roots.sort",
+            "args": []
+          },
+          "expected": [
+            "-0.0001",
+            "0",
+            "0.0001",
+            "1E+12"
+          ]
+        }
+      ]
     }
   ]
 }

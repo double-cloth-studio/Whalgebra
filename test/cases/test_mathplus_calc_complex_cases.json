@@ -295,5 +295,95 @@
       "result": "-46.7448490404[i]",
       "expr": "arcsin(-1E20*[i])"
     }
+  },
+  {
+    "description": [
+      "[parser-regression:5e707ab] Take the factorial of a modulus after closing an imaginary denominator"
+    ],
+    "coeffs": [
+      "abs(2/2[i])!+3",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "4",
+      "expr": "abs(2/(2[cdot][i]))!+3"
+    },
+    "referenceExpr": "abs(-[i])!+3"
+  },
+  {
+    "description": [
+      "[parser-regression:c89b408] Close an imaginary denominator before the modulus is squared"
+    ],
+    "coeffs": [
+      "|-6/3[i]|^2+2",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "6",
+      "expr": "|-6/(3[cdot][i])|^2+2"
+    },
+    "referenceExpr": "abs(-6/(3*[i]))^2+2"
+  },
+  {
+    "description": [
+      "[parser-regression:1ec5f27] Keep the negative radical argument and the right-associated negative power in the denominator"
+    ],
+    "coeffs": [
+      "1/2sqrt-4^-2^2",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "8",
+      "expr": "1/(2[cdot]sqrt(-4)^(-2^2))"
+    },
+    "referenceExpr": "1/(2*((2*[i])^(-4)))"
+  },
+  {
+    "description": [
+      "[parser-regression:1ec5f27] Keep a negative power of a complex modulus inside the denominator"
+    ],
+    "coeffs": [
+      "1/2|3+4[i]|^-2",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "12.5",
+      "expr": "1/(2[cdot]|3+4[cdot][i]|^-2)"
+    },
+    "referenceExpr": "1/(2*(5^(-2)))"
+  },
+  {
+    "description": [
+      "[parser-regression:7f1af44] Square the adjacent imaginary factor without extending the preceding fraction"
+    ],
+    "coeffs": [
+      "(1/2)(2[i])^2",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-2",
+      "expr": "(1/2)[cdot](2[cdot][i])^2"
+    },
+    "referenceExpr": "(1/2)*(2*[i])^2"
+  },
+  {
+    "description": [
+      "[parser-regression:7f1af44] Keep an adjacent imaginary factor outside the previous modulo operation"
+    ],
+    "coeffs": [
+      "(1mod2)(3[i])",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "3[i]",
+      "expr": "(1mod2)[cdot](3[cdot][i])"
+    },
+    "referenceExpr": "(1mod2)*(3*[i])"
   }
 ]

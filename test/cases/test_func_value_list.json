@@ -8157,6 +8157,213 @@
           "1"
         ]
       }
+    },
+    {
+      "description": [
+        "[value-list:step:7b2a0c3] Reject zero and negative steps in the shared sampler even when the interval is empty"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "actual": {
+            "$call": "Public.functionValueList",
+            "args": [
+              {
+                "$ref": "MathPlus.abs"
+              },
+              1,
+              0,
+              0
+            ]
+          },
+          "compare": "throws",
+          "expected": "[Public] The step size must be positive."
+        },
+        {
+          "actual": {
+            "$call": "Public.functionValueList",
+            "args": [
+              {
+                "$ref": "MathPlus.abs"
+              },
+              1,
+              -1,
+              0
+            ]
+          },
+          "compare": "throws",
+          "expected": "[Public] The step size must be positive."
+        }
+      ]
+    },
+    {
+      "description": [
+        "[value-list:rounding:4240ac8] Compute each shared sample from its index when consecutive additions would skip two points"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 5,
+        "outputAccuracy": 5
+      },
+      "steps": [
+        {
+          "actual": {
+            "$call": "Public.idealizationToString",
+            "args": [
+              {
+                "$call": "Public.functionValueList",
+                "args": [
+                  {
+                    "$ref": "MathPlus.abs"
+                  },
+                  10000,
+                  "0.6",
+                  10003
+                ]
+              }
+            ]
+          },
+          "expected": [
+            "10000",
+            "10001",
+            "10001",
+            "10002",
+            "10002",
+            "10003"
+          ]
+        }
+      ]
+    },
+    {
+      "description": [
+        "[value-list:dependency:9f96beb] Isolate a pole in f(x) from the shifted failure in g(x)=f(x+1) and resume both columns"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "1/(1-[x])",
+        "f([x]+1)",
+        -1,
+        1,
+        2
+      ],
+      "expected": {
+        "varList": [
+          "-1",
+          "0",
+          "1",
+          "2"
+        ],
+        "f": [
+          "0.5",
+          "1",
+          "error",
+          "-1"
+        ],
+        "g": [
+          "1",
+          "error",
+          "-1",
+          "-0.5"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:compile:9f96beb] Keep the valid column when the other function has a syntax error"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "sin(,)",
+        "1+[x]",
+        0,
+        1,
+        2
+      ],
+      "expected": {
+        "varList": [
+          "0",
+          "1",
+          "2"
+        ],
+        "f": [
+          "error",
+          "error",
+          "error"
+        ],
+        "g": [
+          "1",
+          "2",
+          "3"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset:790b9e3] Reject the second offset of 1.2E-35 even when its rounded sample still equals the endpoint"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 36
+      },
+      "coeffs": [
+        "[x]",
+        "-[x]",
+        1,
+        "6E-36",
+        "1+1E-35"
+      ],
+      "expected": {
+        "varList": [
+          "1",
+          "1.00000000000000000000000000000000001"
+        ],
+        "f": [
+          "1",
+          "1.00000000000000000000000000000000001"
+        ],
+        "g": [
+          "-1",
+          "-1.00000000000000000000000000000000001"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[value-list:offset:52a80dd] Exclude the pole at zero when rounding the span would extend a negative interval"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "sgn([x])",
+        "1/[x]",
+        "-1E40",
+        "5E39",
+        -1
+      ],
+      "expected": {
+        "varList": [
+          "-1E+40",
+          "-5E+39"
+        ],
+        "f": [
+          "-1",
+          "-1"
+        ],
+        "g": [
+          "-1E-40",
+          "-2E-40"
+        ]
+      }
     }
   ]
 }

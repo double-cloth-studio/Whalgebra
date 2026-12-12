@@ -1266,6 +1266,60 @@
           "-1E-500"
         ]
       }
+    },
+    {
+      "description": [
+        "[radical:branch-cut:a5f9ee5] Preserve the principal square root below the negative real axis despite a hidden imaginary component"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "-1-(1E-40)[i]",
+        2
+      ],
+      "expected": {
+        "z": "-1",
+        "n": "2",
+        "formula": "1[toPolar](3.14159265359[k]-1.57079632679)",
+        "kRange": [
+          "0",
+          "1"
+        ],
+        "overflow": false,
+        "numericalResults": [
+          "-[i]",
+          "[i]"
+        ]
+      }
+    },
+    {
+      "description": [
+        "[radical:branch-cut:a5f9ee5] Preserve the principal square root above the negative real axis despite a hidden imaginary component"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "-1+(1E-40)[i]",
+        2
+      ],
+      "expected": {
+        "z": "-1",
+        "n": "2",
+        "formula": "1[toPolar](3.14159265359[k]+1.57079632679)",
+        "kRange": [
+          "0",
+          "1"
+        ],
+        "overflow": false,
+        "numericalResults": [
+          "[i]",
+          "-[i]"
+        ]
+      }
     }
   ]
 }

@@ -9030,6 +9030,315 @@
           }
         }
       ]
+    },
+    {
+      "description": [
+        "[statistics:overflow:4240ac8] Keep the exponential fit when converting its slope to a base would overflow"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                0,
+                "1E-20"
+              ],
+              [
+                1,
+                2
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "exp": {
+              "$ref": "result.exp"
+            },
+            "abx": {
+              "$ref": "result.abx"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "linear.parameter": [
+              "1",
+              "1E+20"
+            ],
+            "linear.R2": "1",
+            "exp": {
+              "parameter": [
+                "1",
+                "6.9314718056E+19"
+              ],
+              "R2": "1",
+              "regressionEquation": "exp((6.9314718056E+19)[x])",
+              "model": "exp"
+            },
+            "abx": {
+              "parameter": [
+                "error",
+                "error"
+              ],
+              "regressionEquation": "error",
+              "R2": "error",
+              "model": "abx"
+            },
+            "bestModel": "linear"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:overflow:4240ac8,a673a08] Isolate overflowing power and exponential intercepts from the exact shifted line"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "1E20",
+                "1E20+1"
+              ],
+              [
+                2,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "r": {
+              "$ref": "result.r"
+            },
+            "linear.parameter": {
+              "$ref": "result.linear.parameter"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "axb": {
+              "$ref": "result.axb"
+            },
+            "exp": {
+              "$ref": "result.exp"
+            },
+            "abx": {
+              "$ref": "result.abx"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "r": "-1",
+            "linear.parameter": [
+              "1E+20",
+              "-1"
+            ],
+            "linear.R2": "1",
+            "axb": {
+              "parameter": [
+                "error",
+                "error"
+              ],
+              "regressionEquation": "error",
+              "R2": "error",
+              "model": "axb"
+            },
+            "exp": {
+              "parameter": [
+                "error",
+                "error"
+              ],
+              "regressionEquation": "error",
+              "R2": "error",
+              "model": "exp"
+            },
+            "abx": {
+              "parameter": [
+                "error",
+                "error"
+              ],
+              "regressionEquation": "error",
+              "R2": "error",
+              "model": "abx"
+            },
+            "bestModel": "linear"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:y-offset:cfdec60,a3168cd] Recover y=10^34+2(x-10^18)^2 from unsorted samples with a repeated x"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "1E18",
+                "1E18+2",
+                "1E18-1",
+                "1E18+1",
+                "1E18+1"
+              ],
+              [
+                "1E34",
+                "1E34+8",
+                "1E34+2",
+                "1E34+2",
+                "1E34+2"
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "totalCovariance": {
+              "$ref": "result.totalCovariance"
+            },
+            "sampleCovariance": {
+              "$ref": "result.sampleCovariance"
+            },
+            "linear.parameter.1": {
+              "$ref": "result.linear.parameter.1"
+            },
+            "linear.R2": {
+              "$ref": "result.linear.R2"
+            },
+            "square": {
+              "$ref": "result.square"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "totalCovariance": "1.92",
+            "sampleCovariance": "2.4",
+            "linear.parameter.1": "1.84615384615",
+            "linear.R2": "0.481605351171",
+            "square": {
+              "parameter": [
+                "2.01E+36",
+                "-4E+18",
+                "2"
+              ],
+              "R2": "1",
+              "regressionEquation": "2[x]^2-(4E+18)[x]+(2.01E+36)",
+              "model": "square"
+            },
+            "bestModel": "square"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:input:74ad8e0,c0341be] Evaluate frozen samples for y=-1/(2x) and keep the first exact fit on a tie"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              {
+                "$freeze": [
+                  "1",
+                  "2",
+                  "4",
+                  "8"
+                ]
+              },
+              {
+                "$freeze": [
+                  "-1/2",
+                  "-1/4",
+                  "-1/8",
+                  "-1/16"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "dotAB": {
+              "$ref": "result.dotAB"
+            },
+            "dotA2B": {
+              "$ref": "result.dotA2B"
+            },
+            "axb": {
+              "$ref": "result.axb"
+            },
+            "reciprocal": {
+              "$ref": "result.reciprocal"
+            },
+            "bestModel": {
+              "$ref": "result.bestModel"
+            }
+          },
+          "expected": {
+            "dotAB": "-2",
+            "dotA2B": "-7.5",
+            "axb": {
+              "parameter": [
+                "-0.5",
+                "-1"
+              ],
+              "R2": "1",
+              "regressionEquation": "-0.5[x]^(-1)",
+              "model": "axb"
+            },
+            "reciprocal": {
+              "parameter": [
+                "0",
+                "-0.5"
+              ],
+              "R2": "1",
+              "regressionEquation": "-0.5/[x]",
+              "model": "reciprocal"
+            },
+            "bestModel": "axb"
+          }
+        }
+      ]
     }
   ]
 }
