@@ -28727,5 +28727,276 @@
         }
       }
     ]
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Avoid eager GCD for a single quotient of large consecutive Fibonacci numbers"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36
+    },
+    "steps": [
+      {
+        "let": "calls",
+        "value": {
+          "$spy": "MathPlus._gcd"
+        }
+      },
+      {
+        "let": "results",
+        "value": {
+          "$map": {
+            "items": [
+              "394810887814999156320699623170776339/638817435613190341905763972389505493"
+            ],
+            "as": "expression",
+            "value": {
+              "$get": {
+                "value": {
+                  "$call": "MathPlus.calc",
+                  "args": [
+                    {
+                      "$ref": "expression"
+                    },
+                    {
+                      "acc": 36
+                    }
+                  ]
+                },
+                "path": "0"
+              }
+            }
+          }
+        }
+      },
+      {
+        "actual": {
+          "$map": {
+            "items": {
+              "$ref": "results"
+            },
+            "as": "entry",
+            "value": {
+              "$call": "entry.toString",
+              "args": [
+                {
+                  "acc": 36
+                }
+              ]
+            }
+          }
+        },
+        "expected": [
+          "0.618033988749894848204586834365638118"
+        ]
+      },
+      {
+        "actual": {
+          "$ref": "calls.length"
+        },
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Keep inverse hyperbolic series and complex cube root iterations on the decimal path"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220
+    },
+    "steps": [
+      {
+        "let": "calls",
+        "value": {
+          "$spy": "MathPlus._gcd"
+        }
+      },
+      {
+        "let": "results",
+        "value": {
+          "$map": {
+            "items": [
+              "arsh(0.09)",
+              "arth(0.09)",
+              "cbrt(1+2[i])",
+              "arsh(0.02+0.03[i])",
+              "arth(0.02+0.03[i])"
+            ],
+            "as": "expression",
+            "value": {
+              "$get": {
+                "value": {
+                  "$call": "MathPlus.calc",
+                  "args": [
+                    {
+                      "$ref": "expression"
+                    },
+                    {
+                      "acc": 220
+                    }
+                  ]
+                },
+                "path": "0"
+              }
+            }
+          }
+        }
+      },
+      {
+        "actual": {
+          "$map": {
+            "items": {
+              "$ref": "results"
+            },
+            "as": "entry",
+            "value": {
+              "$call": "entry.toString",
+              "args": [
+                {
+                  "acc": 24
+                }
+              ]
+            }
+          }
+        },
+        "expected": [
+          "0.0898789407439468019383791",
+          "0.0902441878561468296092381",
+          "1.2196165079717576225715+0.471711267789389004781939[i]",
+          "0.0200076675787381567153678+0.0299984955205155558631306[i]",
+          "0.0199846691160199484747155+0.0300029880663619693256894[i]"
+        ]
+      },
+      {
+        "actual": {
+          "$ref": "calls.length"
+        },
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Reduce a shared factor when mixing a large fraction with a lower precision operand"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 36
+    },
+    "steps": [
+      {
+        "let": "fraction",
+        "value": {
+          "$get": {
+            "value": {
+              "$call": "MathPlus.calc",
+              "args": [
+                "111111111111111111111111111111111111/333333333333333333333333333333333333",
+                {
+                  "acc": 36
+                }
+              ]
+            },
+            "path": "0.re"
+          }
+        }
+      },
+      {
+        "let": "product",
+        "value": {
+          "$call": "MathPlus.realTimes",
+          "args": [
+            {
+              "$ref": "fraction"
+            },
+            {
+              "$new": "BigNumber",
+              "args": [
+                3,
+                {
+                  "acc": 6
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "actual": {
+          "$call": "product.valueOf",
+          "args": []
+        },
+        "expected": [
+          0,
+          {
+            "$bigint": "1"
+          },
+          6
+        ]
+      },
+      {
+        "actual": {
+          "$ref": "product.noiseMag"
+        },
+        "expected": {
+          "$number": "-Infinity"
+        }
+      }
+    ]
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Round a negative quotient across a decade and keep the pre-carry noise magnitude"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 4
+    },
+    "steps": [
+      {
+        "let": "rounded",
+        "value": {
+          "$call": "MathPlus.realDivide",
+          "args": [
+            {
+              "$new": "BigNumber",
+              "args": [
+                "-9999500000000001",
+                {
+                  "acc": 16
+                }
+              ]
+            },
+            {
+              "$new": "BigNumber",
+              "args": [
+                1,
+                {
+                  "acc": 4
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "actual": {
+          "$call": "rounded.valueOf",
+          "args": []
+        },
+        "expected": [
+          16,
+          {
+            "$bigint": "-1"
+          },
+          4
+        ]
+      },
+      {
+        "actual": {
+          "$ref": "rounded.noiseMag"
+        },
+        "expected": 11
+      }
+    ]
   }
 ]
