@@ -6584,6 +6584,7 @@
                     return;
 
                 case '1':
+                    PageControlTools.clickPrint1Cover();
                     if (InputManager.statisticsRenderer.isPaused()) {
                         InputManager.statisticsRenderer.resume();
                     }

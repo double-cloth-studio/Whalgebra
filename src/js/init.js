@@ -263,7 +263,7 @@ document.addEventListener('keydown', (event) => {
             event.preventDefault();
             return PageControlTools.changeSubKeyboard('allNotShow');
         }
-        if (key === 'Escape' && !inputMode &&
+        if (key === 'Escape' && !inputMode && PageConfig.currentMode === '1' &&
             !HtmlTools.getHtml('#print_content_1_cover').classList.contains('NoDisplay')) {
             event.preventDefault();
             return PageControlTools.clickPrint1Cover();
