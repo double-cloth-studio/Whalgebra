@@ -2502,6 +2502,16 @@
                  */
                 static _customFuncCache = new Map();
 
+                // 词元只选择复核规则。默认按分量判零，其他规则在此基础上增加条件或处理步骤。
+                static _operandChecks = {
+                    zero: {},
+                    pole: {checkPole: true},
+                    // 升精复算时仍要清理表达式除数，内部算法的中间比值保持原样。
+                    divisor: {clean: true},
+                    // 实指数是否需要判零取决于复核后的底数。
+                    exponent: {when: (base, exponent) => !exponent.onlyReal || Public.cleanNoise(base).isZero()}
+                };
+
                 /**
                  * 阻止实例化静态工具类。
                  *
@@ -2752,7 +2762,7 @@
                     if ((!left && a.noiseMag !== -Infinity) || (!right && b.noiseMag !== -Infinity)) {
                         return;
                     }
-                    
+
                     const limit = BigNumber.pow10(2 * acc);
                     // 降精度时，先检查已有分数约分后是否仍能放入较小的上限。
                     const x = !left ? MathPlus._decimalRatio(a.mantissa, 1n, a.power, acc) :
@@ -6444,16 +6454,6 @@
                     }
                 }
 
-                // 词元只选择复核规则。默认按分量判零，其他规则在此基础上增加条件或处理步骤。
-                static _operandChecks = {
-                    zero: {},
-                    pole: {checkPole: true},
-                    // 升精复算时仍要清理表达式除数，内部算法的中间比值保持原样。
-                    divisor: {clean: true},
-                    // 实指数是否需要判零取决于复核后的底数。
-                    exponent: {when: (base, exponent) => !exponent.onlyReal || Public.cleanNoise(base).isZero()}
-                };
-
                 /**
                  * 只在去噪将改变零点、支割线或整数极点判断时复算该操作数。
                  * 复算仍落在噪声内时保留原值，交由具体入口按原精度判定。
@@ -7164,11 +7164,14 @@
                     // 只移动小数点，缩放不引入额外舍入。全零偏移仍交给求解器判秩。
                     const magnitude = shifted ? offsetMag : maxMagnitude(listA);
                     const pow = magnitude === -Infinity ? 0 : -magnitude;
-                    const x = (shifted ? columnA.offsets : listA).map((value) => new ComplexNumber(value, {acc: workAcc, pow}));
+                    const x = (shifted ? columnA.offsets : listA).map((value) => new ComplexNumber(value, {
+                        acc: workAcc,
+                        pow
+                    }));
                     const originX = extend(columnA.origin);
                     const variable = includeExportEquation && shifted
-                        ? `(${Public.formatPowerFunc([MathPlus.oppositeNumber(originX.re).toString(), '1'], '[x]')})`
-                        : '[x]';
+                                     ? `(${Public.formatPowerFunc([MathPlus.oppositeNumber(originX.re).toString(), '1'], '[x]')})`
+                                     : '[x]';
 
                     const linear = this._getRegressionInfo(x, y, 1, y,
                         (t, [a, b]) => MathPlus.plus(a, MathPlus.times(b, t)), columnB.ssTot, workAcc
@@ -8262,7 +8265,7 @@
                     });
                     /** @param {CheckedRoots<ComplexNumber|null>} roots */
                     const formatRoots = (roots) => roots.reliable === false ? ['error'] :
-                        Public.idealizationToString(roots.filter(root => root !== null));
+                                                   Public.idealizationToString(roots.filter(root => root !== null));
                     const [a, b, c, d, e] = evaluate(CalcConfig.globalCalcAccuracy);
                     result.equation = Public.funcToString([e, d, c, b, a], 'powerFunc');
 

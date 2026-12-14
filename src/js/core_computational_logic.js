@@ -944,6 +944,15 @@
          * 表达式解析只保留最近两份字符串函数体的指令；对应 f、g，避免跨次求值重复编译及缓存无限增长。
          */
         static _customFuncCache = new Map();
+        // 词元只选择复核规则。默认按分量判零，其他规则在此基础上增加条件或处理步骤。
+        static _operandChecks = {
+            zero: {},
+            pole: {checkPole: true},
+            // 升精复算时仍要清理表达式除数，内部算法的中间比值保持原样。
+            divisor: {clean: true},
+            // 实指数是否需要判零取决于复核后的底数。
+            exponent: {when: (base, exponent) => !exponent.onlyReal || Public.cleanNoise(base).isZero()}
+        };
 
         /**
          * 阻止实例化静态工具类。
@@ -4887,16 +4896,6 @@
             }
         }
 
-        // 词元只选择复核规则。默认按分量判零，其他规则在此基础上增加条件或处理步骤。
-        static _operandChecks = {
-            zero: {},
-            pole: {checkPole: true},
-            // 升精复算时仍要清理表达式除数，内部算法的中间比值保持原样。
-            divisor: {clean: true},
-            // 实指数是否需要判零取决于复核后的底数。
-            exponent: {when: (base, exponent) => !exponent.onlyReal || Public.cleanNoise(base).isZero()}
-        };
-
         /**
          * 只在去噪将改变零点、支割线或整数极点判断时复算该操作数。
          * 复算仍落在噪声内时保留原值，交由具体入口按原精度判定。
@@ -4932,7 +4931,7 @@
                 rpn.slice(start, end), {...context, acc: acc * 2}, false
             ));
             const recover = part => cleaned[part].isZero() && !value[part].isZero() && !checked[part].isZero()
-                ? checked[part] : value[part];
+                                    ? checked[part] : value[part];
             let re = recover('re');
             if (nearPole) {
                 // 降回目标精度时按实际舍入差记录噪声，避免通用的半个末位误差再次吸附到整数。
@@ -5610,8 +5609,8 @@
             const x = (shifted ? columnA.offsets : listA).map((value) => new ComplexNumber(value, {acc: workAcc, pow}));
             const originX = extend(columnA.origin);
             const variable = includeExportEquation && shifted
-                ? `(${Public.formatPowerFunc([MathPlus.oppositeNumber(originX.re).toString(), '1'], '[x]')})`
-                : '[x]';
+                             ? `(${Public.formatPowerFunc([MathPlus.oppositeNumber(originX.re).toString(), '1'], '[x]')})`
+                             : '[x]';
 
             const linear = this._getRegressionInfo(x, y, 1, y,
                 (t, [a, b]) => MathPlus.plus(a, MathPlus.times(b, t)), columnB.ssTot, workAcc
@@ -6705,7 +6704,7 @@
             });
             /** @param {CheckedRoots<ComplexNumber|null>} roots */
             const formatRoots = (roots) => roots.reliable === false ? ['error'] :
-                Public.idealizationToString(roots.filter(root => root !== null));
+                                           Public.idealizationToString(roots.filter(root => root !== null));
             const [a, b, c, d, e] = evaluate(CalcConfig.globalCalcAccuracy);
             result.equation = Public.funcToString([e, d, c, b, a], 'powerFunc');
 

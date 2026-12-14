@@ -9697,63 +9697,200 @@
       ]
     },
     {
-      "description": ["[statistics:precision] 36 位样本和自定义函数内的根号参数相消时分别用 72 位复核"],
-      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "description": [
+        "[statistics:precision] 36 位样本和自定义函数内的根号参数相消时分别用 72 位复核"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
       "readonlyConfig": true,
       "steps": [
-        {"let": "calls", "value": {"$spy": "MathPlus.evalRPN"}},
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "MathPlus.evalRPN"
+          }
+        },
         {
           "let": "stats",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
-            "args": [["1E-1000/3*3E1000-1+1E-34"], ["f(1E-34)"], {"f": "sqrt(1E-1000/3*3E1000-1+[x])"}]
+            "args": [
+              [
+                "1E-1000/3*3E1000-1+1E-34"
+              ],
+              [
+                "f(1E-34)"
+              ],
+              {
+                "f": "sqrt(1E-1000/3*3E1000-1+[x])"
+              }
+            ]
           }
         },
         {
-          "actual": {"$map": {"items": {"$ref": "calls"}, "as": "call", "value": {"$ref": "call.result.acc"}}},
-          "expected": [36, 72, 36, 36, 72]
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "calls"
+              },
+              "as": "call",
+              "value": {
+                "$ref": "call.result.acc"
+              }
+            }
+          },
+          "expected": [
+            36,
+            72,
+            36,
+            36,
+            72
+          ]
         },
-        {"actual": {"$ref": "stats.sumA"}, "expected": "1E-34"},
-        {"actual": {"$ref": "stats.sumB"}, "expected": "1E-17"}
+        {
+          "actual": {
+            "$ref": "stats.sumA"
+          },
+          "expected": "1E-34"
+        },
+        {
+          "actual": {
+            "$ref": "stats.sumB"
+          },
+          "expected": "1E-17"
+        }
       ]
     },
     {
-      "description": ["[statistics:precision] 220 位样本和自定义函数内的根号参数均按当前噪声判零，不再翻倍"],
-      "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
+      "description": [
+        "[statistics:precision] 220 位样本和自定义函数内的根号参数均按当前噪声判零，不再翻倍"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
       "readonlyConfig": true,
       "steps": [
-        {"let": "calls", "value": {"$spy": "MathPlus.evalRPN"}},
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "MathPlus.evalRPN"
+          }
+        },
         {
           "let": "stats",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
-            "args": [["1E-1000/3*3E1000-1+1E-218"], ["f(1E-218)"], {"f": "sqrt(1E-1000/3*3E1000-1+[x])"}]
+            "args": [
+              [
+                "1E-1000/3*3E1000-1+1E-218"
+              ],
+              [
+                "f(1E-218)"
+              ],
+              {
+                "f": "sqrt(1E-1000/3*3E1000-1+[x])"
+              }
+            ]
           }
         },
         {
-          "actual": {"$map": {"items": {"$ref": "calls"}, "as": "call", "value": {"$ref": "call.result.acc"}}},
-          "expected": [220, 220, 220]
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "calls"
+              },
+              "as": "call",
+              "value": {
+                "$ref": "call.result.acc"
+              }
+            }
+          },
+          "expected": [
+            220,
+            220,
+            220
+          ]
         },
-        {"actual": {"$ref": "stats.sumA"}, "expected": "0"},
-        {"actual": {"$ref": "stats.sumB"}, "expected": "0"}
+        {
+          "actual": {
+            "$ref": "stats.sumA"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "stats.sumB"
+          },
+          "expected": "0"
+        }
       ]
     },
     {
-      "description": ["[statistics:precision] 220 位统计样本保留精确小量，只在样本内将噪声范围内的除数判零"],
-      "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
+      "description": [
+        "[statistics:precision] 220 位统计样本保留精确小量，只在样本内将噪声范围内的除数判零"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
       "steps": [
         {
-          "actual": {"$get": {"value": {"$call": "StatisticsTools.statisticsCalc", "args": [["1E-218"], [0]]}, "path": "sumA"}},
+          "actual": {
+            "$get": {
+              "value": {
+                "$call": "StatisticsTools.statisticsCalc",
+                "args": [
+                  [
+                    "1E-218"
+                  ],
+                  [
+                    0
+                  ]
+                ]
+              },
+              "path": "sumA"
+            }
+          },
           "expected": "1E-218"
         },
-        {"let": "expr", "value": "1/(1E-1000/3*3E1000-1+1E-218)"},
         {
-          "actual": {"$call": "StatisticsTools.statisticsCalc", "args": [[0], [{"$ref": "expr"}]]},
+          "let": "expr",
+          "value": "1/(1E-1000/3*3E1000-1+1E-218)"
+        },
+        {
+          "actual": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                0
+              ],
+              [
+                {
+                  "$ref": "expr"
+                }
+              ]
+            ]
+          },
           "compare": "throws",
           "expected": "[MathPlus] mathematical error: Division by zero."
         },
         {
-          "actual": {"$get": {"value": {"$call": "CalcTools.exec", "args": [{"$ref": "expr"}]}, "path": "result"}},
+          "actual": {
+            "$get": {
+              "value": {
+                "$call": "CalcTools.exec",
+                "args": [
+                  {
+                    "$ref": "expr"
+                  }
+                ]
+              },
+              "path": "result"
+            }
+          },
           "expected": "1E+218"
         }
       ]
@@ -9803,23 +9940,49 @@
       "description": [
         "[statistics:translation] Preserve both standard deviations and Pearson r after shifting X by 1E31"
       ],
-      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
       "steps": [
         {
           "let": "stats",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
-            "args": [["1E31", "1E31+1", "1E31+3"], [0, 1, 3]]
+            "args": [
+              [
+                "1E31",
+                "1E31+1",
+                "1E31+3"
+              ],
+              [
+                0,
+                1,
+                3
+              ]
+            ]
           }
         },
         {
           "actual": {
-            "populationA": {"$ref": "stats.populationStandardDeviationA"},
-            "populationB": {"$ref": "stats.populationStandardDeviationB"},
-            "sampleA": {"$ref": "stats.sampleStandardDeviationA"},
-            "sampleB": {"$ref": "stats.sampleStandardDeviationB"},
-            "r": {"$ref": "stats.r"},
-            "R2": {"$ref": "stats.linear.R2"}
+            "populationA": {
+              "$ref": "stats.populationStandardDeviationA"
+            },
+            "populationB": {
+              "$ref": "stats.populationStandardDeviationB"
+            },
+            "sampleA": {
+              "$ref": "stats.sampleStandardDeviationA"
+            },
+            "sampleB": {
+              "$ref": "stats.sampleStandardDeviationB"
+            },
+            "r": {
+              "$ref": "stats.r"
+            },
+            "R2": {
+              "$ref": "stats.linear.R2"
+            }
           },
           "expected": {
             "populationA": "1.24721912892",
@@ -9836,415 +9999,1484 @@
       "description": [
         "[statistics:translation] Preserve a fractional mean offset beyond the exact fraction limit"
       ],
-      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
       "steps": [
         {
           "let": "stats",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
-            "args": [["1E1031", "1E1031+1E1000", "1E1031+3E1000"], [0, 1, 3]]
+            "args": [
+              [
+                "1E1031",
+                "1E1031+1E1000",
+                "1E1031+3E1000"
+              ],
+              [
+                0,
+                1,
+                3
+              ]
+            ]
           }
         },
-        {"actual": {"$ref": "stats.populationStandardDeviationA"}, "expected": "1.24721912892E+1000"},
-        {"actual": {"$ref": "stats.sampleStandardDeviationA"}, "expected": "1.52752523165E+1000"},
-        {"actual": {"$ref": "stats.totalCovariance"}, "expected": "1.55555555556E+1000"},
-        {"actual": {"$ref": "stats.sampleCovariance"}, "expected": "2.33333333333E+1000"},
-        {"actual": {"$ref": "stats.r"}, "expected": "1"}
+        {
+          "actual": {
+            "$ref": "stats.populationStandardDeviationA"
+          },
+          "expected": "1.24721912892E+1000"
+        },
+        {
+          "actual": {
+            "$ref": "stats.sampleStandardDeviationA"
+          },
+          "expected": "1.52752523165E+1000"
+        },
+        {
+          "actual": {
+            "$ref": "stats.totalCovariance"
+          },
+          "expected": "1.55555555556E+1000"
+        },
+        {
+          "actual": {
+            "$ref": "stats.sampleCovariance"
+          },
+          "expected": "2.33333333333E+1000"
+        },
+        {
+          "actual": {
+            "$ref": "stats.r"
+          },
+          "expected": "1"
+        }
       ]
     },
     {
       "description": [
         "[statistics:translation] Preserve imperfect correlation when summing either column loses the units digit"
       ],
-      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
       "steps": [
         {
           "let": "stats",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
-            "args": [["4E35", "4E35+1", "4E35+3"], ["-4E35", "-4E35-1", "-4E35-2"]]
+            "args": [
+              [
+                "4E35",
+                "4E35+1",
+                "4E35+3"
+              ],
+              [
+                "-4E35",
+                "-4E35-1",
+                "-4E35-2"
+              ]
+            ]
           }
         },
-        {"actual": {"$ref": "stats.populationStandardDeviationA"}, "expected": "1.24721912892"},
-        {"actual": {"$ref": "stats.populationStandardDeviationB"}, "expected": "0.816496580928"},
-        {"actual": {"$ref": "stats.totalCovariance"}, "expected": "-1"},
-        {"actual": {"$ref": "stats.sampleCovariance"}, "expected": "-1.5"},
-        {"actual": {"$ref": "stats.r"}, "expected": "-0.981980506062"},
-        {"actual": {"$ref": "stats.linear.R2"}, "expected": "0.964285714286"}
+        {
+          "actual": {
+            "$ref": "stats.populationStandardDeviationA"
+          },
+          "expected": "1.24721912892"
+        },
+        {
+          "actual": {
+            "$ref": "stats.populationStandardDeviationB"
+          },
+          "expected": "0.816496580928"
+        },
+        {
+          "actual": {
+            "$ref": "stats.totalCovariance"
+          },
+          "expected": "-1"
+        },
+        {
+          "actual": {
+            "$ref": "stats.sampleCovariance"
+          },
+          "expected": "-1.5"
+        },
+        {
+          "actual": {
+            "$ref": "stats.r"
+          },
+          "expected": "-0.981980506062"
+        },
+        {
+          "actual": {
+            "$ref": "stats.linear.R2"
+          },
+          "expected": "0.964285714286"
+        }
       ]
     },
     {
       "description": [
         "[statistics:translation] Preserve perfect anticorrelation with opposite shifts and scales at 220 digits"
       ],
-      "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
       "steps": [
         {
           "let": "stats",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
-            "args": [["1E215", "1E215+1", "1E215+3"], ["-1E-785", "-1E-785-1E-1000", "-1E-785-3E-1000"]]
+            "args": [
+              [
+                "1E215",
+                "1E215+1",
+                "1E215+3"
+              ],
+              [
+                "-1E-785",
+                "-1E-785-1E-1000",
+                "-1E-785-3E-1000"
+              ]
+            ]
           }
         },
         {
-          "actual": {"$ref": "stats.populationStandardDeviationA"},
+          "actual": {
+            "$ref": "stats.populationStandardDeviationA"
+          },
           "expected": "1.247219128924647128527916244105516433918673269259575648767915155773345052102313009325603298398126524"
         },
         {
-          "actual": {"$ref": "stats.populationStandardDeviationB"},
+          "actual": {
+            "$ref": "stats.populationStandardDeviationB"
+          },
           "expected": "1.247219128924647128527916244105516433918673269259575648767915155773345052102313009325603298398126524E-1000"
         },
         {
-          "actual": {"$ref": "stats.sampleStandardDeviationB"},
+          "actual": {
+            "$ref": "stats.sampleStandardDeviationB"
+          },
           "expected": "1.527525231651946668862682397909336162994818858922657300869080707968956141849256962201453853164481678E-1000"
         },
         {
-          "actual": {"$ref": "stats.totalCovariance"},
+          "actual": {
+            "$ref": "stats.totalCovariance"
+          },
           "expected": "-1.555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555556E-1000"
         },
-        {"actual": {"$ref": "stats.r"}, "expected": "-1"},
-        {"actual": {"$ref": "stats.linear.R2"}, "expected": "1"}
+        {
+          "actual": {
+            "$ref": "stats.r"
+          },
+          "expected": "-1"
+        },
+        {
+          "actual": {
+            "$ref": "stats.linear.R2"
+          },
+          "expected": "1"
+        }
       ]
     },
     {
       "description": [
         "[statistics:translation] Keep undefined statistics for a constant column and a single pair"
       ],
-      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
       "steps": [
         {
           "let": "constant",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
-            "args": [[0, 1, 3], ["-4E35", "-4E35", "-4E35"]]
+            "args": [
+              [
+                0,
+                1,
+                3
+              ],
+              [
+                "-4E35",
+                "-4E35",
+                "-4E35"
+              ]
+            ]
           }
         },
-        {"actual": {"$ref": "constant.populationStandardDeviationB"}, "expected": "0"},
-        {"actual": {"$ref": "constant.sampleStandardDeviationB"}, "expected": "0"},
-        {"actual": {"$ref": "constant.totalCovariance"}, "expected": "0"},
-        {"actual": {"$ref": "constant.sampleCovariance"}, "expected": "0"},
-        {"actual": {"$ref": "constant.r"}, "expected": "error"},
-        {"actual": {"$ref": "constant.linear.R2"}, "expected": "error"},
+        {
+          "actual": {
+            "$ref": "constant.populationStandardDeviationB"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "constant.sampleStandardDeviationB"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "constant.totalCovariance"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "constant.sampleCovariance"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "constant.r"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "constant.linear.R2"
+          },
+          "expected": "error"
+        },
         {
           "let": "single",
-          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [["4E35"], ["-4E35"]]}
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "4E35"
+              ],
+              [
+                "-4E35"
+              ]
+            ]
+          }
         },
-        {"actual": {"$ref": "single.populationStandardDeviationA"}, "expected": "0"},
-        {"actual": {"$ref": "single.sampleStandardDeviationA"}, "expected": "error"},
-        {"actual": {"$ref": "single.totalCovariance"}, "expected": "0"},
-        {"actual": {"$ref": "single.sampleCovariance"}, "expected": "error"},
-        {"actual": {"$ref": "single.r"}, "expected": "error"}
+        {
+          "actual": {
+            "$ref": "single.populationStandardDeviationA"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "single.sampleStandardDeviationA"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "single.totalCovariance"
+          },
+          "expected": "0"
+        },
+        {
+          "actual": {
+            "$ref": "single.sampleCovariance"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "single.r"
+          },
+          "expected": "error"
+        }
       ]
     },
     {
       "description": [
         "[statistics:translation] Retain the small terms of a zero-mean column spanning both signs"
       ],
-      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
       "steps": [
         {
           "let": "stats",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
-            "args": [["1E50", "-1E50", 1, -1], [0, 0, 1, -1]]
+            "args": [
+              [
+                "1E50",
+                "-1E50",
+                1,
+                -1
+              ],
+              [
+                0,
+                0,
+                1,
+                -1
+              ]
+            ]
           }
         },
-        {"actual": {"$ref": "stats.totalCovariance"}, "expected": "0.5"},
-        {"actual": {"$ref": "stats.sampleCovariance"}, "expected": "0.666666666667"},
-        {"actual": {"$ref": "stats.r"}, "expected": "1E-50"}
+        {
+          "actual": {
+            "$ref": "stats.totalCovariance"
+          },
+          "expected": "0.5"
+        },
+        {
+          "actual": {
+            "$ref": "stats.sampleCovariance"
+          },
+          "expected": "0.666666666667"
+        },
+        {
+          "actual": {
+            "$ref": "stats.r"
+          },
+          "expected": "1E-50"
+        }
       ]
     },
     {
       "description": [
         "[statistics:translation] Keep perfect correlation within bounds at full output precision"
       ],
-      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 36},
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 36
+      },
       "steps": [
         {
           "let": "stats",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
             "args": [
-              ["1E31", "1E31+2", "1E31+5", "1E31+7", "1E31+1", "1E31+2"],
-              [0, 58, 145, 203, 29, 58]
+              [
+                "1E31",
+                "1E31+2",
+                "1E31+5",
+                "1E31+7",
+                "1E31+1",
+                "1E31+2"
+              ],
+              [
+                0,
+                58,
+                145,
+                203,
+                29,
+                58
+              ]
             ]
           }
         },
-        {"actual": {"$ref": "stats.r"}, "expected": "1"}
+        {
+          "actual": {
+            "$ref": "stats.r"
+          },
+          "expected": "1"
+        }
       ]
     },
     {
-      "description": ["[statistics:precision] Keep 12 display digits and 36 export digits for a repeating slope in normal mode"],
-      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "description": [
+        "[statistics:precision] Keep 12 display digits and 36 export digits for a repeating slope in normal mode"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
       "readonlyConfig": true,
       "steps": [
         {
           "let": "fit",
-          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[-3, 0, 3], [-1, 0, 1], {"includeExportEquation": true}]}
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                -3,
+                0,
+                3
+              ],
+              [
+                -1,
+                0,
+                1
+              ],
+              {
+                "includeExportEquation": true
+              }
+            ]
+          }
         },
-        {"actual": {"$ref": "fit.linear.regressionEquation"}, "expected": "0.333333333333[x]"},
-        {"actual": {"$ref": "fit.square.regressionEquation"}, "expected": {"$ref": "fit.linear.regressionEquation"}},
-        {"actual": {"$ref": "fit.linear.exportEquation"}, "expected": "0.333333333333333333333333333333333333[x]"},
-        {"actual": {"$ref": "fit.square.exportEquation"}, "expected": {"$ref": "fit.linear.exportEquation"}}
+        {
+          "actual": {
+            "$ref": "fit.linear.regressionEquation"
+          },
+          "expected": "0.333333333333[x]"
+        },
+        {
+          "actual": {
+            "$ref": "fit.square.regressionEquation"
+          },
+          "expected": {
+            "$ref": "fit.linear.regressionEquation"
+          }
+        },
+        {
+          "actual": {
+            "$ref": "fit.linear.exportEquation"
+          },
+          "expected": "0.333333333333333333333333333333333333[x]"
+        },
+        {
+          "actual": {
+            "$ref": "fit.square.exportEquation"
+          },
+          "expected": {
+            "$ref": "fit.linear.exportEquation"
+          }
+        }
       ]
     },
     {
-      "description": ["[statistics:precision] Reserve 12 of the 220 fit digits for rounding without changing the 100-digit display"],
-      "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
+      "description": [
+        "[statistics:precision] Reserve 12 of the 220 fit digits for rounding without changing the 100-digit display"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
       "readonlyConfig": true,
       "steps": [
-        {"let": "calls", "value": {"$spy": "StatisticsTools._regressionAnalysis"}},
+        {
+          "let": "calls",
+          "value": {
+            "$spy": "StatisticsTools._regressionAnalysis"
+          }
+        },
         {
           "let": "fit",
-          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[-3, 0, 3], [-1, 0, 1], {"includeExportEquation": true}]}
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                -3,
+                0,
+                3
+              ],
+              [
+                -1,
+                0,
+                1
+              ],
+              {
+                "includeExportEquation": true
+              }
+            ]
+          }
         },
         {
-          "actual": {"$map": {"items": {"$ref": "calls"}, "as": "call", "value": {"$ref": "call.result.0.acc"}}},
-          "expected": [220, 220]
+          "actual": {
+            "$map": {
+              "items": {
+                "$ref": "calls"
+              },
+              "as": "call",
+              "value": {
+                "$ref": "call.result.0.acc"
+              }
+            }
+          },
+          "expected": [
+            220,
+            220
+          ]
         },
-        {"actual": {"$ref": "fit.linear.regressionEquation"}, "expected": "0.3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333[x]"},
-        {"actual": {"$ref": "fit.square.regressionEquation"}, "expected": {"$ref": "fit.linear.regressionEquation"}},
-        {"actual": {"$ref": "fit.linear.exportEquation"}, "expected": "0.3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333[x]"},
-        {"actual": {"$ref": "fit.square.exportEquation"}, "expected": {"$ref": "fit.linear.exportEquation"}}
+        {
+          "actual": {
+            "$ref": "fit.linear.regressionEquation"
+          },
+          "expected": "0.3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333[x]"
+        },
+        {
+          "actual": {
+            "$ref": "fit.square.regressionEquation"
+          },
+          "expected": {
+            "$ref": "fit.linear.regressionEquation"
+          }
+        },
+        {
+          "actual": {
+            "$ref": "fit.linear.exportEquation"
+          },
+          "expected": "0.3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333[x]"
+        },
+        {
+          "actual": {
+            "$ref": "fit.square.exportEquation"
+          },
+          "expected": {
+            "$ref": "fit.linear.exportEquation"
+          }
+        }
       ]
     },
     {
-      "description": ["[statistics:precision] Preserve large Y translations and clean noisy integer slopes at the fit precision limit"],
-      "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
+      "description": [
+        "[statistics:precision] Preserve large Y translations and clean noisy integer slopes at the fit precision limit"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
       "steps": [
         {
           "let": "fit",
-          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[1, 2, 3], ["1E215+2", "1E215+3", "1E215+4"], {"includeExportEquation": true}]}
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                1,
+                2,
+                3
+              ],
+              [
+                "1E215+2",
+                "1E215+3",
+                "1E215+4"
+              ],
+              {
+                "includeExportEquation": true
+              }
+            ]
+          }
         },
         {
-          "actual": {"$get": {"value": {"$call": "CalcTools.exec", "args": ["f(1)-1E215", {"f": {"$ref": "fit.linear.exportEquation"}}]}, "path": "result"}},
+          "actual": {
+            "$get": {
+              "value": {
+                "$call": "CalcTools.exec",
+                "args": [
+                  "f(1)-1E215",
+                  {
+                    "f": {
+                      "$ref": "fit.linear.exportEquation"
+                    }
+                  }
+                ]
+              },
+              "path": "result"
+            }
+          },
           "expected": "2"
         },
         {
-          "actual": {"$get": {"value": {"$call": "CalcTools.exec", "args": ["g(2)-1E215", {"g": {"$ref": "fit.square.exportEquation"}}]}, "path": "result"}},
+          "actual": {
+            "$get": {
+              "value": {
+                "$call": "CalcTools.exec",
+                "args": [
+                  "g(2)-1E215",
+                  {
+                    "g": {
+                      "$ref": "fit.square.exportEquation"
+                    }
+                  }
+                ]
+              },
+              "path": "result"
+            }
+          },
           "expected": "3"
         },
         {
           "let": "fractions",
-          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [["1/3", "2/3", 1], ["2/3", "4/3", 2], {"includeExportEquation": true}]}
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "1/3",
+                "2/3",
+                1
+              ],
+              [
+                "2/3",
+                "4/3",
+                2
+              ],
+              {
+                "includeExportEquation": true
+              }
+            ]
+          }
         },
-        {"actual": {"$ref": "fractions.linear.exportEquation"}, "expected": "2[x]"},
-        {"actual": {"$ref": "fractions.square.exportEquation"}, "expected": "2[x]"}
+        {
+          "actual": {
+            "$ref": "fractions.linear.exportEquation"
+          },
+          "expected": "2[x]"
+        },
+        {
+          "actual": {
+            "$ref": "fractions.square.exportEquation"
+          },
+          "expected": "2[x]"
+        }
       ]
     },
     {
-      "description": ["[statistics:export] Share the fitted small intercept between display and export with or without export enabled"],
-      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "description": [
+        "[statistics:export] Share the fitted small intercept between display and export with or without export enabled"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
       "readonlyConfig": true,
       "steps": [
         {
           "let": "values",
-          "value": ["1+1E-30", "2+1E-30", "3+1E-30"]
+          "value": [
+            "1+1E-30",
+            "2+1E-30",
+            "3+1E-30"
+          ]
         },
         {
           "let": "display",
-          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[1, 2, 3], {"$ref": "values"}]}
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                1,
+                2,
+                3
+              ],
+              {
+                "$ref": "values"
+              }
+            ]
+          }
         },
         {
           "let": "fit",
-          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[1, 2, 3], {"$ref": "values"}, {"includeExportEquation": true}]}
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                1,
+                2,
+                3
+              ],
+              {
+                "$ref": "values"
+              },
+              {
+                "includeExportEquation": true
+              }
+            ]
+          }
         },
-        {"actual": {"$ref": "display.linear.regressionEquation"}, "expected": "[x]+(1E-30)"},
-        {"actual": {"$ref": "display.square.regressionEquation"}, "expected": "[x]+(1E-30)"},
-        {"actual": {"$ref": "fit.linear.regressionEquation"}, "expected": "[x]+(1E-30)"},
-        {"actual": {"$ref": "fit.square.regressionEquation"}, "expected": "[x]+(1E-30)"},
-        {"actual": {"$ref": "fit.linear.exportEquation"}, "expected": "[x]+(1E-30)"},
-        {"actual": {"$ref": "fit.square.exportEquation"}, "expected": "[x]+(1E-30)"},
-        {"actual": {"$ref": "fit.linear.R2"}, "expected": "1"},
-        {"actual": {"$ref": "fit.square.R2"}, "expected": "1"}
+        {
+          "actual": {
+            "$ref": "display.linear.regressionEquation"
+          },
+          "expected": "[x]+(1E-30)"
+        },
+        {
+          "actual": {
+            "$ref": "display.square.regressionEquation"
+          },
+          "expected": "[x]+(1E-30)"
+        },
+        {
+          "actual": {
+            "$ref": "fit.linear.regressionEquation"
+          },
+          "expected": "[x]+(1E-30)"
+        },
+        {
+          "actual": {
+            "$ref": "fit.square.regressionEquation"
+          },
+          "expected": "[x]+(1E-30)"
+        },
+        {
+          "actual": {
+            "$ref": "fit.linear.exportEquation"
+          },
+          "expected": "[x]+(1E-30)"
+        },
+        {
+          "actual": {
+            "$ref": "fit.square.exportEquation"
+          },
+          "expected": "[x]+(1E-30)"
+        },
+        {
+          "actual": {
+            "$ref": "fit.linear.R2"
+          },
+          "expected": "1"
+        },
+        {
+          "actual": {
+            "$ref": "fit.square.R2"
+          },
+          "expected": "1"
+        }
       ]
     },
     {
-      "description": ["[statistics:export] Preserve quadratic predictions after large translations without changing display precision"],
-      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "description": [
+        "[statistics:export] Preserve quadratic predictions after large translations without changing display precision"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
       "steps": [
         {
           "let": "fit",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
-            "args": [[10000000, 10000001, 10000002], [1, 4, 9], {"includeExportEquation": true}]
+            "args": [
+              [
+                10000000,
+                10000001,
+                10000002
+              ],
+              [
+                1,
+                4,
+                9
+              ],
+              {
+                "includeExportEquation": true
+              }
+            ]
           }
         },
-        {"actual": {"$ref": "fit.square.R2"}, "expected": "1"},
-        {"actual": {"$ref": "fit.square.regressionEquation"}, "expected": "[x]^2-19999998[x]+(9.999998E+13)"},
+        {
+          "actual": {
+            "$ref": "fit.square.R2"
+          },
+          "expected": "1"
+        },
+        {
+          "actual": {
+            "$ref": "fit.square.regressionEquation"
+          },
+          "expected": "[x]^2-19999998[x]+(9.999998E+13)"
+        },
         {
           "let": "shifted",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
-            "args": [[12345678, 12345679, 12345680], [0, 1, 4], {"includeExportEquation": true}]
+            "args": [
+              [
+                12345678,
+                12345679,
+                12345680
+              ],
+              [
+                0,
+                1,
+                4
+              ],
+              {
+                "includeExportEquation": true
+              }
+            ]
           }
         },
-        {"actual": {"$ref": "shifted.square.exportEquation"}, "expected": "([x]-12345678)^2"},
+        {
+          "actual": {
+            "$ref": "shifted.square.exportEquation"
+          },
+          "expected": "([x]-12345678)^2"
+        },
         {
           "let": "table",
-          "value": {"$call": "FuncValueListTools.valueList", "args": [{"$ref": "fit.square.exportEquation"}, "", 10000000, 1, 10000002]}
+          "value": {
+            "$call": "FuncValueListTools.valueList",
+            "args": [
+              {
+                "$ref": "fit.square.exportEquation"
+              },
+              "",
+              10000000,
+              1,
+              10000002
+            ]
+          }
         },
-        {"actual": {"$ref": "table.f"}, "expected": ["1", "4", "9"]},
+        {
+          "actual": {
+            "$ref": "table.f"
+          },
+          "expected": [
+            "1",
+            "4",
+            "9"
+          ]
+        },
         {
           "let": "other",
-          "value": {"$call": "FuncValueListTools.valueList", "args": ["", {"$ref": "shifted.square.exportEquation"}, 12345678, 1, 12345680]}
+          "value": {
+            "$call": "FuncValueListTools.valueList",
+            "args": [
+              "",
+              {
+                "$ref": "shifted.square.exportEquation"
+              },
+              12345678,
+              1,
+              12345680
+            ]
+          }
         },
-        {"actual": {"$ref": "other.g"}, "expected": ["0", "1", "4"]}
+        {
+          "actual": {
+            "$ref": "other.g"
+          },
+          "expected": [
+            "0",
+            "1",
+            "4"
+          ]
+        }
       ]
     },
     {
-      "description": ["[statistics:export] Keep the linear intercept and a nonconstant exponential with a near-unit base"],
-      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "description": [
+        "[statistics:export] Keep the linear intercept and a nonconstant exponential with a near-unit base"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
       "steps": [
         {
           "let": "line",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
-            "args": [[1000000000, 1000000001], [1, 10001], {"includeExportEquation": true}]
+            "args": [
+              [
+                1000000000,
+                1000000001
+              ],
+              [
+                1,
+                10001
+              ],
+              {
+                "includeExportEquation": true
+              }
+            ]
           }
         },
-        {"actual": {"$ref": "line.square.exportEquation"}, "expected": "error"},
         {
-          "actual": {"$get": {"value": {"$call": "CalcTools.exec", "args": ["f(1E9)", {"f": {"$ref": "line.linear.exportEquation"}}]}, "path": "result"}},
+          "actual": {
+            "$ref": "line.square.exportEquation"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$get": {
+              "value": {
+                "$call": "CalcTools.exec",
+                "args": [
+                  "f(1E9)",
+                  {
+                    "f": {
+                      "$ref": "line.linear.exportEquation"
+                    }
+                  }
+                ]
+              },
+              "path": "result"
+            }
+          },
           "expected": "1"
         },
         {
           "let": "growth",
-          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[0, "1E35"], [1, 2], {"includeExportEquation": true}]}
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                0,
+                "1E35"
+              ],
+              [
+                1,
+                2
+              ],
+              {
+                "includeExportEquation": true
+              }
+            ]
+          }
         },
-        {"actual": {"$ref": "growth.abx.regressionEquation"}, "expected": "1"},
         {
-          "actual": {"$get": {"value": {"$call": "CalcTools.exec", "args": ["g(1E35)", {"g": {"$ref": "growth.abx.exportEquation"}}]}, "path": "result"}},
+          "actual": {
+            "$ref": "growth.abx.regressionEquation"
+          },
+          "expected": "1"
+        },
+        {
+          "actual": {
+            "$get": {
+              "value": {
+                "$call": "CalcTools.exec",
+                "args": [
+                  "g(1E35)",
+                  {
+                    "g": {
+                      "$ref": "growth.abx.exportEquation"
+                    }
+                  }
+                ]
+              },
+              "path": "result"
+            }
+          },
           "expected": "2"
         }
       ]
     },
     {
-      "description": ["[statistics:export] Clean noisy integers and decimals while retaining real digits beyond the display limit"],
-      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "description": [
+        "[statistics:export] Clean noisy integers and decimals while retaining real digits beyond the display limit"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
       "steps": [
         {
           "let": "fits",
           "value": {
             "$map": {
-              "items": [[2, 4, 6], [1.2, 2.4, 3.6], ["1.9999999999999", "3.9999999999998", "5.9999999999997"], [2, 4, 8]],
+              "items": [
+                [
+                  2,
+                  4,
+                  6
+                ],
+                [
+                  1.2,
+                  2.4,
+                  3.6
+                ],
+                [
+                  "1.9999999999999",
+                  "3.9999999999998",
+                  "5.9999999999997"
+                ],
+                [
+                  2,
+                  4,
+                  8
+                ]
+              ],
               "as": "y",
-              "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[1, 2, 3], {"$ref": "y"}, {"includeExportEquation": true}]}
+              "value": {
+                "$call": "StatisticsTools.statisticsCalc",
+                "args": [
+                  [
+                    1,
+                    2,
+                    3
+                  ],
+                  {
+                    "$ref": "y"
+                  },
+                  {
+                    "includeExportEquation": true
+                  }
+                ]
+              }
             }
           }
         },
-        {"actual": {"$ref": "fits.0.linear.exportEquation"}, "expected": "2[x]"},
-        {"actual": {"$ref": "fits.0.axb.exportEquation"}, "expected": "2[x]"},
-        {"actual": {"$ref": "fits.1.linear.exportEquation"}, "expected": "1.2[x]"},
-        {"actual": {"$ref": "fits.2.linear.exportEquation"}, "expected": "1.9999999999999[x]"},
-        {"actual": {"$ref": "fits.3.abx.exportEquation"}, "expected": "2^[x]"},
+        {
+          "actual": {
+            "$ref": "fits.0.linear.exportEquation"
+          },
+          "expected": "2[x]"
+        },
+        {
+          "actual": {
+            "$ref": "fits.0.axb.exportEquation"
+          },
+          "expected": "2[x]"
+        },
+        {
+          "actual": {
+            "$ref": "fits.1.linear.exportEquation"
+          },
+          "expected": "1.2[x]"
+        },
+        {
+          "actual": {
+            "$ref": "fits.2.linear.exportEquation"
+          },
+          "expected": "1.9999999999999[x]"
+        },
+        {
+          "actual": {
+            "$ref": "fits.3.abx.exportEquation"
+          },
+          "expected": "2^[x]"
+        },
         {
           "let": "logFit",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
             "args": [
-              [10000, 10001, 10002, 10003, 10004],
-              ["2ln(10000)+1", "2ln(10001)+1", "2ln(10002)+1", "2ln(10003)+1", "2ln(10004)+1"],
-              {"includeExportEquation": true}
+              [
+                10000,
+                10001,
+                10002,
+                10003,
+                10004
+              ],
+              [
+                "2ln(10000)+1",
+                "2ln(10001)+1",
+                "2ln(10002)+1",
+                "2ln(10003)+1",
+                "2ln(10004)+1"
+              ],
+              {
+                "includeExportEquation": true
+              }
             ]
           }
         },
-        {"actual": {"$ref": "logFit.ln.exportEquation"}, "expected": "2ln([x])+1"}
+        {
+          "actual": {
+            "$ref": "logFit.ln.exportEquation"
+          },
+          "expected": "2ln([x])+1"
+        }
       ]
     },
     {
-      "description": ["[statistics:export] Compare both functions for all seven imperfect fits with predictions rounded from 220 digits"],
-      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "description": [
+        "[statistics:export] Compare both functions for all seven imperfect fits with predictions rounded from 220 digits"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
       "steps": [
         {
           "let": "fit",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
-            "args": [[1, 2, 3, 5, 8], [1, 4, 8, 10, 22], {"includeExportEquation": true}]
+            "args": [
+              [
+                1,
+                2,
+                3,
+                5,
+                8
+              ],
+              [
+                1,
+                4,
+                8,
+                10,
+                22
+              ],
+              {
+                "includeExportEquation": true
+              }
+            ]
           }
         },
         {
           "actual": {
             "$map": {
               "items": [
-                {"$ref": "fit.linear"}, {"$ref": "fit.square"}, {"$ref": "fit.ln"}, {"$ref": "fit.exp"},
-                {"$ref": "fit.abx"}, {"$ref": "fit.axb"}, {"$ref": "fit.reciprocal"}
+                {
+                  "$ref": "fit.linear"
+                },
+                {
+                  "$ref": "fit.square"
+                },
+                {
+                  "$ref": "fit.ln"
+                },
+                {
+                  "$ref": "fit.exp"
+                },
+                {
+                  "$ref": "fit.abx"
+                },
+                {
+                  "$ref": "fit.axb"
+                },
+                {
+                  "$ref": "fit.reciprocal"
+                }
               ],
               "as": "model",
               "value": {
                 "$call": "FuncValueListTools.valueList",
-                "args": [{"$ref": "model.exportEquation"}, {"$ref": "model.exportEquation"}, 4, 3, 7]
+                "args": [
+                  {
+                    "$ref": "model.exportEquation"
+                  },
+                  {
+                    "$ref": "model.exportEquation"
+                  },
+                  4,
+                  3,
+                  7
+                ]
               }
             }
           },
           "expected": [
-            {"varList": ["4", "7"], "f": ["9.57142857143", "18.1428571429"], "g": ["9.57142857143", "18.1428571429"]},
-            {"varList": ["4", "7"], "f": ["8.76223776224", "18.034965035"], "g": ["8.76223776224", "18.034965035"]},
-            {"varList": ["4", "7"], "f": ["11.6930622304", "16.8869069537"], "g": ["11.6930622304", "16.8869069537"]},
-            {"varList": ["4", "7"], "f": ["6.34146830095", "19.6028509065"], "g": ["6.34146830095", "19.6028509065"]},
-            {"varList": ["4", "7"], "f": ["6.34146830095", "19.6028509065"], "g": ["6.34146830095", "19.6028509065"]},
-            {"varList": ["4", "7"], "f": ["8.86510824727", "19.5569932815"], "g": ["8.86510824727", "19.5569932815"]},
-            {"varList": ["4", "7"], "f": ["12.3738689726", "14.3636999526"], "g": ["12.3738689726", "14.3636999526"]}
+            {
+              "varList": [
+                "4",
+                "7"
+              ],
+              "f": [
+                "9.57142857143",
+                "18.1428571429"
+              ],
+              "g": [
+                "9.57142857143",
+                "18.1428571429"
+              ]
+            },
+            {
+              "varList": [
+                "4",
+                "7"
+              ],
+              "f": [
+                "8.76223776224",
+                "18.034965035"
+              ],
+              "g": [
+                "8.76223776224",
+                "18.034965035"
+              ]
+            },
+            {
+              "varList": [
+                "4",
+                "7"
+              ],
+              "f": [
+                "11.6930622304",
+                "16.8869069537"
+              ],
+              "g": [
+                "11.6930622304",
+                "16.8869069537"
+              ]
+            },
+            {
+              "varList": [
+                "4",
+                "7"
+              ],
+              "f": [
+                "6.34146830095",
+                "19.6028509065"
+              ],
+              "g": [
+                "6.34146830095",
+                "19.6028509065"
+              ]
+            },
+            {
+              "varList": [
+                "4",
+                "7"
+              ],
+              "f": [
+                "6.34146830095",
+                "19.6028509065"
+              ],
+              "g": [
+                "6.34146830095",
+                "19.6028509065"
+              ]
+            },
+            {
+              "varList": [
+                "4",
+                "7"
+              ],
+              "f": [
+                "8.86510824727",
+                "19.5569932815"
+              ],
+              "g": [
+                "8.86510824727",
+                "19.5569932815"
+              ]
+            },
+            {
+              "varList": [
+                "4",
+                "7"
+              ],
+              "f": [
+                "12.3738689726",
+                "14.3636999526"
+              ],
+              "g": [
+                "12.3738689726",
+                "14.3636999526"
+              ]
+            }
           ]
         }
       ]
     },
     {
-      "description": ["[statistics:export] Preserve low digits in translated Y values and distinguish true near-integer slopes from QR noise"],
-      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "description": [
+        "[statistics:export] Preserve low digits in translated Y values and distinguish true near-integer slopes from QR noise"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
       "readonlyConfig": true,
       "steps": [
         {
           "let": "line",
-          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[1, 2, 3], ["1E33+2", "1E33+3", "1E33+4"], {"includeExportEquation": true}]}
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                1,
+                2,
+                3
+              ],
+              [
+                "1E33+2",
+                "1E33+3",
+                "1E33+4"
+              ],
+              {
+                "includeExportEquation": true
+              }
+            ]
+          }
         },
         {
           "let": "curve",
-          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[1, 2, 3], ["1E33+2", "1E33+5", "1E33+10"], {"includeExportEquation": true}]}
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                1,
+                2,
+                3
+              ],
+              [
+                "1E33+2",
+                "1E33+5",
+                "1E33+10"
+              ],
+              {
+                "includeExportEquation": true
+              }
+            ]
+          }
         },
         {
-          "actual": {"$get": {"value": {"$call": "CalcTools.exec", "args": ["f(1)-1E33", {"f": {"$ref": "line.linear.exportEquation"}}]}, "path": "result"}},
+          "actual": {
+            "$get": {
+              "value": {
+                "$call": "CalcTools.exec",
+                "args": [
+                  "f(1)-1E33",
+                  {
+                    "f": {
+                      "$ref": "line.linear.exportEquation"
+                    }
+                  }
+                ]
+              },
+              "path": "result"
+            }
+          },
           "expected": "2"
         },
         {
-          "actual": {"$get": {"value": {"$call": "CalcTools.exec", "args": ["g(2)-1E33", {"g": {"$ref": "curve.square.exportEquation"}}]}, "path": "result"}},
+          "actual": {
+            "$get": {
+              "value": {
+                "$call": "CalcTools.exec",
+                "args": [
+                  "g(2)-1E33",
+                  {
+                    "g": {
+                      "$ref": "curve.square.exportEquation"
+                    }
+                  }
+                ]
+              },
+              "path": "result"
+            }
+          },
           "expected": "5"
         },
         {
           "let": "near",
-          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[1, 2, 3], ["2-1E-30", "4-2E-30", "6-3E-30"], {"includeExportEquation": true}]}
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                1,
+                2,
+                3
+              ],
+              [
+                "2-1E-30",
+                "4-2E-30",
+                "6-3E-30"
+              ],
+              {
+                "includeExportEquation": true
+              }
+            ]
+          }
         },
-        {"actual": {"$ref": "near.linear.exportEquation"}, "expected": "1.999999999999999999999999999999[x]"},
-        {"actual": {"$ref": "near.square.exportEquation"}, "expected": "1.999999999999999999999999999999[x]"},
-        {"actual": {"$ref": "near.axb.exportEquation"}, "expected": "1.999999999999999999999999999999[x]"},
+        {
+          "actual": {
+            "$ref": "near.linear.exportEquation"
+          },
+          "expected": "1.999999999999999999999999999999[x]"
+        },
+        {
+          "actual": {
+            "$ref": "near.square.exportEquation"
+          },
+          "expected": "1.999999999999999999999999999999[x]"
+        },
+        {
+          "actual": {
+            "$ref": "near.axb.exportEquation"
+          },
+          "expected": "1.999999999999999999999999999999[x]"
+        },
         {
           "let": "fractions",
-          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [["1/3", "2/3", 1], ["2/3", "4/3", 2], {"includeExportEquation": true}]}
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "1/3",
+                "2/3",
+                1
+              ],
+              [
+                "2/3",
+                "4/3",
+                2
+              ],
+              {
+                "includeExportEquation": true
+              }
+            ]
+          }
         },
-        {"actual": {"$ref": "fractions.linear.exportEquation"}, "expected": "2[x]"},
-        {"actual": {"$ref": "fractions.square.exportEquation"}, "expected": "2[x]"}
+        {
+          "actual": {
+            "$ref": "fractions.linear.exportEquation"
+          },
+          "expected": "2[x]"
+        },
+        {
+          "actual": {
+            "$ref": "fractions.square.exportEquation"
+          },
+          "expected": "2[x]"
+        }
       ]
     },
     {
-      "description": ["[statistics:export] Preserve the full high-precision origin for translated polynomial fits"],
-      "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
+      "description": [
+        "[statistics:export] Preserve the full high-precision origin for translated polynomial fits"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
       "steps": [
         {
           "let": "fit",
           "value": {
             "$call": "StatisticsTools.statisticsCalc",
-            "args": [["-1E215+1", "-1E215+2", "-1E215+3"], [1, 4, 9], {"includeExportEquation": true}]
+            "args": [
+              [
+                "-1E215+1",
+                "-1E215+2",
+                "-1E215+3"
+              ],
+              [
+                1,
+                4,
+                9
+              ],
+              {
+                "includeExportEquation": true
+              }
+            ]
           }
         },
         {
           "actual": {
             "$call": "FuncValueListTools.valueList",
-            "args": [{"$ref": "fit.square.exportEquation"}, {"$ref": "fit.linear.exportEquation"}, "-1E215+1", 1, "-1E215+3"]
+            "args": [
+              {
+                "$ref": "fit.square.exportEquation"
+              },
+              {
+                "$ref": "fit.linear.exportEquation"
+              },
+              "-1E215+1",
+              1,
+              "-1E215+3"
+            ]
           },
           "expected": {
-            "varList": ["-1E+215", "-1E+215", "-1E+215"],
-            "f": ["1", "4", "9"],
-            "g": ["0.6666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667", "4.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667", "8.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667"]
+            "varList": [
+              "-1E+215",
+              "-1E+215",
+              "-1E+215"
+            ],
+            "f": [
+              "1",
+              "4",
+              "9"
+            ],
+            "g": [
+              "0.6666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667",
+              "4.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667",
+              "8.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667"
+            ]
           }
         }
       ]
