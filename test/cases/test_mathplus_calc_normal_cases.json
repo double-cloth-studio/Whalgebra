@@ -8365,5 +8365,215 @@
       "result": "0.809016994375+0.587785252292[i]",
       "expr": "(-1)^(1/1000000000000039*200000000000000)"
     }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Retain a small difference after adding a rational"
+    ],
+    "coeffs": [
+      "(1/3+1E-50)-1/3",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1E-50",
+      "expr": "(1/3+1E-50)-1/3"
+    }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Preserve a small difference at high precision"
+    ],
+    "coeffs": [
+      "(1/3+1E-300)-1/3",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "1E-300",
+      "expr": "(1/3+1E-300)-1/3"
+    }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Distinguish a fraction from its rounded decimal"
+    ],
+    "coeffs": [
+      "(1/3-0.333333333333333333333333333333333333)*3",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1E-36",
+      "expr": "(1/3-0.333333333333333333333333333333333333)*3"
+    }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Preserve the sign of a negative residual"
+    ],
+    "coeffs": [
+      "(0.333333-1/3)*3",
+      6,
+      6
+    ],
+    "expected": {
+      "result": "-0.000001",
+      "expr": "(0.333333-1/3)*3"
+    }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Keep decimal literals exact"
+    ],
+    "coeffs": [
+      "0.333333*3",
+      6,
+      6
+    ],
+    "expected": {
+      "result": "0.999999",
+      "expr": "0.333333*3"
+    }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Recover exact zero before adding a small number"
+    ],
+    "coeffs": [
+      "1/3*3-1+1E-50",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1E-50",
+      "expr": "1/3*3-1+1E-50"
+    }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Recover an exact integer from repeated addition"
+    ],
+    "coeffs": [
+      "1/3+1/3+1/3-1+1E-55",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1E-55",
+      "expr": "1/3+1/3+1/3-1+1E-55"
+    }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Retain the imaginary part after cancellation"
+    ],
+    "coeffs": [
+      "im(([i]/3*3-[i])+1E-45*[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1E-45",
+      "expr": "im(([i]/3*3-[i])+1E-45*[i])"
+    }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Retain the original decimal path for unbounded shifts"
+    ],
+    "coeffs": [
+      "1/3*1E1000*3",
+      6,
+      6
+    ],
+    "expected": {
+      "result": "9.99999E+999",
+      "expr": "1/3*1E1000*3"
+    }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Keep a rounded terminating sum derived from fractions"
+    ],
+    "coeffs": [
+      "(9/64+1/3+2/3)*1024",
+      6,
+      6
+    ],
+    "expected": {
+      "result": "1168",
+      "expr": "(9/64+1/3+2/3)*1024"
+    }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Multiply by a decimal while the factor is still a fraction"
+    ],
+    "coeffs": [
+      "1.23/7*1.23*7-1.51",
+      3,
+      3
+    ],
+    "expected": {
+      "result": "0.0029",
+      "expr": "1.23/7*1.23*7-1.51"
+    }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Recover a small addend between opposite rational numbers"
+    ],
+    "coeffs": [
+      "-1/11+1E-50+1/11",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1E-50",
+      "expr": "-1/11+1E-50+1/11"
+    }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Recover the sign of a small subtrahend from a rational"
+    ],
+    "coeffs": [
+      "1/11-1E-300-1/11",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "-1E-300",
+      "expr": "1/11-1E-300-1/11"
+    }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Retain the exact integer numerator after cancelling a denominator"
+    ],
+    "coeffs": [
+      "999/7*999*7-998000",
+      3,
+      3
+    ],
+    "expected": {
+      "result": "1",
+      "expr": "999/7*999*7-998000"
+    }
+  },
+  {
+    "description": [
+      "[rational-arithmetic] Recheck a noisy divisor outside the fraction limit"
+    ],
+    "coeffs": [
+      "1/(1E-1000/3*3E1000-1+1E-33)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1E+33",
+      "expr": "1/(1E-1000/3*3E1000-1+1E-33)"
+    }
   }
 ]
