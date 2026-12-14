@@ -1,6 +1,155 @@
 {
   "cases": [
     {
+      "description": ["[power:triple-root] 分数系数与同乘分母后的四次方程均只列出单根和三重根"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "steps": [
+        {
+          "actual": {
+            "$map": {
+              "items": [
+                ["1/3", "-11/3", 15, -27, 18],
+                [1, -11, 45, -81, 54],
+                ["1/3", "-5/3", 3, "-7/3", "2/3"]
+              ],
+              "as": "coeffs",
+              "value": {
+                "$get": {
+                  "value": {"$call": "PowerFunctionTools.powerFunctionAnalysis", "args": [{"$ref": "coeffs"}]},
+                  "path": "roots"
+                }
+              }
+            }
+          },
+          "expected": [["2", "3"], ["2", "3"], ["2", "1"]]
+        }
+      ]
+    },
+    {
+      "description": ["[power:triple-root] x(x−3)³/13 的零单根与非零三重根不触发三角解除零"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "coeffs": ["1/13", "-9/13", "27/13", "-27/13", 0],
+      "expected": {
+        "equation": "0.0769230769231[x]^4-0.692307692308[x]^3+2.07692307692[x]^2-2.07692307692[x]",
+        "range": ["-0.657151442308", "+inf"],
+        "increasingInterval": [["0.75", "+inf"]],
+        "decreasingInterval": [["-inf", "0.75"]],
+        "maximumPoint": [["null", "null"]],
+        "minimumPoint": [["0.75", "-0.657151442308"]],
+        "convexInterval": [["1.5", "3"]],
+        "concaveInterval": [["-inf", "1.5"], ["3", "+inf"]],
+        "inflectionPoint": [["1.5", "-0.389423076923"], ["3", "0"]],
+        "roots": ["0", "3"]
+      }
+    },
+    {
+      "description": ["[power:triple-root] 高精度下分数四次方程保留零单根与负三重根"],
+      "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
+      "steps": [
+        {
+          "let": "result",
+          "value": {"$call": "PowerFunctionTools.powerFunctionAnalysis", "args": [["1/13", "9/13", "27/13", "27/13", 0]]}
+        },
+        {"actual": {"$ref": "result.roots"}, "expected": ["0", "-3"]}
+      ]
+    },
+    {
+      "description": ["[power:triple-root] 极小缩放超出精确分数范围时，升精保留 f 和 g 的函数环境"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [
+              ["f(1)", "g(-11)", "f(45)", "g(-81)", "f(54)"],
+              {"f": "[x]*1E-1000/3", "g": "f([x])"}
+            ]
+          }
+        },
+        {"actual": {"$ref": "result.roots"}, "expected": ["2", "3"]},
+        {"actual": {"$ref": "CalcConfig.globalCalcAccuracy"}, "expected": 36}
+      ]
+    },
+    {
+      "description": ["[power:triple-root] 高精度下以 √2 缩放 (x−100)³(x−99)，判别量仍有舍入噪声时须验证两根及重数"],
+      "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [["f(1)", "f(-399)", "f(59700)", "f(-3970000)", "f(99000000)"], {"f": "[x]*sqrt(2)"}]
+          }
+        },
+        {"actual": {"$ref": "result.roots"}, "expected": ["99", "100"]}
+      ]
+    },
+    {
+      "description": ["[power:triple-root] (x−2)(x−1)((x−1)²−10⁻⁴⁰) 升精后分辨相距 10⁻²⁰ 的三个不同根"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 25},
+      "steps": [
+        {
+          "let": "result",
+          "value": {"$call": "PowerFunctionTools.powerFunctionAnalysis", "args": [[1, -5, "9-1E-40", "-7+3E-40", "2-2E-40"]]}
+        },
+        {
+          "actual": {"$call": "result.roots.sort"},
+          "expected": ["0.99999999999999999999", "1", "1.00000000000000000001", "2"]
+        },
+        {"actual": {"$ref": "result.minimumPoint.length"}, "expected": 2},
+        {"actual": {"$ref": "result.maximumPoint.length"}, "expected": 1}
+      ]
+    },
+    {
+      "description": ["[power:triple-root] 平移 10⁹ 后 F 相消为零时重新求值，不把三重根拆成复根"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "steps": [
+        {
+          "let": "result",
+          "value": {
+            "$call": "PowerFunctionTools.powerFunctionAnalysis",
+            "args": [[
+              "1/3", "-3999999999/3", "5999999997000000000/3",
+              "-3999999997000000000000000000/3", "999999999000000000000000000000000000/3"
+            ]]
+          }
+        },
+        {"actual": {"$ref": "result.roots"}, "expected": ["999999999", "1000000000"]},
+        {"actual": {"$ref": "result.minimumPoint"}, "expected": [["999999999.25", "-0.03515625"]]}
+      ]
+    },
+    {
+      "description": ["[power:root-validation] 超出升精上限时拒绝伪零根，保留可独立验证的值域和极大点"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "steps": [
+        {
+          "let": "result",
+          "value": {"$call": "PowerFunctionTools.powerFunctionAnalysis", "args": [[1, 0, "-1E300", 0, 1]]}
+        },
+        {"actual": {"$ref": "result.roots"}, "expected": ["error"]},
+        {"actual": {"$ref": "result.range"}, "expected": ["-2.5E+599", "+inf"]},
+        {"actual": {"$ref": "result.maximumPoint"}, "expected": [["0", "1"]]}
+      ]
+    },
+    {
+      "description": ["[power:root-validation] 一阶导数根校验失败时标记相关分析项，保留二阶导数的区间"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "steps": [
+        {
+          "let": "result",
+          "value": {"$call": "PowerFunctionTools.powerFunctionAnalysis", "args": [[1, "-1E120", -1, "1E120", 0]]}
+        },
+        {"actual": {"$ref": "result.range"}, "expected": ["error", "error"]},
+        {"actual": {"$ref": "result.increasingInterval"}, "expected": [["error", "error"]]},
+        {"actual": {"$ref": "result.decreasingInterval"}, "expected": [["error", "error"]]},
+        {"actual": {"$ref": "result.minimumPoint"}, "expected": [["error", "error"]]},
+        {"actual": {"$ref": "result.maximumPoint"}, "expected": [["error", "error"]]},
+        {"actual": {"$ref": "result.convexInterval"}, "expected": [["-3.33333333333E-121", "5E+119"]]}
+      ]
+    },
+    {
       "description": [
         "[power:quartic:positive:flat] 四次函数 a>0，导数重根与四重根；覆盖 a 非零进入四次函数分析，a>0 时值域下界为极小值、递增/递减区间按正首项分配。；同时覆盖一阶导数返回单根、二阶导数无有效拐点、_solveX4 的 D=E=F=0 四重根分支。"
       ],
