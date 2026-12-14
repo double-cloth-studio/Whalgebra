@@ -7735,5 +7735,313 @@
       "expr": "1/(2[cdot]f(1/(2[cdot](2))))+f(1/(2[cdot](4)))"
     },
     "referenceExpr": "1/(2*(4*(1/4)+1))+(4*(1/8)+1)"
+  },
+  {
+    "description": [
+      "[input-noise] Take the principal square root on the negative real axis (36 digits)"
+    ],
+    "coeffs": [
+      "sqrt([i]/3*3-[i]-1)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "[i]",
+      "expr": "sqrt([i]/3*3-[i]-1)"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Take the real cube root after imaginary cancellation (36 digits)"
+    ],
+    "coeffs": [
+      "cbrt([i]/3*3-[i]-1)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-1",
+      "expr": "cbrt([i]/3*3-[i]-1)"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Keep the lower branch for a tiny exact negative imaginary part (36 digits)"
+    ],
+    "coeffs": [
+      "sqrt(-1-1E-500*[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-[i]",
+      "expr": "sqrt(-1-1E-500*[i])"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Preserve the nearest exact factorial input above minus one (36 digits)"
+    ],
+    "coeffs": [
+      "(-1+1E-36)!",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1E+36",
+      "expr": "(-1+1E-36)!"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Preserve the nearest exact gamma input above minus one (36 digits)"
+    ],
+    "coeffs": [
+      "[gamma](-1+1E-36)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-1E+36",
+      "expr": "[gamma](-1+1E-36)"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Use the positive argument on the cut (36 digits)"
+    ],
+    "coeffs": [
+      "arg([i]/3*3-[i]-1)/[pi]",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1",
+      "expr": "arg([i]/3*3-[i]-1)/[pi]"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Select the logarithm on the cut (36 digits)"
+    ],
+    "coeffs": [
+      "im(ln([i]/3*3-[i]-1))/[pi]",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1",
+      "expr": "im(ln([i]/3*3-[i]-1))/[pi]"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Select the power on the cut (36 digits)"
+    ],
+    "coeffs": [
+      "([i]/3*3-[i]-1)^0.5",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "[i]",
+      "expr": "([i]/3*3-[i]-1)^0.5"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Take the principal square root on the negative real axis (220 digits)"
+    ],
+    "coeffs": [
+      "sqrt([i]/3*3-[i]-1)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "[i]",
+      "expr": "sqrt([i]/3*3-[i]-1)"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Take the real cube root after imaginary cancellation (220 digits)"
+    ],
+    "coeffs": [
+      "cbrt([i]/3*3-[i]-1)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "-1",
+      "expr": "cbrt([i]/3*3-[i]-1)"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Keep the lower branch for a tiny exact negative imaginary part (220 digits)"
+    ],
+    "coeffs": [
+      "sqrt(-1-1E-500*[i])",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "-[i]",
+      "expr": "sqrt(-1-1E-500*[i])"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Preserve the nearest exact factorial input above minus one (220 digits)"
+    ],
+    "coeffs": [
+      "(-1+1E-220)!",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "1E+220",
+      "expr": "(-1+1E-220)!"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Preserve the nearest exact gamma input above minus one (220 digits)"
+    ],
+    "coeffs": [
+      "[gamma](-1+1E-220)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "-1E+220",
+      "expr": "[gamma](-1+1E-220)"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Verify the base before taking a reciprocal power (36 digits)"
+    ],
+    "coeffs": [
+      "(1/3*3-1+1E-33)^(-1)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1E+33",
+      "expr": "(1/3*3-1+1E-33)^(-1)"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Verify the denominator before dividing (36 digits)"
+    ],
+    "coeffs": [
+      "1/(1/3*3-1+1E-33)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1E+33",
+      "expr": "1/(1/3*3-1+1E-33)"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Keep a resolvable displacement above a negative factorial pole (36 digits)"
+    ],
+    "coeffs": [
+      "(-1/3*3+1E-33)!",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1E+33",
+      "expr": "(-1/3*3+1E-33)!"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Recover a negative imaginary displacement after cancellation (36 digits)"
+    ],
+    "coeffs": [
+      "sqrt(-1-(1/3*3-1+1E-33)*[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-[i]",
+      "expr": "sqrt(-1-(1/3*3-1+1E-33)*[i])"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Resolve a nonzero logarithm argument after cancellation (36 digits)"
+    ],
+    "coeffs": [
+      "ln(1/3*3-1+1E-33)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-75.9853080688",
+      "expr": "ln(1/3*3-1+1E-33)"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Verify the base before taking a reciprocal power (220 digits)"
+    ],
+    "coeffs": [
+      "(1/3*3-1+1E-217)^(-1)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "1E+217",
+      "expr": "(1/3*3-1+1E-217)^(-1)"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Verify the denominator before dividing (220 digits)"
+    ],
+    "coeffs": [
+      "1/(1/3*3-1+1E-217)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "1E+217",
+      "expr": "1/(1/3*3-1+1E-217)"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Keep a resolvable displacement above a negative factorial pole (220 digits)"
+    ],
+    "coeffs": [
+      "(-1/3*3+1E-217)!",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "1E+217",
+      "expr": "(-1/3*3+1E-217)!"
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Recover a negative imaginary displacement after cancellation (220 digits)"
+    ],
+    "coeffs": [
+      "sqrt(-1-(1/3*3-1+1E-217)*[i])",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "-[i]",
+      "expr": "sqrt(-1-(1/3*3-1+1E-217)*[i])"
+    }
   }
 ]

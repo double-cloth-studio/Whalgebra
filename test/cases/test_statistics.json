@@ -9449,6 +9449,293 @@
           "model": "reciprocal"
         }
       }
+    },
+    {
+      "description": [
+        "[input-noise] Match literal zero samples and reject models outside their domain (36 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "zeroX",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "1-1/3*3",
+                1,
+                2
+              ],
+              [
+                1,
+                2,
+                3
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "zeroX"
+          },
+          "expected": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                0,
+                1,
+                2
+              ],
+              [
+                1,
+                2,
+                3
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "zeroX.ln.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "zeroX.axb.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "zeroX.reciprocal.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "let": "zeroY",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                1,
+                2,
+                3
+              ],
+              [
+                "1-1/3*3",
+                1,
+                2
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "zeroY"
+          },
+          "expected": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                1,
+                2,
+                3
+              ],
+              [
+                0,
+                1,
+                2
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "zeroY.exp.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "zeroY.abx.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "zeroY.axb.R2"
+          },
+          "expected": "error"
+        }
+      ]
+    },
+    {
+      "description": [
+        "[input-noise] Match literal zero samples and reject models outside their domain (220 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
+      "steps": [
+        {
+          "let": "zeroX",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "1-1/3*3",
+                1,
+                2
+              ],
+              [
+                1,
+                2,
+                3
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "zeroX"
+          },
+          "expected": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                0,
+                1,
+                2
+              ],
+              [
+                1,
+                2,
+                3
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "zeroX.ln.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "zeroX.axb.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "zeroX.reciprocal.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "let": "zeroY",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                1,
+                2,
+                3
+              ],
+              [
+                "1-1/3*3",
+                1,
+                2
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "zeroY"
+          },
+          "expected": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                1,
+                2,
+                3
+              ],
+              [
+                0,
+                1,
+                2
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "zeroY.exp.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "zeroY.abx.R2"
+          },
+          "expected": "error"
+        },
+        {
+          "actual": {
+            "$ref": "zeroY.axb.R2"
+          },
+          "expected": "error"
+        }
+      ]
+    },
+    {
+      "description": [
+        "[input-noise] Keep a positive sample after rechecking a cancellation (36 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "steps": [
+        {
+          "let": "statistics",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [
+                "1/3*3-1+1E-33",
+                1,
+                2
+              ],
+              [
+                1,
+                2,
+                3
+              ]
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$ref": "statistics.minA"
+          },
+          "expected": "1E-33"
+        },
+        {
+          "actual": {
+            "$ref": "statistics.ln.R2"
+          },
+          "expected": "0.756779186137"
+        }
+      ]
     }
   ]
 }

@@ -1010,5 +1010,187 @@
     "expected": {
       "error": "[MathPlus] syntax error: Commas mismatch or incorrect position."
     }
+  },
+  {
+    "description": [
+      "[input-noise] Reject the logarithm of a cancelled value (36 digits)"
+    ],
+    "coeffs": [
+      "ln(1/3*3-1)",
+      36,
+      12
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: ln(0) is undefined."
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Reject the argument of a cancelled value (36 digits)"
+    ],
+    "coeffs": [
+      "arg(1/3*3-1)",
+      36,
+      12
+    ],
+    "expected": {
+      "error": "[MathPlus] The argument of 0 is undefined."
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Reject a negative power of a cancelled base (36 digits)"
+    ],
+    "coeffs": [
+      "(1/3*3-1)^(-1)",
+      36,
+      12
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: 0 to a negative power is undefined."
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Reject zero to a cancelled exponent (36 digits)"
+    ],
+    "coeffs": [
+      "0^(1-1/3*3)",
+      36,
+      12
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: 0^0 is undefined."
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Reject the factorial at a negative integer recovered from rounding (36 digits)"
+    ],
+    "coeffs": [
+      "(-1/3*3)!",
+      36,
+      12
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: Negative integer factorial undefined."
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Reject gamma at a cancelled value (36 digits)"
+    ],
+    "coeffs": [
+      "[gamma](1/3*3-1)",
+      36,
+      12
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: Negative integer factorial undefined."
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Reject zero to the zeroth power after cancellation (36 digits)"
+    ],
+    "coeffs": [
+      "(1/3*3-1)^0",
+      36,
+      12
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: 0^0 is undefined."
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Reject a cancelled root index (36 digits)"
+    ],
+    "coeffs": [
+      "nroot(1,1/3*3-1)",
+      36,
+      12
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: Division by zero."
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Reject the logarithm of a cancelled value (220 digits)"
+    ],
+    "coeffs": [
+      "ln(1/3*3-1)",
+      220,
+      100
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: ln(0) is undefined."
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Reject the argument of a cancelled value (220 digits)"
+    ],
+    "coeffs": [
+      "arg(1/3*3-1)",
+      220,
+      100
+    ],
+    "expected": {
+      "error": "[MathPlus] The argument of 0 is undefined."
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Reject a negative power of a cancelled base (220 digits)"
+    ],
+    "coeffs": [
+      "(1/3*3-1)^(-1)",
+      220,
+      100
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: 0 to a negative power is undefined."
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Reject zero to a cancelled exponent (220 digits)"
+    ],
+    "coeffs": [
+      "0^(1-1/3*3)",
+      220,
+      100
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: 0^0 is undefined."
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Reject the factorial at a negative integer recovered from rounding (220 digits)"
+    ],
+    "coeffs": [
+      "(-1/3*3)!",
+      220,
+      100
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: Negative integer factorial undefined."
+    }
+  },
+  {
+    "description": [
+      "[input-noise] Reject gamma at a cancelled value (220 digits)"
+    ],
+    "coeffs": [
+      "[gamma](1/3*3-1)",
+      220,
+      100
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: Negative integer factorial undefined."
+    }
   }
 ]
