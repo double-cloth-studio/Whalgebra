@@ -1,38 +1,83 @@
 [
   {
     "expr": "1E40+1-1E40",
-    "initial": {"calcAcc": 220, "outputAcc": 100, "printMode": "algebra"},
-    "next": {"calcAcc": 36, "outputAcc": 12, "printMode": "algebra"},
+    "initial": {
+      "calcAcc": 220,
+      "outputAcc": 100,
+      "printMode": "algebra"
+    },
+    "next": {
+      "calcAcc": 36,
+      "outputAcc": 12,
+      "printMode": "algebra"
+    },
     "expected": "1",
     "expectedNext": "0"
   },
   {
     "expr": "1/7",
-    "initial": {"calcAcc": 36, "outputAcc": 12, "printMode": "algebra"},
-    "next": {"calcAcc": 36, "outputAcc": 3, "printMode": "algebra"},
+    "initial": {
+      "calcAcc": 36,
+      "outputAcc": 12,
+      "printMode": "algebra"
+    },
+    "next": {
+      "calcAcc": 36,
+      "outputAcc": 3,
+      "printMode": "algebra"
+    },
     "expected": "0.142857142857",
     "expectedNext": "0.143"
   },
   {
     "expr": "[i]",
-    "initial": {"calcAcc": 36, "outputAcc": 12, "printMode": "algebra"},
-    "next": {"calcAcc": 36, "outputAcc": 12, "printMode": "polar"},
+    "initial": {
+      "calcAcc": 36,
+      "outputAcc": 12,
+      "printMode": "algebra"
+    },
+    "next": {
+      "calcAcc": 36,
+      "outputAcc": 12,
+      "printMode": "polar"
+    },
     "expected": "[i]",
     "expectedNext": "1[toPolar]1.57079632679"
   },
   {
     "expr": "(1E40+1-1E40)/7+[i]",
-    "initial": {"calcAcc": 36, "outputAcc": 12, "printMode": "polar"},
-    "options": {"calcAcc": 220, "printMode": "algebra"},
-    "next": {"calcAcc": 36, "outputAcc": 3, "printMode": "polar"},
+    "initial": {
+      "calcAcc": 36,
+      "outputAcc": 12,
+      "printMode": "polar"
+    },
+    "options": {
+      "calcAcc": 220,
+      "printMode": "algebra"
+    },
+    "next": {
+      "calcAcc": 36,
+      "outputAcc": 3,
+      "printMode": "polar"
+    },
     "expected": "0.142857142857+[i]",
     "expectedNext": "1[toPolar]1.57"
   },
   {
     "expr": "1/7",
-    "initial": {"calcAcc": 6, "outputAcc": 3, "printMode": "algebra"},
-    "options": {"outputAcc": 0},
-    "next": {"calcAcc": 36, "outputAcc": 12, "printMode": "algebra"},
+    "initial": {
+      "calcAcc": 6,
+      "outputAcc": 3,
+      "printMode": "algebra"
+    },
+    "options": {
+      "outputAcc": 0
+    },
+    "next": {
+      "calcAcc": 36,
+      "outputAcc": 12,
+      "printMode": "algebra"
+    },
     "expected": "0.142857",
     "expectedNext": "0.142857142857"
   }

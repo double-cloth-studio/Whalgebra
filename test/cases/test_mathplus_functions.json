@@ -3,40 +3,74 @@
     "description": [
       "[operand:precision] 相消后复核根号参数，翻倍到 220 位封顶，到达上限后不重复求值"
     ],
-    "calcConfig": { "globalCalcAccuracy": 36, "outputAccuracy": 12 },
+    "calcConfig": {
+      "globalCalcAccuracy": 36,
+      "outputAccuracy": 12
+    },
     "readonlyConfig": true,
     "steps": [
       {
         "let": "calls",
-        "value": { "$spy": "MathPlus.evalRPN" }
+        "value": {
+          "$spy": "MathPlus.evalRPN"
+        }
       },
       {
         "actual": {
           "$map": {
-            "items": [110, 111, 219, 220],
+            "items": [
+              110,
+              111,
+              219,
+              220
+            ],
             "as": "acc",
             "value": {
               "$get": {
                 "value": {
                   "$call": "CalcTools.exec",
-                  "args": ["sqrt(1E-1000/3*3E1000-1)", { "calcAcc": { "$ref": "acc" } }]
+                  "args": [
+                    "sqrt(1E-1000/3*3E1000-1)",
+                    {
+                      "calcAcc": {
+                        "$ref": "acc"
+                      }
+                    }
+                  ]
                 },
                 "path": "result"
               }
             }
           }
         },
-        "expected": ["0", "0", "0", "0"]
+        "expected": [
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
       },
       {
         "actual": {
           "$map": {
-            "items": { "$ref": "calls" },
+            "items": {
+              "$ref": "calls"
+            },
             "as": "call",
-            "value": { "$ref": "call.result.acc" }
+            "value": {
+              "$ref": "call.result.acc"
+            }
           }
         },
-        "expected": [110, 220, 111, 220, 219, 220, 220]
+        "expected": [
+          110,
+          220,
+          111,
+          220,
+          219,
+          220,
+          220
+        ]
       }
     ]
   },
@@ -44,33 +78,74 @@
     "description": [
       "[operand:precision] 220 位下保留相消后的原始值，负次幂判零时采用独立的精确被减数"
     ],
-    "calcConfig": { "globalCalcAccuracy": 220, "outputAccuracy": 12 },
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 12
+    },
     "readonlyConfig": true,
     "steps": [
-      { "let": "calls", "value": { "$spy": "MathPlus.evalRPN" } },
+      {
+        "let": "calls",
+        "value": {
+          "$spy": "MathPlus.evalRPN"
+        }
+      },
       {
         "let": "raw",
-        "value": { "$call": "MathPlus.calc", "args": ["1E-218-(1E-1000/3*3E1000-1)"] }
+        "value": {
+          "$call": "MathPlus.calc",
+          "args": [
+            "1E-218-(1E-1000/3*3E1000-1)"
+          ]
+        }
       },
-      { "actual": { "$call": "raw.0.toString" }, "expected": "1.01E-218" },
+      {
+        "actual": {
+          "$call": "raw.0.toString"
+        },
+        "expected": "1.01E-218"
+      },
       {
         "let": "power",
-        "value": { "$call": "CalcTools.exec", "args": ["(1E-218-(1E-1000/3*3E1000-1))^(-1)"] }
+        "value": {
+          "$call": "CalcTools.exec",
+          "args": [
+            "(1E-218-(1E-1000/3*3E1000-1))^(-1)"
+          ]
+        }
       },
-      { "actual": { "$ref": "power.result" }, "expected": "1E+218" },
       {
-        "actual": { "$call": "MathPlus.calc", "args": ["1/(1E-1000/3*3E1000-1)"] },
+        "actual": {
+          "$ref": "power.result"
+        },
+        "expected": "1E+218"
+      },
+      {
+        "actual": {
+          "$call": "MathPlus.calc",
+          "args": [
+            "1/(1E-1000/3*3E1000-1)"
+          ]
+        },
         "compare": "throws",
         "expected": "Division by zero."
       },
-      { "actual": { "$ref": "calls.length" }, "expected": 3 }
+      {
+        "actual": {
+          "$ref": "calls.length"
+        },
+        "expected": 3
+      }
     ]
   },
   {
     "description": [
       "[operand:fallback] 220 位下加减保留精确项的符号，显式乘法和隐式乘法均传递候选值"
     ],
-    "calcConfig": { "globalCalcAccuracy": 220, "outputAccuracy": 12 },
+    "calcConfig": {
+      "globalCalcAccuracy": 220,
+      "outputAccuracy": 12
+    },
     "steps": [
       {
         "actual": {
@@ -84,16 +159,33 @@
             "as": "expr",
             "value": {
               "$get": {
-                "value": { "$call": "CalcTools.exec", "args": [{ "$ref": "expr" }] },
+                "value": {
+                  "$call": "CalcTools.exec",
+                  "args": [
+                    {
+                      "$ref": "expr"
+                    }
+                  ]
+                },
                 "path": "result"
               }
             }
           }
         },
-        "expected": ["-5E+217", "5E+217", "5E+217", "-5E+217"]
+        "expected": [
+          "-5E+217",
+          "5E+217",
+          "5E+217",
+          "-5E+217"
+        ]
       },
       {
-        "actual": { "$call": "MathPlus.calc", "args": ["1/((1E-1000/3*3E1000-1-1E-218)/2)"] },
+        "actual": {
+          "$call": "MathPlus.calc",
+          "args": [
+            "1/((1E-1000/3*3E1000-1-1E-218)/2)"
+          ]
+        },
         "compare": "throws",
         "expected": "Division by zero."
       }
@@ -1040,42 +1132,116 @@
     "steps": [
       {
         "let": "argCalls",
-        "value": {"$spy": "MathPlus.arg"}
+        "value": {
+          "$spy": "MathPlus.arg"
+        }
       },
       {
         "let": "base",
-        "value": {"$freeze": {"$new": "ComplexNumber", "args": ["-1E80+[i]", {"acc": 36}]}}
+        "value": {
+          "$freeze": {
+            "$new": "ComplexNumber",
+            "args": [
+              "-1E80+[i]",
+              {
+                "acc": 36
+              }
+            ]
+          }
+        }
       },
       {
         "let": "power",
-        "value": {"$call": "MathPlus.pow", "args": ["-1E80+[i]", [-1, 5, 36]]}
+        "value": {
+          "$call": "MathPlus.pow",
+          "args": [
+            "-1E80+[i]",
+            [
+              -1,
+              5,
+              36
+            ]
+          ]
+        }
       },
       {
         "let": "root",
-        "value": {"$call": "MathPlus.nroot", "args": [{"$ref": "base"}, 2]}
+        "value": {
+          "$call": "MathPlus.nroot",
+          "args": [
+            {
+              "$ref": "base"
+            },
+            2
+          ]
+        }
       },
       {
-        "actual": {"$call": "power.valueOf"},
-        "expected": [[-41, {"$bigint": "5"}, 36], [40, {"$bigint": "1"}, 36]]
+        "actual": {
+          "$call": "power.valueOf"
+        },
+        "expected": [
+          [
+            -41,
+            {
+              "$bigint": "5"
+            },
+            36
+          ],
+          [
+            40,
+            {
+              "$bigint": "1"
+            },
+            36
+          ]
+        ]
       },
       {
-        "actual": {"$call": "root.valueOf"},
-        "expected": {"$call": "power.valueOf"}
+        "actual": {
+          "$call": "root.valueOf"
+        },
+        "expected": {
+          "$call": "power.valueOf"
+        }
       },
       {
-        "actual": {"$ref": "argCalls.length"},
+        "actual": {
+          "$ref": "argCalls.length"
+        },
         "expected": 0
       },
       {
         "let": "approximate",
-        "value": {"$new": "BigNumber", "args": ["0.5", {"acc": 36, "noiseMag": -36}]}
+        "value": {
+          "$new": "BigNumber",
+          "args": [
+            "0.5",
+            {
+              "acc": 36,
+              "noiseMag": -36
+            }
+          ]
+        }
       },
       {
         "let": "estimate",
-        "value": {"$call": "MathPlus.pow", "args": [{"$ref": "base"}, {"$ref": "approximate"}]}
+        "value": {
+          "$call": "MathPlus.pow",
+          "args": [
+            {
+              "$ref": "base"
+            },
+            {
+              "$ref": "approximate"
+            }
+          ]
+        }
       },
       {
-        "actual": {"$ref": "argCalls.length"},
+        "actual": {
+          "$ref": "argCalls.length"
+        },
         "expected": 1
       }
     ]

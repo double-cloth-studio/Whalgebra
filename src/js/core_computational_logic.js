@@ -953,6 +953,7 @@
          * 表达式解析只保留最近两份字符串函数体的指令；对应 f、g，避免跨次求值重复编译及缓存无限增长。
          */
         static _customFuncCache = new Map();
+
         // 词元只选择复核规则。默认按分量判零，其他规则在此基础上增加条件或处理步骤。
         static _operandChecks = {
             zero: {},
@@ -4966,7 +4967,12 @@
          * 复算仍落在噪声内时保留原值，交由具体入口按原精度判定。
          * @private
          */
-        static _verifyOperand(value, rpn, context, {end = rpn.length, left = false, checkPole = false, fallback} = {}) {
+        static _verifyOperand(value, rpn, context, {
+            end = rpn.length,
+            left = false,
+            checkPole = false,
+            fallback
+        } = {}) {
             const acc = value.acc;
             const checkAcc = Math.min(acc * 2, CalcConfig.MAX_GLOBAL_CALC_ACCURACY);
             // 到达上限后只使用本轮求值中保留的精确小量，不再重算或修正其他分量。
@@ -5074,12 +5080,20 @@
                 let b = stack.pop();
                 let a = parameters === 2 ? stack.pop() : undefined;
                 if (verify && checkLeft) {
-                    a = MathPlus._verifyOperand(a, rpn, context, {end: i, left: true, fallback: fallbacks?.get(a)});
+                    a = MathPlus._verifyOperand(a, rpn, context, {
+                        end: i,
+                        left: true,
+                        fallback: fallbacks?.get(a)
+                    });
                 }
                 if (check) {
                     const rule = MathPlus._operandChecks[check];
                     if (verify && (!rule.when || rule.when(a, b))) {
-                        b = MathPlus._verifyOperand(b, rpn, context, {end: i, checkPole: rule.checkPole, fallback: fallbacks?.get(b)});
+                        b = MathPlus._verifyOperand(b, rpn, context, {
+                            end: i,
+                            checkPole: rule.checkPole,
+                            fallback: fallbacks?.get(b)
+                        });
                     }
                     if (rule.clean) {
                         b = Public.cleanNoise(b);

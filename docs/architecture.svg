@@ -1,21 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="340" viewBox="0 0 840 340"
      role="img" aria-labelledby="title desc" lang="zh-CN">
-  <title id="title">Whalgebra 的发布与计算流程</title>
-  <desc id="desc">单文件可离线打开，也可拆分为 src 目录并部署到 GitHub Pages。
-    两种入口共用计算器界面。主线程读写本地状态，通过 WorkerTools 与 Web Worker 交换任务和结果。</desc>
-  <style>
-    svg {
-      --paper: #fff;
-      --panel: #eff7f6;
-      --border: #c6d7dc;
-      --ink: #183347;
-      --muted: #455e70;
-      --route: #607e91;
-      --accent: #176b68;
-      --focus: #176b68;
-    }
-    @media (prefers-color-scheme: dark) {
-      svg {
+    <title id="title">Whalgebra 的发布与计算流程</title>
+    <desc id="desc">单文件可离线打开，也可拆分为 src 目录并部署到 GitHub Pages。
+        两种入口共用计算器界面。主线程读写本地状态，通过 WorkerTools 与 Web Worker 交换任务和结果。
+    </desc>
+    <style>
+        svg {
+        --paper: #fff;
+        --panel: #eff7f6;
+        --border: #c6d7dc;
+        --ink: #183347;
+        --muted: #455e70;
+        --route: #607e91;
+        --accent: #176b68;
+        --focus: #176b68;
+        }
+        @media (prefers-color-scheme: dark) {
+        svg {
         --paper: #151e28;
         --panel: #112a2e;
         --border: #36515a;
@@ -24,108 +25,109 @@
         --route: #96b4c7;
         --accent: #71d4c5;
         --focus: #13625f;
-      }
-    }
-    text {
-      font: 16px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
-      fill: var(--muted);
-    }
-    .title { font-size: 20px; font-weight: 650; fill: var(--ink); }
-    .code { font: 15px Consolas, "Liberation Mono", monospace; }
-    .box { fill: var(--paper); stroke: var(--border); stroke-width: 1.4; }
-    .icon, .line {
-      fill: none;
-      stroke: var(--accent);
-      stroke-width: 2;
-      stroke-linejoin: round;
-      stroke-linecap: round;
-    }
-    .build { stroke: var(--route); stroke-dasharray: 4 6; }
-    .focus text { fill: white; }
-    .focus .icon { stroke: white; }
-    .label { fill: var(--accent); font-weight: 600; }
-  </style>
-  <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-      <path d="M0 0 10 5 0 10Z" fill="var(--accent)"/>
-    </marker>
-    <marker id="build" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-      <path d="M0 0 10 5 0 10Z" fill="var(--route)"/>
-    </marker>
-  </defs>
+        }
+        }
+        text {
+        font: 16px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+        fill: var(--muted);
+        }
+        .title { font-size: 20px; font-weight: 650; fill: var(--ink); }
+        .code { font: 15px Consolas, "Liberation Mono", monospace; }
+        .box { fill: var(--paper); stroke: var(--border); stroke-width: 1.4; }
+        .icon, .line {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 2;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        }
+        .build { stroke: var(--route); stroke-dasharray: 4 6; }
+        .focus text { fill: white; }
+        .focus .icon { stroke: white; }
+        .label { fill: var(--accent); font-weight: 600; }
+    </style>
+    <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M0 0 10 5 0 10Z" fill="var(--accent)"/>
+        </marker>
+        <marker id="build" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M0 0 10 5 0 10Z" fill="var(--route)"/>
+        </marker>
+    </defs>
 
-  <!-- 发布路径 -->
-  <rect class="box" x="1" y="1" width="838" height="338" rx="16"/>
-  <g transform="translate(24 24)">
-    <rect class="box" width="236" height="76" rx="10"/>
-    <g class="icon" transform="translate(17 22)">
-      <path d="M5 1h14l8 8v20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Z M18 1v9h9"/>
-      <path d="m12 15-4 4 4 4m6-8 4 4-4 4"/>
+    <!-- 发布路径 -->
+    <rect class="box" x="1" y="1" width="838" height="338" rx="16"/>
+    <g transform="translate(24 24)">
+        <rect class="box" width="236" height="76" rx="10"/>
+        <g class="icon" transform="translate(17 22)">
+            <path d="M5 1h14l8 8v20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Z M18 1v9h9"/>
+            <path d="m12 15-4 4 4 4m6-8 4 4-4 4"/>
+        </g>
+        <text class="title" x="58" y="33">离线打开</text>
+        <text class="code" x="58" y="57">dist/Whalgebra.html</text>
     </g>
-    <text class="title" x="58" y="33">离线打开</text>
-    <text class="code" x="58" y="57">dist/Whalgebra.html</text>
-  </g>
-  <g text-anchor="middle">
-    <path class="line build" d="M272 70H369" marker-end="url(#build)"/>
-    <path class="line build" d="M471 70H568" marker-end="url(#build)"/>
-    <text x="320" y="56">逆向构建</text>
-    <path class="icon" transform="translate(405 36)" d="M1 7V4a2 2 0 0 1 2-2h9l4 4h11a2 2 0 0 1 2 2v15H1V7Z M1 10h28"/>
-    <text class="title" x="420" y="86">src/</text>
-    <text x="520" y="56">静态部署</text>
-  </g>
-  <g transform="translate(580 24)">
-    <rect class="box" width="236" height="76" rx="10"/>
-    <g class="icon" transform="translate(33 38)">
-      <circle r="15"/>
-      <ellipse rx="7" ry="15"/>
-      <path d="M-15 0H15"/>
+    <g text-anchor="middle">
+        <path class="line build" d="M272 70H369" marker-end="url(#build)"/>
+        <path class="line build" d="M471 70H568" marker-end="url(#build)"/>
+        <text x="320" y="56">逆向构建</text>
+        <path class="icon" transform="translate(405 36)"
+              d="M1 7V4a2 2 0 0 1 2-2h9l4 4h11a2 2 0 0 1 2 2v15H1V7Z M1 10h28"/>
+        <text class="title" x="420" y="86">src/</text>
+        <text x="520" y="56">静态部署</text>
     </g>
-    <text class="title" x="58" y="33">在线访问</text>
-    <text x="58" y="57">GitHub Pages</text>
-  </g>
-
-  <!-- 两个入口共用浏览器中的计算链路 -->
-  <rect x="2" y="151" width="836" height="187" rx="14" fill="var(--panel)"/>
-  <path class="line" d="M142 100v12q0 14 14 14H684q14 0 14-14v-12"/>
-  <path class="line" d="M420 126v55" marker-end="url(#arrow)"/>
-  <text class="label" x="24" y="178">浏览器本地运行</text>
-  <g text-anchor="middle">
-    <rect class="box" x="24" y="192" width="202" height="124" rx="10"/>
-    <g class="icon" transform="translate(125 222)">
-      <ellipse rx="13" ry="5"/>
-      <path d="M-13 0v20a13 5 0 0 0 26 0V0 M-13 10a13 5 0 0 0 26 0"/>
-    </g>
-    <text class="title" x="125" y="273">localStorage</text>
-    <text x="125" y="298">输入、模式与精度</text>
-
-    <g class="focus">
-      <rect x="318" y="192" width="204" height="124" rx="10" fill="var(--focus)"/>
-      <g class="icon" transform="translate(404 218)">
-        <rect width="32" height="27" rx="4"/>
-        <path d="M0 8h32 M6 4h1m4 0h1 M7 17h7m4 0h7m-7 5h7"/>
-      </g>
-      <text class="title" x="420" y="273">计算器界面</text>
-      <text x="420" y="298">WorkerTools</text>
+    <g transform="translate(580 24)">
+        <rect class="box" width="236" height="76" rx="10"/>
+        <g class="icon" transform="translate(33 38)">
+            <circle r="15"/>
+            <ellipse rx="7" ry="15"/>
+            <path d="M-15 0H15"/>
+        </g>
+        <text class="title" x="58" y="33">在线访问</text>
+        <text x="58" y="57">GitHub Pages</text>
     </g>
 
-    <rect class="box" x="614" y="192" width="202" height="124" rx="10"/>
-    <g class="icon" transform="translate(715 231)">
-      <rect x="-12" y="-12" width="24" height="24" rx="4"/>
-      <rect x="-5" y="-5" width="10" height="10" rx="1"/>
-      <path d="M-6-16v4m6-4v4m6-4v4M-6 12v4m6-4v4m6-4v4M-16-6h4m-4 6h4m-4 6h4M12-6h4m-4 6h4m-4 6h4"/>
-    </g>
-    <text class="title" x="715" y="273">Web Worker</text>
-    <text x="715" y="298">MathPlus 与分析工具</text>
+    <!-- 两个入口共用浏览器中的计算链路 -->
+    <rect x="2" y="151" width="836" height="187" rx="14" fill="var(--panel)"/>
+    <path class="line" d="M142 100v12q0 14 14 14H684q14 0 14-14v-12"/>
+    <path class="line" d="M420 126v55" marker-end="url(#arrow)"/>
+    <text class="label" x="24" y="178">浏览器本地运行</text>
+    <g text-anchor="middle">
+        <rect class="box" x="24" y="192" width="202" height="124" rx="10"/>
+        <g class="icon" transform="translate(125 222)">
+            <ellipse rx="13" ry="5"/>
+            <path d="M-13 0v20a13 5 0 0 0 26 0V0 M-13 10a13 5 0 0 0 26 0"/>
+        </g>
+        <text class="title" x="125" y="273">localStorage</text>
+        <text x="125" y="298">输入、模式与精度</text>
 
-    <g class="line" marker-end="url(#arrow)">
-      <path d="M306 242H238"/>
-      <path d="M238 266H306"/>
-      <path d="M534 242H602"/>
-      <path d="M602 266H534"/>
+        <g class="focus">
+            <rect x="318" y="192" width="204" height="124" rx="10" fill="var(--focus)"/>
+            <g class="icon" transform="translate(404 218)">
+                <rect width="32" height="27" rx="4"/>
+                <path d="M0 8h32 M6 4h1m4 0h1 M7 17h7m4 0h7m-7 5h7"/>
+            </g>
+            <text class="title" x="420" y="273">计算器界面</text>
+            <text x="420" y="298">WorkerTools</text>
+        </g>
+
+        <rect class="box" x="614" y="192" width="202" height="124" rx="10"/>
+        <g class="icon" transform="translate(715 231)">
+            <rect x="-12" y="-12" width="24" height="24" rx="4"/>
+            <rect x="-5" y="-5" width="10" height="10" rx="1"/>
+            <path d="M-6-16v4m6-4v4m6-4v4M-6 12v4m6-4v4m6-4v4M-16-6h4m-4 6h4m-4 6h4M12-6h4m-4 6h4m-4 6h4"/>
+        </g>
+        <text class="title" x="715" y="273">Web Worker</text>
+        <text x="715" y="298">MathPlus 与分析工具</text>
+
+        <g class="line" marker-end="url(#arrow)">
+            <path d="M306 242H238"/>
+            <path d="M238 266H306"/>
+            <path d="M534 242H602"/>
+            <path d="M602 266H534"/>
+        </g>
+        <text class="label" x="272" y="230">保存</text>
+        <text class="label" x="272" y="290">恢复</text>
+        <text class="label" x="568" y="230">任务</text>
+        <text class="label" x="568" y="290">结果</text>
     </g>
-    <text class="label" x="272" y="230">保存</text>
-    <text class="label" x="272" y="290">恢复</text>
-    <text class="label" x="568" y="230">任务</text>
-    <text class="label" x="568" y="290">结果</text>
-  </g>
 </svg>
