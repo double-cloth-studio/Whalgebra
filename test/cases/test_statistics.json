@@ -10042,6 +10042,42 @@
       ]
     },
     {
+      "description": ["[statistics:export] Preserve low digits in translated Y values and distinguish true near-integer slopes from QR noise"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "line",
+          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[1, 2, 3], ["1E33+2", "1E33+3", "1E33+4"], {"includeExportEquation": true}]}
+        },
+        {
+          "let": "curve",
+          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[1, 2, 3], ["1E33+2", "1E33+5", "1E33+10"], {"includeExportEquation": true}]}
+        },
+        {
+          "actual": {"$get": {"value": {"$call": "CalcTools.exec", "args": ["f(1)-1E33", {"f": {"$ref": "line.linear.exportEquation"}}]}, "path": "result"}},
+          "expected": "2"
+        },
+        {
+          "actual": {"$get": {"value": {"$call": "CalcTools.exec", "args": ["g(2)-1E33", {"g": {"$ref": "curve.square.exportEquation"}}]}, "path": "result"}},
+          "expected": "5"
+        },
+        {
+          "let": "near",
+          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[1, 2, 3], ["2-1E-30", "4-2E-30", "6-3E-30"], {"includeExportEquation": true}]}
+        },
+        {"actual": {"$ref": "near.linear.exportEquation"}, "expected": "1.999999999999999999999999999999[x]"},
+        {"actual": {"$ref": "near.square.exportEquation"}, "expected": "1.999999999999999999999999999999[x]"},
+        {"actual": {"$ref": "near.axb.exportEquation"}, "expected": "1.999999999999999999999999999999[x]"},
+        {
+          "let": "fractions",
+          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [["1/3", "2/3", 1], ["2/3", "4/3", 2], {"includeExportEquation": true}]}
+        },
+        {"actual": {"$ref": "fractions.linear.exportEquation"}, "expected": "2[x]"},
+        {"actual": {"$ref": "fractions.square.exportEquation"}, "expected": "2[x]"}
+      ]
+    },
+    {
       "description": ["[statistics:export] Preserve the full high-precision origin for translated polynomial fits"],
       "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
       "steps": [
