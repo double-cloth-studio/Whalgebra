@@ -6522,6 +6522,250 @@
   },
   {
     "description": [
+      "[inverse-branch] Use the real-axis branch of arccos after logarithmic cancellation (36 digits)"
+    ],
+    "coeffs": [
+      "im(arccos(2+(3-log(2,8))*[i]))",
+      36,
+      12
+    ],
+    "referenceExpr": "im(arccos(2))",
+    "expected": {
+      "result": "1.31695789692",
+      "expr": "im(arccos(2+(3-log(2,8))*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Use the real-axis branch of arth after logarithmic cancellation (36 digits)"
+    ],
+    "coeffs": [
+      "im(arth(2+(3-log(2,8))*[i]))",
+      36,
+      12
+    ],
+    "referenceExpr": "im(arth(2))",
+    "expected": {
+      "result": "1.57079632679",
+      "expr": "im(arth(2+(3-log(2,8))*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Cancel the imaginary parts of arcsin and arccos on the real axis (36 digits)"
+    ],
+    "coeffs": [
+      "im(arcsin(2+(3-log(2,8))*[i])+arccos(2+(3-log(2,8))*[i]))",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "im(arcsin(2+(3-log(2,8))*[i])+arccos(2+(3-log(2,8))*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Keep the arccos limit above the cut (36 digits)"
+    ],
+    "coeffs": [
+      "im(arccos(2+1E-300*[i]))",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-1.31695789692",
+      "expr": "im(arccos(2+1E-300*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Keep the arth limit above the cut (36 digits)"
+    ],
+    "coeffs": [
+      "im(arth(2+1E-300*[i]))",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1.57079632679",
+      "expr": "im(arth(2+1E-300*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Keep the arccos limit below the cut (36 digits)"
+    ],
+    "coeffs": [
+      "im(arccos(2-1E-300*[i]))",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1.31695789692",
+      "expr": "im(arccos(2-1E-300*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Keep the arth limit below the cut (36 digits)"
+    ],
+    "coeffs": [
+      "im(arth(2-1E-300*[i]))",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-1.57079632679",
+      "expr": "im(arth(2-1E-300*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Use the real-axis branch of arccos after logarithmic cancellation (220 digits)"
+    ],
+    "coeffs": [
+      "im(arccos(2+(3-log(2,8))*[i]))",
+      220,
+      100
+    ],
+    "referenceExpr": "im(arccos(2))",
+    "expected": {
+      "result": "1.316957896924816708625046347307968444026981971467516479768472256920460185416443976074219013450101784",
+      "expr": "im(arccos(2+(3-log(2,8))*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Use the real-axis branch of arth after logarithmic cancellation (220 digits)"
+    ],
+    "coeffs": [
+      "im(arth(2+(3-log(2,8))*[i]))",
+      220,
+      100
+    ],
+    "referenceExpr": "im(arth(2))",
+    "expected": {
+      "result": "1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534",
+      "expr": "im(arth(2+(3-log(2,8))*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Cancel the imaginary parts of arcsin and arccos on the real axis (220 digits)"
+    ],
+    "coeffs": [
+      "im(arcsin(2+(3-log(2,8))*[i])+arccos(2+(3-log(2,8))*[i]))",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "im(arcsin(2+(3-log(2,8))*[i])+arccos(2+(3-log(2,8))*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Keep the arccos limit above the cut (220 digits)"
+    ],
+    "coeffs": [
+      "im(arccos(2+1E-300*[i]))",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "-1.316957896924816708625046347307968444026981971467516479768472256920460185416443976074219013450101784",
+      "expr": "im(arccos(2+1E-300*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Keep the arth limit above the cut (220 digits)"
+    ],
+    "coeffs": [
+      "im(arth(2+1E-300*[i]))",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534",
+      "expr": "im(arth(2+1E-300*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Keep the arccos limit below the cut (220 digits)"
+    ],
+    "coeffs": [
+      "im(arccos(2-1E-300*[i]))",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "1.316957896924816708625046347307968444026981971467516479768472256920460185416443976074219013450101784",
+      "expr": "im(arccos(2-1E-300*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Keep the arth limit below the cut (220 digits)"
+    ],
+    "coeffs": [
+      "im(arth(2-1E-300*[i]))",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "-1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534",
+      "expr": "im(arth(2-1E-300*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Recover a positive imaginary part hidden by negative rounding error in arccos (36 digits)"
+    ],
+    "coeffs": [
+      "im(arccos(2+(log(2,8)-3+1E-40)*[i]))",
+      36,
+      12
+    ],
+    "referenceExpr": "im(arccos(2+1E-40*[i]))",
+    "expected": {
+      "result": "-1.31695789692",
+      "expr": "im(arccos(2+(log(2,8)-3+1E-40)*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Recover a negative imaginary part hidden by positive rounding error in arth (220 digits)"
+    ],
+    "coeffs": [
+      "im(arth(2+(3-log(2,8)-1E-224)*[i]))",
+      220,
+      100
+    ],
+    "referenceExpr": "im(arth(2-1E-224*[i]))",
+    "expected": {
+      "result": "-1.570796326794896619231321691639751442098584699687552910487472296153908203143104499314017412671058534",
+      "expr": "im(arth(2+(3-log(2,8)-1E-224)*[i]))"
+    }
+  },
+  {
+    "description": [
+      "[inverse-branch] Use the same recovered positive imaginary part in arcsin and arccos (36 digits)"
+    ],
+    "coeffs": [
+      "im(arcsin(2+(3-log(2,8)+1E-40)*[i])+arccos(2+(3-log(2,8)+1E-40)*[i]))",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "im(arcsin(2+(3-log(2,8)+1E-40)*[i])+arccos(2+(3-log(2,8)+1E-40)*[i]))"
+    }
+  },
+  {
+    "description": [
       "[inverse-stability] 放大并检查 sqrt 的微小实部：-1+1E-240[i]（36 位）",
       "期望值由 mpmath 1.3.0 在 1000 位十进制精度下独立计算并按输出精度舍入。"
     ],
