@@ -1591,6 +1591,9 @@
                  */
                 static _pow10TwoPowCache = [10n];
 
+                // 舍入后保留原分数的绝对值 p/q，符号沿用尾数，不写入序列化元组。
+                static _ratio = Symbol('ratio');
+
                 /**
                  * 从数值、字符串、同类对象或内部元组创建高精度十进制数。
                  *
@@ -1659,6 +1662,9 @@
                             this.mantissa = realNum.mantissa;
                             this.acc = finalAcc;
                             this.noiseMag = realNum.mantissa === 0n ? -Infinity : realNum.noiseMag;
+                            if (x[BigNumber._ratio] && noiseMag === undefined && pow === 0 && finalAcc === x.acc) {
+                                this[BigNumber._ratio] = x[BigNumber._ratio];
+                            }
                             return;
                         }
 
@@ -2580,7 +2586,7 @@
                         let i = 1;
                         // 相邻项同号，每次至少缩小两个数量级，按 sinh 的相对精度停止。
                         while (BigNumber.getMag(term) > minMag) {
-                            term = MathPlus.realDivide(
+                            term = MathPlus._divideApprox(
                                 MathPlus.realTimes(term, square),
                                 new BigNumber(BigInt(2 * i) * BigInt(2 * i + 1), {acc})
                             );
@@ -2634,9 +2640,10 @@
                     // 分别检查实部和虚部的相对精度，避免较小分量被较大分量掩盖。
                     for (; (BigNumber.getMag(term.re) > minReMag || BigNumber.getMag(term.im) > minImMag) && i < max; i++) {
                         const odd = BigInt(2 * i - 1);
-                        term = MathPlus.divide(
+                        term = MathPlus._divideWith(
                             MathPlus.times(MathPlus.times(term, square), [0, name === 'arsh' ? -odd * odd : odd, workAcc]),
-                            [0, BigInt(2 * i + 1) * (name === 'arsh' ? BigInt(2 * i) : 1n), workAcc]
+                            [0, BigInt(2 * i + 1) * (name === 'arsh' ? BigInt(2 * i) : 1n), workAcc],
+                            MathPlus._divideApprox
                         );
                         result = MathPlus.plus(result, term);
                     }
@@ -2660,8 +2667,13 @@
                  */
                 static oppositeNumber(x) {
                     switch (Public.typeOf(x)) {
-                        case 'bignumber':
-                            return new BigNumber(-x.mantissa, {pow: x.power, acc: x.acc, noiseMag: x.noiseMag});
+                        case 'bignumber': {
+                            const result = new BigNumber(-x.mantissa, {pow: x.power, acc: x.acc, noiseMag: x.noiseMag});
+                            if (x[BigNumber._ratio]) {
+                                result[BigNumber._ratio] = x[BigNumber._ratio];
+                            }
+                            return result;
+                        }
 
                         case 'complexnumber':
                             return new ComplexNumber([MathPlus.oppositeNumber(x.re), MathPlus.oppositeNumber(x.im)]);
@@ -2673,14 +2685,131 @@
                     }
                 }
 
+                /** 非负整数的最大公约数，供超限分数约分使用。
+                 * @private
+                 */
+                static _gcd(a, b) {
+                    if (a === 1n || b === 1n) {
+                        return 1n;
+                    }
+                    while (b !== 0n) {
+                        const remainder = a % b;
+                        a = b;
+                        b = remainder;
+                    }
+                    return a;
+                }
+
                 /**
-                 * 纯实数加法核，保留原有舍入、精度和噪声传播规则。
+                 * 仅在分子或分母超限时约分。避免一次普通长除法也需要执行大量大整数取余。
+                 * @private
+                 */
+                static _boundedRatio(p, q, limit) {
+                    if (p >= limit || q >= limit) {
+                        const factor = MathPlus._gcd(p, q);
+                        p /= factor;
+                        q /= factor;
+                        if (p >= limit || q >= limit) {
+                            return;
+                        }
+                    }
+                    return {p, q};
+                }
+
+                /**
+                 * 将精确的十进制数或商转为分数。先限制位移，避免为极端指数展开十次幂。
+                 * @private
+                 */
+                static _decimalRatio(numerator, denominator, power, acc) {
+                    if (Math.abs(power) > 2 * acc) {
+                        return;
+                    }
+
+                    const limit = BigNumber.pow10(2 * acc);
+                    let p = numerator < 0n ? -numerator : numerator;
+                    let q = denominator < 0n ? -denominator : denominator;
+                    if (p >= limit || q >= limit) {
+                        return;
+                    }
+
+                    if (power > 0) {
+                        p *= BigNumber.pow10(power);
+                    } else if (power < 0) {
+                        q *= BigNumber.pow10(-power);
+                    }
+                    return MathPlus._boundedRatio(p, q, limit);
+                }
+
+                /**
+                 * 至少一项有未舍入分数时，直接用分数做四则运算，避免十进制近似值提前相消。
+                 * 未知误差或超出规模限制时返回 undefined，交给原有十进制运算核传播噪声。
+                 * @private
+                 */
+                static _ratioResult(a, b, operator, acc) {
+                    const left = a[BigNumber._ratio], right = b[BigNumber._ratio];
+                    if ((!left && a.noiseMag !== -Infinity) || (!right && b.noiseMag !== -Infinity)) {
+                        return;
+                    }
+                    
+                    const limit = BigNumber.pow10(2 * acc);
+                    // 降精度时，先检查已有分数约分后是否仍能放入较小的上限。
+                    const x = !left ? MathPlus._decimalRatio(a.mantissa, 1n, a.power, acc) :
+                              a.acc === acc ? left : MathPlus._boundedRatio(left.p, left.q, limit);
+                    const y = !right ? MathPlus._decimalRatio(b.mantissa, 1n, b.power, acc) :
+                              b.acc === acc ? right : MathPlus._boundedRatio(right.p, right.q, limit);
+                    if (!x || !y) {
+                        return;
+                    }
+
+                    let p, q;
+                    if (operator === '+') {
+                        const u = a.isNegative() ? -x.p : x.p;
+                        const v = b.isNegative() ? -y.p : y.p;
+                        const same = x.q === y.q;
+                        p = same ? u + v : u * y.q + v * x.q;
+                        q = same ? x.q : x.q * y.q;
+                    } else {
+                        // 除法先交换右项的分子分母。相等的交叉项可直接消去。
+                        const top = operator === '/' ? y.q : y.p;
+                        const bottom = operator === '/' ? y.p : y.q;
+                        p = (x.p === bottom ? 1n : x.p) * (x.q === top ? 1n : top);
+                        q = (x.p === bottom ? 1n : bottom) * (x.q === top ? 1n : x.q);
+                        if (a.isNegative() !== b.isNegative()) {
+                            p = -p;
+                        }
+                    }
+
+                    if (p === 0n) {
+                        return new BigNumber(0n, {acc});
+                    }
+                    const ratio = MathPlus._boundedRatio(p < 0n ? -p : p, q, limit);
+                    if (!ratio) {
+                        return;
+                    }
+                    // 只记录本次舍入的误差。能够精确表示的结果直接恢复为普通十进制数。
+                    const signed = p < 0n ? -ratio.p : ratio.p;
+                    const result = ratio.q === 1n ? new BigNumber(signed, {acc}) :
+                                   MathPlus._divideDecimal(signed, ratio.q, 0, acc, -Infinity);
+                    if (result.noiseMag !== -Infinity) {
+                        result[BigNumber._ratio] = ratio;
+                    }
+                    return result;
+                }
+
+                /**
+                 * 纯实数加法核，先尝试精确分数，再按十进制对齐尾数。
                  * @param {BigNumber} reA - 第一个操作数。
                  * @param {BigNumber} reB - 第二个操作数。
                  * @returns {BigNumber} 新的实数结果。
                  */
                 static realPlus(reA, reB) {
                     const resultAcc = Math.min(reA.acc, reB.acc);
+                    if (reA[BigNumber._ratio] || reB[BigNumber._ratio]) {
+                        const exact = MathPlus._ratioResult(reA, reB, '+', resultAcc);
+                        if (exact) {
+                            return exact;
+                        }
+                    }
                     const combinedNoiseMag = Math.max(reA.noiseMag ?? -Infinity, reB.noiseMag ?? -Infinity);
 
                     if (reA.isZero()) {
@@ -2746,16 +2875,22 @@
                 }
 
                 /**
-                 * 纯实数乘法核，保留原有舍入、精度和噪声传播规则。
+                 * 纯实数乘法核，先尝试精确分数，再按十进制相乘。
                  * @param {BigNumber} reA - 第一个操作数。
                  * @param {BigNumber} reB - 第二个操作数。
                  * @returns {BigNumber} 新的实数结果。
                  */
                 static realTimes(reA, reB) {
+                    const resultAcc = Math.min(reA.acc, reB.acc);
+                    if (reA[BigNumber._ratio] || reB[BigNumber._ratio]) {
+                        const exact = MathPlus._ratioResult(reA, reB, '*', resultAcc);
+                        if (exact) {
+                            return exact;
+                        }
+                    }
                     // (m1 * 10^p1)(m2 * 10^p2) = (m1m2) * 10^(p1+p2)。
                     const resultMantissa = reA.mantissa * reB.mantissa;
                     const resultPower = reA.power + reB.power;
-                    const resultAcc = Math.min(reA.acc, reB.acc);
 
                     const noiseA = reA.noiseMag ?? -Infinity;
                     const noiseB = reB.noiseMag ?? -Infinity;
@@ -2779,6 +2914,28 @@
                  * @returns {BigNumber} 新的实数结果。
                  */
                 static realDivide(reA, reB) {
+                    if ((reA[BigNumber._ratio] || reB[BigNumber._ratio]) && !reB.isZero()) {
+                        const exact = MathPlus._ratioResult(reA, reB, '/', Math.min(reA.acc, reB.acc));
+                        if (exact) {
+                            return exact;
+                        }
+                    }
+                    const result = MathPlus._divideApprox(reA, reB);
+                    if (reA.noiseMag === -Infinity && reB.noiseMag === -Infinity && result.noiseMag !== -Infinity) {
+                        const ratio = MathPlus._decimalRatio(reA.mantissa, reB.mantissa, reA.power - reB.power, result.acc);
+                        if (ratio) {
+                            result[BigNumber._ratio] = ratio;
+                        }
+                    }
+                    return result;
+                }
+
+                /**
+                 * 按十进制近似值计算商并传播噪声。级数和牛顿迭代直接使用此路径，
+                 * 避免反复约分或将近似初值当作精确分数。
+                 * @private
+                 */
+                static _divideApprox(reA, reB) {
                     if (reB.isZero()) {
                         throw new Error('[MathPlus] mathematical error: Division by zero.');
                     }
@@ -2788,40 +2945,54 @@
                         return new BigNumber(0n, {acc: resultAcc});
                     }
 
-                    const lenA = BigNumber.decimalLengthBigInt(
-                        (reA.isNegative() ? -reA.mantissa : reA.mantissa)
-                    );
-                    const lenB = BigNumber.decimalLengthBigInt(
-                        (reB.isNegative() ? -reB.mantissa : reB.mantissa)
-                    );
-
-                    // BigInt 除法会截断，因此先按目标精度、尾数位数差和保护位放大被除数。
-                    const scalingDigits = resultAcc + lenB - lenA + 4;
-                    const finalScalingDigits = Math.max(0, scalingDigits);
-                    const scaledMantissaA = reA.mantissa * BigNumber.pow10(finalScalingDigits);
-                    let resultMantissa = scaledMantissaA / reB.mantissa;
-                    let resultPower = reA.power - reB.power - finalScalingDigits;
-                    const remainder = scaledMantissaA - resultMantissa * reB.mantissa;
-
                     const noiseA = reA.noiseMag ?? -Infinity;
                     const noiseB = reB.noiseMag ?? -Infinity;
-                    const magA = BigNumber.getMag(reA);
-                    const magB = BigNumber.getMag(reB);
-                    const termA = noiseA === -Infinity ? -Infinity : noiseA - magB;
-                    const termB = noiseB === -Infinity ? -Infinity : noiseB + magA - 2 * magB;
-                    let divisionNoise = Math.max(termA, termB);
+                    let noise = -Infinity;
+                    if (noiseA !== -Infinity || noiseB !== -Infinity) {
+                        const magB = BigNumber.getMag(reB);
+                        noise = Math.max(noiseA - magB, noiseB + BigNumber.getMag(reA) - 2 * magB);
+                    }
+                    return MathPlus._divideDecimal(reA.mantissa, reB.mantissa, reA.power - reB.power, resultAcc, noise);
+                }
 
-                    if (remainder !== 0n) {
-                        const magRes = BigNumber.decimalLengthBigInt(resultMantissa) + resultPower - 1;
-                        const roundNoise = magRes - resultAcc;
-                        divisionNoise = Math.max(divisionNoise, roundNoise);
-
-                        // 在保护位之后补上与商同号的粘滞位，防止非零余数被误判为精确中点。
-                        resultMantissa = resultMantissa * 10n + (resultMantissa < 0n ? -1n : 1n);
-                        resultPower--;
+                /**
+                 * 十进制除法与分数转十进制共用整数余数判定，恰好在中点时向偶数舍入。
+                 * @param {bigint} numerator - 非零分子。
+                 * @param {bigint} denominator - 非零分母。
+                 * @param {number} power - 商的十进制缩放指数。
+                 * @param {number} resultAcc - 结果的有效位数。
+                 * @param {number} divisionNoise - 输入误差传播到商的噪声量级上界。
+                 * @returns {BigNumber} 舍入后的商。
+                 * @private
+                 */
+                static _divideDecimal(numerator, denominator, power, resultAcc, divisionNoise) {
+                    const negative = (numerator < 0n) !== (denominator < 0n);
+                    let p = numerator < 0n ? -numerator : numerator;
+                    let q = denominator < 0n ? -denominator : denominator;
+                    // 按位数差缩放后，整数商有 acc 或 acc+1 位。多出一位时先调整除数。
+                    let shift = resultAcc + BigNumber.decimalLengthBigInt(q) - BigNumber.decimalLengthBigInt(p);
+                    if (shift > 0) {
+                        p *= BigNumber.pow10(shift);
+                    } else if (shift < 0) {
+                        q *= BigNumber.pow10(-shift);
+                    }
+                    if (p >= q * BigNumber.pow10(resultAcc)) {
+                        q *= 10n;
+                        shift--;
                     }
 
-                    return new BigNumber(resultMantissa, {
+                    const resultPower = power - shift;
+                    let quotient = p / q;
+                    const remainder = p - quotient * q;
+                    if (remainder !== 0n) {
+                        divisionNoise = Math.max(divisionNoise, resultPower - 1);
+                        const twice = remainder * 2n;
+                        if (twice > q || (twice === q && (quotient & 1n) === 1n)) {
+                            quotient++;
+                        }
+                    }
+
+                    return new BigNumber(negative ? -quotient : quotient, {
                         pow: resultPower,
                         acc: resultAcc,
                         noiseMag: divisionNoise
@@ -3012,10 +3183,18 @@
                  * @throws {Error} 如果除数为零。
                  */
                 static divide(a, b) {
+                    return MathPlus._divideWith(a, b, MathPlus.realDivide);
+                }
+
+                /**
+                 * 复用实数分派和复数有理化，允许近似迭代指定十进制除法核。
+                 * @private
+                 */
+                static _divideWith(a, b, divideReal) {
                     const numberA = MathPlus._arithmeticInput(a);
                     const numberB = MathPlus._arithmeticInput(b);
                     if (numberA instanceof BigNumber && numberB instanceof BigNumber) {
-                        return new ComplexNumber(MathPlus.realDivide(numberA, numberB));
+                        return new ComplexNumber(divideReal(numberA, numberB));
                     }
 
                     const inputA = numberA instanceof ComplexNumber ? numberA : new ComplexNumber(numberA);
@@ -3029,8 +3208,8 @@
                     const numerator = MathPlus.times(inputA, conjB);
                     const denominator = MathPlus.times(inputB, conjB);
                     return new ComplexNumber([
-                        MathPlus.realDivide(numerator.re, denominator.re),
-                        MathPlus.realDivide(numerator.im, denominator.re)
+                        divideReal(numerator.re, denominator.re),
+                        divideReal(numerator.im, denominator.re)
                     ]);
                 }
 
@@ -3497,10 +3676,12 @@
                      * @returns {{numerator: bigint, denominator?: bigint}|undefined} 奇分母分数；精确小数无需重算分母
                      */
                     function oddDenominatorFraction(exponent, noiseMag) {
+                        /** @type {{p: bigint, q: bigint}|undefined} */
+                        const ratio = exponent[BigNumber._ratio];
                         const scale = -exponent.power;
                         const shift = BigInt(scale);
                         const numerator = exponent.mantissa >> shift;
-                        if (numerator !== 0n && (numerator << shift) === exponent.mantissa) {
+                        if (!ratio && numerator !== 0n && (numerator << shift) === exponent.mantissa) {
                             // 10^scale = 2^scale × 5^scale；移除全部因子 2 后，剩余的约分不影响分子的奇偶性。
                             return {numerator};
                         }
@@ -3512,14 +3693,15 @@
                         const denominatorDigits = Math.min(exponent.acc, Math.ceil((-noiseMag - 1) / 3));
                         const noiseShift = noiseMag - exponent.power;
                         if (denominatorDigits < 1 || BigNumber.getMag(exponent) < -denominatorDigits - 1 ||
-                            noiseShift < -denominatorDigits - 1) {
+                            (!ratio && noiseShift < -denominatorDigits - 1)) {
                             return;
                         }
                         const limit = BigNumber.pow10(denominatorDigits);
                         const decimalDenominator = BigNumber.pow10(scale);
                         const tolerance = 5n * BigNumber.pow10(Math.max(0, noiseShift));
                         const errorScale = BigNumber.pow10(Math.max(0, -noiseShift));
-                        let a = exponent.mantissa, b = decimalDenominator;
+                        // 有原始分数时只接受精确约分，仍沿用原精度的分母上限。
+                        let a = ratio?.p ?? exponent.mantissa, b = ratio?.q ?? decimalDenominator;
                         let p0 = 0n, p1 = 1n, q0 = 1n, q1 = 0n;
                         while (b !== 0n) {
                             const integerPart = a / b;
@@ -3528,12 +3710,13 @@
                             if (q > limit || q ** 3n * tolerance >= decimalDenominator * errorScale) {
                                 return;
                             }
-                            const error = exponent.mantissa * q - decimalDenominator * p;
-                            if ((error < 0n ? -error : error) * errorScale <= tolerance * q) {
+                            // 辗转相除的余数恰为当前收敛分数的交叉乘积误差绝对值。
+                            const remainder = a - integerPart * b;
+                            if (remainder === 0n || (!ratio && remainder * errorScale <= tolerance * q)) {
                                 // 接受第一个匹配的分数；偶分母和整数仍走通常的小数幂路径。
                                 return q > 1n && (q & 1n) === 1n ? {numerator: p, denominator: q} : undefined;
                             }
-                            [a, b] = [b, a - integerPart * b];
+                            [a, b] = [b, remainder];
                             [p0, p1, q0, q1] = [p1, p, q1, q];
                         }
                     }
@@ -4019,8 +4202,8 @@
                             do {
                                 const prevDiffMag = diffMag;
                                 mid = result;
-                                result = MathPlus.realDivide(
-                                    MathPlus.realPlus(mid, MathPlus.realDivide(scaledBig, mid)),
+                                result = MathPlus._divideApprox(
+                                    MathPlus.realPlus(mid, MathPlus._divideApprox(scaledBig, mid)),
                                     const_2
                                 );
 
@@ -4137,10 +4320,10 @@
                                 const prevDiffMag = diffMag;
                                 mid = result;
                                 const squareOfMid = MathPlus.realTimes(mid, mid);
-                                result = MathPlus.realDivide(
+                                result = MathPlus._divideApprox(
                                     MathPlus.realPlus(
                                         MathPlus.realTimes(mid, const_2),
-                                        MathPlus.realDivide(scaledBig, squareOfMid)
+                                        MathPlus._divideApprox(scaledBig, squareOfMid)
                                     ),
                                     const_3
                                 );
@@ -4208,10 +4391,10 @@
                         const mid = result;
 
                         // w_(n+1) = (2w_n + z/w_n²)/3；保留微小分量，避免经极角还原时相消。
-                        result = MathPlus.divide(MathPlus.plus(
+                        result = MathPlus._divideWith(MathPlus.plus(
                             MathPlus.times(two, mid),
-                            MathPlus.divide(scaled, MathPlus.times(mid, mid))
-                        ), three);
+                            MathPlus._divideWith(scaled, MathPlus.times(mid, mid), MathPlus._divideApprox)
+                        ), three, MathPlus._divideApprox);
 
                         const difference = MathPlus.minus(mid, result);
                         const diff = [BigNumber.getMag(difference.re), BigNumber.getMag(difference.im)];
@@ -4306,7 +4489,7 @@
 
                         for (; BigNumber.getMag(mid) > minMag && !mid.isZero() && i < max; i++) {
                             result = MathPlus.realPlus(result, mid);
-                            mid = MathPlus.realDivide(
+                            mid = MathPlus._divideApprox(
                                 MathPlus.realTimes(iteration, mid),
                                 new BigNumber(BigInt(i), {pow: 0, acc: workAcc})
                             );
@@ -4384,14 +4567,14 @@
                         }
 
                         if (nearOne) {
-                            mid = MathPlus.realDivide(
+                            mid = MathPlus._divideApprox(
                                 MathPlus.realMinus(mid, new BigNumber(1n, {pow: 0, acc: workAcc})),
                                 MathPlus.realPlus(mid, new BigNumber(1n, {pow: 0, acc: workAcc}))
                             );
                         } else {
                             mid = MathPlus.realPlus(
                                 new BigNumber(1n, {pow: 0, acc: workAcc}),
-                                MathPlus.realDivide(
+                                MathPlus._divideApprox(
                                     new BigNumber(-2n, {pow: 0, acc: workAcc}),
                                     MathPlus.realPlus(new BigNumber(1n, {pow: 0, acc: workAcc}), mid)
                                 )
@@ -4409,7 +4592,7 @@
                             result = MathPlus.realPlus(result, mid);
                             mid = MathPlus.realTimes(
                                 MathPlus.realTimes(squareOfMid, mid),
-                                MathPlus.realDivide(new BigNumber(BigInt(i), {
+                                MathPlus._divideApprox(new BigNumber(BigInt(i), {
                                     pow: 0,
                                     acc: workAcc
                                 }), new BigNumber(BigInt(i + 2), {pow: 0, acc: workAcc}))
@@ -4613,7 +4796,7 @@
                         let divideBy3 = 0;
                         // 继续除以 3 可加快级数收敛，计算后用 sin(3x)=3sin(x)-4sin³(x) 逐层还原。
                         for (; !MathPlus.realMinus(re, threshold).isNegative() && divideBy3 < 4; divideBy3++) {
-                            re = MathPlus.realDivide(re, three);
+                            re = MathPlus._divideApprox(re, three);
                         }
                         if (divideBy3 === 4) {
                             throw new Error(`[MathPlus] mathematical error: Unreliable result, error source: sin. Input: ${input.toString()}`);
@@ -4629,7 +4812,7 @@
                         // sin(x)=x-x³/3!+x⁵/5!-...，相邻项递推可避免重复计算幂和阶乘。
                         for (; BigNumber.getMag(mid) > minMag && !mid.isZero() && i < max; i++) {
                             result = MathPlus[i % 2 === 0 ? 'realPlus' : 'realMinus'](result, mid);
-                            mid = MathPlus.realDivide(
+                            mid = MathPlus._divideApprox(
                                 MathPlus.realTimes(mid, squareOfRe),
                                 new BigNumber(BigInt(2 * i + 2) * BigInt(2 * i + 3), {acc: workAcc})
                             );
@@ -4740,7 +4923,7 @@
                         let divideBy4 = 0;
                         // 继续除以 4 可加快级数收敛，计算后用 cos(4x)=8cos⁴(x)-8cos²(x)+1 还原。
                         for (; !MathPlus.realMinus(re, threshold).isNegative() && divideBy4 < 3; divideBy4++) {
-                            re = MathPlus.realDivide(re, four);
+                            re = MathPlus._divideApprox(re, four);
                         }
                         if (divideBy4 === 3) {
                             throw new Error(`[MathPlus] mathematical error: Unreliable result, error source: cos. Input: ${input.toString()}`);
@@ -4756,7 +4939,7 @@
                         // cos(x)=1-x²/2!+x⁴/4!-...，使用相邻项递推累计。
                         for (; BigNumber.getMag(mid) > minMag && !mid.isZero() && i < max; i++) {
                             result = MathPlus[i % 2 === 0 ? 'realPlus' : 'realMinus'](result, mid);
-                            mid = MathPlus.realDivide(
+                            mid = MathPlus._divideApprox(
                                 MathPlus.realTimes(mid, squareOfRe),
                                 new BigNumber(BigInt(2 * i + 1) * BigInt(2 * i + 2), {pow: 0, acc: workAcc})
                             );
@@ -4893,7 +5076,7 @@
                             result = MathPlus[i % 2 === 0 ? 'realPlus' : 'realMinus'](result, mid);
 
                             mid_pow = MathPlus.realTimes(mid_pow, squareOfRe);
-                            mid = MathPlus.realDivide(
+                            mid = MathPlus._divideApprox(
                                 mid_pow,
                                 new BigNumber(BigInt(2 * i + 3), {acc: workAcc})
                             );
@@ -6275,7 +6458,7 @@
                         rpn.slice(start, end), {...context, acc: acc * 2}, false
                     ));
                     const recover = part => cleaned[part].isZero() && !value[part].isZero() && !checked[part].isZero()
-                        ? checked[part] : value[part];
+                                            ? checked[part] : value[part];
                     let re = recover('re');
                     if (nearPole) {
                         // 降回目标精度时按实际舍入差记录噪声，避免通用的半个末位误差再次吸附到整数。
