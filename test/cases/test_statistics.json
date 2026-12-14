@@ -9697,6 +9697,68 @@
       ]
     },
     {
+      "description": ["[statistics:precision] 36 位样本和自定义函数内的根号参数相消时分别用 72 位复核"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "readonlyConfig": true,
+      "steps": [
+        {"let": "calls", "value": {"$spy": "MathPlus.evalRPN"}},
+        {
+          "let": "stats",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [["1E-1000/3*3E1000-1+1E-34"], ["f(1E-34)"], {"f": "sqrt(1E-1000/3*3E1000-1+[x])"}]
+          }
+        },
+        {
+          "actual": {"$map": {"items": {"$ref": "calls"}, "as": "call", "value": {"$ref": "call.result.acc"}}},
+          "expected": [36, 72, 36, 36, 72]
+        },
+        {"actual": {"$ref": "stats.sumA"}, "expected": "1E-34"},
+        {"actual": {"$ref": "stats.sumB"}, "expected": "1E-17"}
+      ]
+    },
+    {
+      "description": ["[statistics:precision] 220 位样本和自定义函数内的根号参数均按当前噪声判零，不再翻倍"],
+      "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
+      "readonlyConfig": true,
+      "steps": [
+        {"let": "calls", "value": {"$spy": "MathPlus.evalRPN"}},
+        {
+          "let": "stats",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [["1E-1000/3*3E1000-1+1E-218"], ["f(1E-218)"], {"f": "sqrt(1E-1000/3*3E1000-1+[x])"}]
+          }
+        },
+        {
+          "actual": {"$map": {"items": {"$ref": "calls"}, "as": "call", "value": {"$ref": "call.result.acc"}}},
+          "expected": [220, 220, 220]
+        },
+        {"actual": {"$ref": "stats.sumA"}, "expected": "0"},
+        {"actual": {"$ref": "stats.sumB"}, "expected": "0"}
+      ]
+    },
+    {
+      "description": ["[statistics:precision] 220 位统计样本保留精确小量，只在样本内将噪声范围内的除数判零"],
+      "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
+      "steps": [
+        {
+          "actual": {"$get": {"value": {"$call": "StatisticsTools.statisticsCalc", "args": [["1E-218"], [0]]}, "path": "sumA"}},
+          "expected": "1E-218"
+        },
+        {"let": "expr", "value": "1/(1E-1000/3*3E1000-1+1E-218)"},
+        {
+          "actual": {"$call": "StatisticsTools.statisticsCalc", "args": [[0], [{"$ref": "expr"}]]},
+          "compare": "throws",
+          "expected": "[MathPlus] mathematical error: Division by zero."
+        },
+        {
+          "actual": {"$get": {"value": {"$call": "CalcTools.exec", "args": [{"$ref": "expr"}]}, "path": "result"}},
+          "expected": "1E+218"
+        }
+      ]
+    },
+    {
       "description": [
         "[input-noise] Keep a positive sample after rechecking a cancellation (36 digits)"
       ],
