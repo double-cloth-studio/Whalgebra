@@ -9910,6 +9910,160 @@
         },
         {"actual": {"$ref": "stats.r"}, "expected": "1"}
       ]
+    },
+    {
+      "description": ["[statistics:export] Preserve quadratic predictions after large translations without changing display precision"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "steps": [
+        {
+          "let": "fit",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [[10000000, 10000001, 10000002], [1, 4, 9], {"includeExportEquation": true}]
+          }
+        },
+        {"actual": {"$ref": "fit.square.R2"}, "expected": "1"},
+        {"actual": {"$ref": "fit.square.regressionEquation"}, "expected": "[x]^2-19999998[x]+(9.999998E+13)"},
+        {
+          "let": "shifted",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [[12345678, 12345679, 12345680], [0, 1, 4], {"includeExportEquation": true}]
+          }
+        },
+        {"actual": {"$ref": "shifted.square.exportEquation"}, "expected": "([x]-12345678)^2"},
+        {
+          "let": "table",
+          "value": {"$call": "FuncValueListTools.valueList", "args": [{"$ref": "fit.square.exportEquation"}, "", 10000000, 1, 10000002]}
+        },
+        {"actual": {"$ref": "table.f"}, "expected": ["1", "4", "9"]},
+        {
+          "let": "other",
+          "value": {"$call": "FuncValueListTools.valueList", "args": ["", {"$ref": "shifted.square.exportEquation"}, 12345678, 1, 12345680]}
+        },
+        {"actual": {"$ref": "other.g"}, "expected": ["0", "1", "4"]}
+      ]
+    },
+    {
+      "description": ["[statistics:export] Keep the linear intercept and a nonconstant exponential with a near-unit base"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "steps": [
+        {
+          "let": "line",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [[1000000000, 1000000001], [1, 10001], {"includeExportEquation": true}]
+          }
+        },
+        {"actual": {"$ref": "line.square.exportEquation"}, "expected": "error"},
+        {
+          "actual": {"$get": {"value": {"$call": "CalcTools.exec", "args": ["f(1E9)", {"f": {"$ref": "line.linear.exportEquation"}}]}, "path": "result"}},
+          "expected": "1"
+        },
+        {
+          "let": "growth",
+          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[0, "1E35"], [1, 2], {"includeExportEquation": true}]}
+        },
+        {"actual": {"$ref": "growth.abx.regressionEquation"}, "expected": "1"},
+        {
+          "actual": {"$get": {"value": {"$call": "CalcTools.exec", "args": ["g(1E35)", {"g": {"$ref": "growth.abx.exportEquation"}}]}, "path": "result"}},
+          "expected": "2"
+        }
+      ]
+    },
+    {
+      "description": ["[statistics:export] Clean noisy integers and decimals while retaining real digits beyond the display limit"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "steps": [
+        {
+          "let": "fits",
+          "value": {
+            "$map": {
+              "items": [[2, 4, 6], [1.2, 2.4, 3.6], ["1.9999999999999", "3.9999999999998", "5.9999999999997"], [2, 4, 8]],
+              "as": "y",
+              "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[1, 2, 3], {"$ref": "y"}, {"includeExportEquation": true}]}
+            }
+          }
+        },
+        {"actual": {"$ref": "fits.0.linear.exportEquation"}, "expected": "2[x]"},
+        {"actual": {"$ref": "fits.0.axb.exportEquation"}, "expected": "2[x]"},
+        {"actual": {"$ref": "fits.1.linear.exportEquation"}, "expected": "1.2[x]"},
+        {"actual": {"$ref": "fits.2.linear.exportEquation"}, "expected": "1.9999999999999[x]"},
+        {"actual": {"$ref": "fits.3.abx.exportEquation"}, "expected": "2^[x]"},
+        {
+          "let": "logFit",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              [10000, 10001, 10002, 10003, 10004],
+              ["2ln(10000)+1", "2ln(10001)+1", "2ln(10002)+1", "2ln(10003)+1", "2ln(10004)+1"],
+              {"includeExportEquation": true}
+            ]
+          }
+        },
+        {"actual": {"$ref": "logFit.ln.exportEquation"}, "expected": "2ln([x])+1"}
+      ]
+    },
+    {
+      "description": ["[statistics:export] Compare both functions for all seven imperfect fits with predictions rounded from 220 digits"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "steps": [
+        {
+          "let": "fit",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [[1, 2, 3, 5, 8], [1, 4, 8, 10, 22], {"includeExportEquation": true}]
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": [
+                {"$ref": "fit.linear"}, {"$ref": "fit.square"}, {"$ref": "fit.ln"}, {"$ref": "fit.exp"},
+                {"$ref": "fit.abx"}, {"$ref": "fit.axb"}, {"$ref": "fit.reciprocal"}
+              ],
+              "as": "model",
+              "value": {
+                "$call": "FuncValueListTools.valueList",
+                "args": [{"$ref": "model.exportEquation"}, {"$ref": "model.exportEquation"}, 4, 3, 7]
+              }
+            }
+          },
+          "expected": [
+            {"varList": ["4", "7"], "f": ["9.57142857143", "18.1428571429"], "g": ["9.57142857143", "18.1428571429"]},
+            {"varList": ["4", "7"], "f": ["8.76223776224", "18.034965035"], "g": ["8.76223776224", "18.034965035"]},
+            {"varList": ["4", "7"], "f": ["11.6930622304", "16.8869069537"], "g": ["11.6930622304", "16.8869069537"]},
+            {"varList": ["4", "7"], "f": ["6.34146830095", "19.6028509065"], "g": ["6.34146830095", "19.6028509065"]},
+            {"varList": ["4", "7"], "f": ["6.34146830095", "19.6028509065"], "g": ["6.34146830095", "19.6028509065"]},
+            {"varList": ["4", "7"], "f": ["8.86510824727", "19.5569932815"], "g": ["8.86510824727", "19.5569932815"]},
+            {"varList": ["4", "7"], "f": ["12.3738689726", "14.3636999526"], "g": ["12.3738689726", "14.3636999526"]}
+          ]
+        }
+      ]
+    },
+    {
+      "description": ["[statistics:export] Preserve the full high-precision origin for translated polynomial fits"],
+      "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
+      "steps": [
+        {
+          "let": "fit",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [["-1E215+1", "-1E215+2", "-1E215+3"], [1, 4, 9], {"includeExportEquation": true}]
+          }
+        },
+        {
+          "actual": {
+            "$call": "FuncValueListTools.valueList",
+            "args": [{"$ref": "fit.square.exportEquation"}, {"$ref": "fit.linear.exportEquation"}, "-1E215+1", 1, "-1E215+3"]
+          },
+          "expected": {
+            "varList": ["-1E+215", "-1E+215", "-1E+215"],
+            "f": ["1", "4", "9"],
+            "g": ["0.6666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667", "4.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667", "8.666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667"]
+          }
+        }
+      ]
     }
   ]
 }

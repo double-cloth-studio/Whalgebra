@@ -76,7 +76,7 @@ console.log(table.g);       // ["-2", "-1", "0", "1", "2"]
 
 ## 统计：StatisticsTools
 
-`statisticsCalc(listA,listB,functions)` 接收等长、非空的成对实数样本，不改写原数组。返回统计量及七种回归模型，数值字段均为字符串。
+`statisticsCalc(listA,listB,options)` 接收等长、非空的成对实数样本，不改写原数组。可选的 `options` 支持样本表达式调用的 `f`、`g` 和导出选项 `includeExportEquation`。返回统计量及七种回归模型，数值字段均为字符串。
 
 ```javascript
 const stats = StatisticsTools.statisticsCalc([1, 2, 3], [2, 4, 6]);
@@ -121,7 +121,7 @@ console.log(stats.linear.regressionEquation); // "2[x]"
 
 底层最小二乘拟合对设计矩阵直接做 Householder QR 分解，再回代求系数；按各列原始尺度检查秩，减少不同次幂量级差造成的误判。线性模型至少需要 2 个样本，二次模型至少需要 3 个样本，且设计矩阵须满列秩。`parameter` 顺序与表中的 a、b、c 一致；指数、幂模型在线性化空间拟合后还原参数，R² 在原始 y 尺度计算。
 
-二次模型先以第一个 x 为原点，将各点的偏移除以最大绝对偏移，再用缩放后的自变量拟合并计算预测值。这样可减轻 x 整体偏大且彼此接近时的数值相消。返回前将系数换回原始 x 坐标，方程仍可直接代入原始 x。所有 x 相同时设计矩阵秩不足。
+二次模型先以第一个 x 为原点，将各点的偏移除以最大绝对偏移，再用缩放后的自变量拟合并计算预测值。这样可减轻 x 整体偏大且彼此接近时的数值相消。显示系数会换回原始 x 坐标。所有 x 相同时设计矩阵秩不足。
 
 全零因变量也需要满足各模型的定义域及参数唯一性要求，不会无条件生成零系数。即使能够返回方程 `"0"`，因 y 的总离差为零，`R2` 仍为 `"error"`；例如 x 为 `[1,2,3]`、y 为 `[0,0,0]` 时，线性模型可返回零系数，而指数模型仍不适用。
 
@@ -131,6 +131,20 @@ const best = sample[sample.bestModel];
 if (best.R2 !== 'error') {
     console.log(best.regressionEquation);
 }
+```
+
+### 导出回归方程
+
+`parameter` 和 `regressionEquation` 按当前显示精度舍入。继续求值时，在第三个参数中指定 `includeExportEquation: true`，取对应模型的 `exportEquation`。默认省略此字段。请求导出但模型无法求解时，该字段为 `"error"`。统计结果页的两个导出按钮自动使用此选项。
+
+导出时保留精确系数，对近似系数按计算精度和舍入噪声清理尾差。线性和二次回归在横坐标偏移较大时保留 `x−首个样本值`，避免大数相消。一般指数模型的底数接近 1 时，使用等价的 `exp` 表达式保留增长率。所有导出式都接受原始 x 值。
+
+```javascript
+const fit = await WorkerTools.statisticsCalc(
+    [10000000, 10000001, 10000002], [1, 4, 9], {includeExportEquation: true}
+);
+const table = await WorkerTools.valueList(fit.square.exportEquation, "", 10000000, 1, 10000002);
+console.log(table.f); // ["1", "4", "9"]
 ```
 
 ## CalcTools.exec：同步格式化计算
