@@ -5510,7 +5510,9 @@
             }
 
             try {
-                const resultList = await WorkerTools.statisticsCalc(listA, listB, PageConfig.customFunctions);
+                const resultList = await WorkerTools.statisticsCalc(listA, listB, {
+                    ...PageConfig.customFunctions, includeExportEquation: true
+                });
                 if (requestId !== this.exeRequestId) {
                     return;
                 }
@@ -6388,14 +6390,14 @@
             if (!clickArea.children[0].classList.contains('_success_')) {
                 const exportTarget = func === 'export_0' ? '2_00' : '2_01';
 
-                const exportContent = PrintManager.mode1Results;
+                const exportEquation = PrintManager.mode1Results?.[this._currentRaModel]?.exportEquation;
 
-                if (exportContent === 'error' || exportContent[this._currentRaModel].regressionEquation === 'error') {
+                if (!exportEquation || exportEquation === 'error') {
                     HtmlTools.appendDOMs(clickArea, ['_failed_'], {mode: 'replace'});
                     clickArea.classList.add('Failed');
                     return;
                 }
-                const equation = MathPlus.calc(exportContent[this._currentRaModel].regressionEquation, {mode: 'syntaxCheck'})[1];
+                const equation = MathPlus.calc(exportEquation, {mode: 'syntaxCheck'})[1];
 
                 PageConfig.screenData = {[exportTarget]: equation};
                 HtmlTools.appendDOMs(

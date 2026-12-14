@@ -486,8 +486,11 @@
             if (list.includes('error')) {
                 return 'error';
             }
+            return Public._formatFunc(Public.idealizationToString(list, {printMode: 'algebra'}), mode, asX);
+        }
 
-            list = Public.idealizationToString(list, {printMode: 'algebra'});
+        /** 用已经按各自用途舍入的系数拼装方程，省略零项、单位系数等判断也使用这些字符串。 */
+        static _formatFunc(list, mode, asX = '[x]') {
             const a = list[0];
             const b = list[1];
             let result = '';

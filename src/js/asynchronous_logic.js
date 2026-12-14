@@ -1187,12 +1187,12 @@
          *   相同索引组成一个观测点。
          * @param {Array<ComplexNumber|string|number>} listB - 非空实数因变量样本；样本数量决定可拟合的
          *   回归阶数，传输后主线程中的数组仍保持可用。
-         * @param {{f?:string,g?:string}} [functions] - 本次样本表达式可调用的自定义函数。
+         * @param {{f?:string,g?:string,includeExportEquation?:boolean}} [options] - 样本可调用的函数及是否附带导出方程。
          * @returns {Promise<StatisticsAnalysisResult>} 与同步统计器完全同构的固定字段对象；所有七种
          *   回归模型即使不可计算也保留各自的 `RegressionModelResult` 占位结构。
          */
-        static statisticsCalc(listA, listB, functions) {
-            return this._dispatch('statisticsCalc', [listA, listB, functions]);
+        static statisticsCalc(listA, listB, options) {
+            return this._dispatch('statisticsCalc', [listA, listB, options]);
         }
 
         /**

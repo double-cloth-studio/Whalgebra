@@ -497,8 +497,11 @@
                     if (list.includes('error')) {
                         return 'error';
                     }
+                    return Public._formatFunc(Public.idealizationToString(list, {printMode: 'algebra'}), mode, asX);
+                }
 
-                    list = Public.idealizationToString(list, {printMode: 'algebra'});
+                /** 用已经按各自用途舍入的系数拼装方程，省略零项、单位系数等判断也使用这些字符串。 */
+                static _formatFunc(list, mode, asX = '[x]') {
                     const a = list[0];
                     const b = list[1];
                     let result = '';
@@ -6621,7 +6624,8 @@
              * @typedef {object} RegressionModelResult
              * @property {Array<string|'error'>} parameter - 按模型表达式顺序排列的参数；
              *   二参数模型为 `[a,b]`，二次模型为 `[a,b,c]`。无法求解的参数逐项使用 `error`。
-             * @property {string|'error'} regressionEquation - 可直接交给表达式解析器的回归方程字符串。
+             * @property {string|'error'} regressionEquation - 按显示精度格式化的回归方程。
+             * @property {string|'error'} [exportEquation] - 请求导出时生成的函数表达式，供后续计算使用。
              * @property {string|'error'} R2 - 在原始因变量量纲上计算并格式化的决定系数。
              * @property {'linear'|'square'|'ln'|'exp'|'abx'|'axb'|'reciprocal'} model - 模型标识，
              *   与统计结果对象中的属性名一致。
@@ -6869,11 +6873,12 @@
                  *   仅接受实数，至少需要 `power + 1` 个观测点才能建立满列秩设计矩阵。
                  * @param {Array<ComplexNumber|string|number>} listB - 与 `xᵢ` 同索引的实数因变量样本 `yᵢ`。
                  * @param {number} power - 非负整数多项式阶数；结果包含 `power + 1` 个从常数项到最高次项的系数。
+                 * @param {number} [acc] - 拟合使用的工作精度，默认沿用样本精度。
                  * @returns {Array<ComplexNumber>} 长度为 `power + 1` 的最小二乘系数 `[a₀,a₁,…]`，
                  *   按常数项到最高次项排列，使预测式为 `a₀ + a₁x + …`。
                  * @throws {Error} 数据不足、长度不一致、包含复数或设计矩阵不满列秩时抛出。
                  */
-                static _regressionAnalysis(listA, listB, power) {
+                static _regressionAnalysis(listA, listB, power, acc) {
                     if (listA.length <= power) {
                         throw new Error('[StatisticsTools] Insufficient number of parameters.');
                     }
@@ -6884,17 +6889,19 @@
                     const n = listA.length;
                     const m = power + 1;
                     const matrix = [];
-                    const columnScales = Array.from({length: m}, () => new BigNumber(0));
+                    const zero = new BigNumber(0, {acc});
+                    const one = new BigNumber(1, {acc});
+                    const columnScales = Array(m).fill(zero);
                     const {realPlus: plus, realMinus: minus, realTimes: times, realDivide: divide} = MathPlus;
 
                     // 递推构造 [1, x, …, x^power | y] 副本，直接分解设计矩阵，避免条件数平方。
                     for (let i = 0; i < n; i++) {
-                        const x = new ComplexNumber(listA[i]);
-                        const y = new ComplexNumber(listB[i]);
+                        const x = new ComplexNumber(listA[i], {acc});
+                        const y = new ComplexNumber(listB[i], {acc});
                         if (!x.onlyReal || !y.onlyReal) {
                             throw new Error('[StatisticsTools] Complex number appear in the input.');
                         }
-                        const row = [new BigNumber(1)];
+                        const row = [one];
                         for (let j = 1; j < m; j++) {
                             row.push(times(row[j - 1], x.re));
                         }
@@ -6909,7 +6916,7 @@
                     }
 
                     for (let k = 0; k < m; k++) {
-                        let normSquared = new BigNumber(0);
+                        let normSquared = zero;
                         for (let i = k; i < n; i++) {
                             normSquared = plus(normSquared, times(matrix[i][k], matrix[i][k]));
                         }
@@ -6923,7 +6930,7 @@
                         const first = matrix[k][k];
                         const diagonal = first.isNegative() ? norm : MathPlus.oppositeNumber(norm);
                         const head = minus(first, diagonal);
-                        const reflector = [new BigNumber(1)];
+                        const reflector = [one];
                         for (let i = k + 1; i < n; i++) {
                             reflector.push(divide(matrix[i][k], head));
                         }
@@ -6943,7 +6950,7 @@
                         }
                         matrix[k][k] = diagonal;
                         for (let i = k + 1; i < n; i++) {
-                            matrix[i][k] = new BigNumber(0);
+                            matrix[i][k] = zero;
                         }
                     }
 
@@ -7032,15 +7039,16 @@
                  * @param {function(ComplexNumber|string|number, Array<ComplexNumber|string|number>): ComplexNumber} func -
                  *   模型预测函数，参数依次为原始 `x` 和已求得的系数数组；返回值用于和 `originalListB` 比较。
                  * @param {ComplexNumber} ssTot - 原始因变量的离差平方和。
+                 * @param {number} [acc] - 最小二乘求解的工作精度。
                  * @returns {{parameter: Array<ComplexNumber|'error'>, R2: ComplexNumber|'error'}} 尚未格式化的回归结果；
                  *   `parameter` 含 `power + 1` 个按升幂排列的系数，求解失败时为等长 `error` 数组；`R2`
                  *   使用 `originalListB` 独立计算，因而参数可求而 R² 仍可能为 `error`，反之不会发生。
                  */
-                static _getRegressionInfo(listA, listB, power, originalListB, func, ssTot) {
+                static _getRegressionInfo(listA, listB, power, originalListB, func, ssTot, acc) {
                     const result = {};
 
                     try {
-                        result.parameter = StatisticsTools._regressionAnalysis(listA, listB, power);
+                        result.parameter = StatisticsTools._regressionAnalysis(listA, listB, power, acc);
                     } catch {
                         /** 为每个回归参数生成错误占位值。 */
                         result.parameter = Array.from({length: power + 1}, () => 'error');
@@ -7065,65 +7073,106 @@
                 }
 
                 /**
-                 * 同时平移自变量和因变量后拟合直线并计算 R²，避免大偏移放大拟合与残差的传播误差。
-                 *
+                 * 导出时保留精确实数，近似系数清除底噪并舍去末尾保护位，避免将拟合尾差写入函数。
                  * @private
-                 * @param {CenteredSamples} columnA - 自变量的平移结果。
-                 * @param {CenteredSamples} columnB - 因变量的平移结果。
-                 * @returns {{parameter:Array<ComplexNumber|'error'>,R2:ComplexNumber|'error'}} 原坐标下按常数项、一次项
-                 *   排列的系数及决定系数；拟合失败时保留 `_getRegressionInfo` 生成的错误占位。
+                 * @param {Array<ComplexNumber|'error'>} parameter - 尚未按显示精度舍入的回归系数。
+                 * @param {string} mode - 与 Public.funcToString 相同的方程类型。
+                 * @param {string} [asX] - 自变量或带括号的平移表达式。
+                 * @param {number} [targetAcc] - 舍去额外工作位后要恢复的计算精度。
+                 * @returns {string} 可保存为函数的表达式或错误占位。
                  */
-                static _getLinearRegressionInfo(columnA, columnB) {
-                    const {origin, offsets} = columnA;
-                    const {origin: originB, offsets: offsetsB, ssTot} = columnB;
-                    const result = this._getRegressionInfo(offsets, offsetsB, 1, offsetsB,
-                        (t, [a, b]) => MathPlus.plus(a, MathPlus.times(b, t)), ssTot
-                    );
-                    if (result.parameter[0] === 'error') {
-                        return result;
+                static _exportEquation(parameter, mode, asX, targetAcc) {
+                    if (parameter.includes('error')) {
+                        return 'error';
                     }
+                    const coefficients = parameter.map(({re}) => {
+                        const number = Public.cleanNoise(re);
+                        if (number.isZero() || number.noiseMag === -Infinity) {
+                            return number.toString({acc: targetAcc});
+                        }
 
-                    // 将 t = x - origin、y = originB + a + b*t 代入；先合并大项，再加局部截距。
-                    const [a, b] = result.parameter.map((value) => Public.zeroCorrect(value));
-                    result.parameter = [MathPlus.plus(MathPlus.minus(originB, MathPlus.times(b, origin)), a), b];
-                    return result;
+                        // 只在原始噪声范围内寻找短小数。候选值须额外消去一段尾零，
+                        // 避免噪声估计偏大时一并截短普通的非整数系数。
+                        const guard = Public.noiseMargin(targetAcc ?? number.acc);
+                        const acc = targetAcc ?? number.acc - guard;
+                        // 样本自身也可能带有尾差（例如 1/3）。升精后只在目标精度末尾尝试收短。
+                        const digits = Math.max(targetAcc ? acc - guard : 1, BigNumber.getMag(number) - number.noiseMag);
+                        if (digits < acc && digits > guard) {
+                            const rounded = new BigNumber(number, {acc: digits});
+                            if (BigNumber.decimalLengthBigInt(rounded.mantissa) <= digits - guard) {
+                                return rounded.toString();
+                            }
+                        }
+                        return number.toString({acc});
+                    });
+                    return Public._formatFunc(coefficients, mode, asX);
                 }
 
                 /**
-                 * 平移因变量，在平移和缩放后的自变量坐标中拟合二次曲线并计算 R²，最后将系数换回原坐标。
-                 *
+                 * 线性、二次模型各拟合一次。R²、显示和导出共用解出的系数，只在输出时分开处理。
                  * @private
-                 * @param {CenteredSamples} columnA - 自变量的平移结果。
-                 * @param {CenteredSamples} columnB - 因变量的平移结果。
-                 * @returns {{parameter:Array<ComplexNumber|'error'>,R2:ComplexNumber|'error'}} 原坐标下按常数项、一次项、
-                 *   二次项排列的系数及决定系数；拟合失败时保留 `_getRegressionInfo` 生成的错误占位。
+                 * @param {Array<ComplexNumber>} listA - 原始横坐标。
+                 * @param {CenteredSamples} columnA - 横坐标的平移结果。
+                 * @param {CenteredSamples} columnB - 纵坐标的平移结果。
+                 * @param {boolean} includeExportEquation - 是否附带用于函数求值的方程。
                  */
-                static _getQuadraticRegressionInfo(columnA, columnB) {
-                    const {origin, offsets} = columnA;
-                    const {origin: originB, offsets: offsetsB, ssTot} = columnB;
-                    const {max: scale} = this._getMaxAndMin(this._getAbsList(offsets));
-                    const scaledA = scale.isZero()
-                                    ? offsets
-                                    : this._changeInner(offsets, (x) => MathPlus.divide(x, scale));
-                    const result = this._getRegressionInfo(scaledA, offsetsB, 2, offsetsB,
-                        (t, [a, b, c]) => MathPlus.plus(a, MathPlus.times(t, MathPlus.plus(b, MathPlus.times(t, c)))),
-                        ssTot
-                    );
-                    if (result.parameter[0] === 'error') {
-                        return result;
-                    }
+                static _getPolynomialRegressions(listA, columnA, columnB, includeExportEquation) {
+                    const acc = Math.min(columnA.ssTot.acc, columnB.ssTot.acc);
+                    const workAcc = acc + 12;
+                    const extend = (value) => new ComplexNumber(value, {acc: workAcc});
+                    const originY = extend(columnB.origin);
+                    const y = columnB.offsets.map(extend);
 
-                    // 将 t = x / scale - origin / scale 代入并补回 originB；换算前清理系数底噪。
-                    const [a, b, c] = result.parameter.map((value) => Public.zeroCorrect(value));
-                    const shift = MathPlus.divide(MathPlus.minus(0, origin), scale);
-                    const cross = MathPlus.times(c, shift);
-                    const quadratic = MathPlus.divide(c, scale);
-                    result.parameter = [
-                        MathPlus.plus(MathPlus.plus(originB, MathPlus.times(shift, MathPlus.plus(b, cross))), a),
-                        MathPlus.divide(MathPlus.plus(b, MathPlus.times(2, cross)), scale),
-                        MathPlus.divide(quadratic, scale)
-                    ];
-                    return result;
+                    // 横坐标集中在远离零点的小区间时保留局部坐标，避免展开后再求值造成大数相消。
+                    const maxMagnitude = (list) => list.reduce(
+                        (max, value) => Math.max(max, BigNumber.getMag(value.re)), -Infinity
+                    );
+                    const offsetMag = maxMagnitude(columnA.offsets);
+                    const shifted = offsetMag < BigNumber.getMag(columnA.origin.re);
+                    // 只移动小数点，缩放不引入额外舍入。全零偏移仍交给求解器判秩。
+                    const magnitude = shifted ? offsetMag : maxMagnitude(listA);
+                    const pow = magnitude === -Infinity ? 0 : -magnitude;
+                    const x = (shifted ? columnA.offsets : listA).map((value) => new ComplexNumber(value, {acc: workAcc, pow}));
+                    const originX = extend(columnA.origin);
+                    const variable = includeExportEquation && shifted
+                        ? `(${Public._formatPowerFunc([MathPlus.oppositeNumber(originX.re).toString(), '1'], '[x]')})`
+                        : '[x]';
+
+                    const linear = this._getRegressionInfo(x, y, 1, y,
+                        (t, [a, b]) => MathPlus.plus(a, MathPlus.times(b, t)), columnB.ssTot, workAcc
+                    );
+                    const square = this._getRegressionInfo(x, y, 2, y,
+                        (t, [a, b, c]) => MathPlus.plus(a, MathPlus.times(t, MathPlus.plus(b, MathPlus.times(t, c)))),
+                        columnB.ssTot, workAcc
+                    );
+
+                    for (const model of [linear, square]) {
+                        if (model.parameter[0] === 'error') {
+                            continue;
+                        }
+                        const [a, b, c] = model.parameter.map((value) => Public.zeroCorrect(value));
+                        // 先撤销缩放，得到关于 x 或 x − originX 的系数。导出时保留该坐标。
+                        const coefficients = [MathPlus.plus(originY, a), new ComplexNumber(b, {pow})];
+                        if (model === square) {
+                            coefficients.push(new ComplexNumber(c, {pow: 2 * pow}));
+                        }
+                        if (includeExportEquation) {
+                            model.exportEquation = this._exportEquation(coefficients, 'powerFunc', variable, acc);
+                        }
+
+                        // 统计页始终展示原坐标下的展开式。先合并大项，再补回局部截距。
+                        if (shifted) {
+                            let factor = coefficients[1];
+                            if (model === square) {
+                                const cross = MathPlus.times(coefficients[2], originX);
+                                factor = MathPlus.minus(factor, cross);
+                                coefficients[1] = MathPlus.minus(factor, cross);
+                            }
+                            coefficients[0] = MathPlus.plus(MathPlus.minus(originY, MathPlus.times(factor, originX)), a);
+                        }
+                        model.parameter = coefficients.map((value) => new ComplexNumber(value, {acc}));
+                    }
+                    return {linear, square};
                 }
 
                 /**
@@ -7159,13 +7208,13 @@
                  *   等长。零值或负值会使部分对数/幂回归模型不可用，但不一定使全部统计失败。
                  * @param {Array<ComplexNumber|string|number>} listB - 因变量样本；必须非空且只含实数，元素按索引
                  *   与 `listA` 配对。样本数不足时高阶模型以 `error` 占位。
-                 * @param {{f?:string,g?:string}} [functions] - 本次样本表达式可调用的自定义函数。
+                 * @param {{f?:string,g?:string,includeExportEquation?:boolean}} [options] - 样本可调用的函数及是否附带导出方程。
                  * @returns {StatisticsAnalysisResult} 完整统计结果。所有直接数值字段均已转换为显示字符串；
                  *   模型不满足定义域、样本不足或设计矩阵不满列秩时，不删除模型字段，而是在对应
                  *   `parameter`、`regressionEquation`、`R2` 中保留 `error`，便于 UI 使用固定结构渲染。
                  * @throws {Error} 数据长度不一致、包含复数或不足以拟合时抛出。
                  */
-                static statisticsCalc(listA, listB, {f, g} = {}) {
+                static statisticsCalc(listA, listB, {f, g, includeExportEquation = false} = {}) {
                     if (listA.length !== listB.length) {
                         throw new Error('[StatisticsTools] Data mismatch.');
                     }
@@ -7237,32 +7286,21 @@
                         R2: 'error'
                     };
 
-                    const twoParamModels = ['linear', 'ln', 'axb', 'exp', 'abx', 'reciprocal'];
                     if ((!statesA.positive && !statesA.negative && statesA.zero) || listA.length === 1) {
-                        twoParamModels.forEach((key) => {
-                            result[key] = {
-                                parameter: ['error', 'error'],
-                                regressionEquation: 'error',
-                                R2: 'error',
-                                model: key
-                            };
-                        });
-
-                        result.square = {
-                            parameter: ['error', 'error', 'error'],
-                            regressionEquation: 'error',
-                            R2: 'error',
-                            model: 'square'
-                        };
-
+                        for (const key of ['linear', 'ln', 'axb', 'exp', 'abx', 'reciprocal', 'square']) {
+                            result[key] = structuredClone(errorWith2parameter);
+                            result[key].model = key;
+                            if (includeExportEquation) {
+                                result[key].exportEquation = 'error';
+                            }
+                        }
+                        result.square.parameter.push('error');
                         return result;
                     }
 
                     const ssTotB = columnB.ssTot;
 
-                    result.linear = this._getLinearRegressionInfo(columnA, columnB);
-
-                    result.square = this._getQuadraticRegressionInfo(columnA, columnB);
+                    Object.assign(result, this._getPolynomialRegressions(listA, columnA, columnB, includeExportEquation));
                     result.bestModel = this._findBestModel(result, 'square');
 
                     // 对数模型 y=a+b·ln(x) 要求所有 x>0。
@@ -7334,6 +7372,10 @@
                                     parameter: [result.exp.parameter[0], midABX],
                                     R2: result.exp.R2
                                 };
+                                // 底数接近 1 时，先算 exp(p1) 会损失 p1 的有效位，随后乘方会放大误差。
+                                if (includeExportEquation && BigNumber.getMag(p1.re) < -Public.noiseMargin(p1.acc)) {
+                                    result.abx.exportEquation = this._exportEquation(result.exp.parameter, 'expFunc');
+                                }
                             } catch {
                                 result.abx = structuredClone(errorWith2parameter);
                             }
@@ -7356,10 +7398,11 @@
 
                     for (let key in result) {
                         if (Public.typeOf(result[key]) === 'object') {
-                            result[key].regressionEquation = Public.funcToString(
-                                result[key].parameter,
-                                ['linear', 'square'].includes(key) ? 'powerFunc' : `${key}Func`
-                            );
+                            const mode = ['linear', 'square'].includes(key) ? 'powerFunc' : `${key}Func`;
+                            result[key].regressionEquation = Public.funcToString(result[key].parameter, mode);
+                            if (includeExportEquation) {
+                                result[key].exportEquation ??= this._exportEquation(result[key].parameter, mode);
+                            }
                             result[key].R2 = Public.idealizationToString(result[key].R2);
                             result[key].parameter = Public.idealizationToString(result[key].parameter);
                             result[key].model = key;
@@ -9932,12 +9975,12 @@
                  *   相同索引组成一个观测点。
                  * @param {Array<ComplexNumber|string|number>} listB - 非空实数因变量样本；样本数量决定可拟合的
                  *   回归阶数，传输后主线程中的数组仍保持可用。
-                 * @param {{f?:string,g?:string}} [functions] - 本次样本表达式可调用的自定义函数。
+                 * @param {{f?:string,g?:string,includeExportEquation?:boolean}} [options] - 样本可调用的函数及是否附带导出方程。
                  * @returns {Promise<StatisticsAnalysisResult>} 与同步统计器完全同构的固定字段对象；所有七种
                  *   回归模型即使不可计算也保留各自的 `RegressionModelResult` 占位结构。
                  */
-                static statisticsCalc(listA, listB, functions) {
-                    return this._dispatch('statisticsCalc', [listA, listB, functions]);
+                static statisticsCalc(listA, listB, options) {
+                    return this._dispatch('statisticsCalc', [listA, listB, options]);
                 }
 
                 /**
@@ -15510,7 +15553,9 @@
                     }
 
                     try {
-                        const resultList = await WorkerTools.statisticsCalc(listA, listB, PageConfig.customFunctions);
+                        const resultList = await WorkerTools.statisticsCalc(listA, listB, {
+                            ...PageConfig.customFunctions, includeExportEquation: true
+                        });
                         if (requestId !== this.exeRequestId) {
                             return;
                         }
@@ -16388,14 +16433,14 @@
                     if (!clickArea.children[0].classList.contains('_success_')) {
                         const exportTarget = func === 'export_0' ? '2_00' : '2_01';
 
-                        const exportContent = PrintManager.mode1Results;
+                        const exportEquation = PrintManager.mode1Results?.[this._currentRaModel]?.exportEquation;
 
-                        if (exportContent === 'error' || exportContent[this._currentRaModel].regressionEquation === 'error') {
+                        if (!exportEquation || exportEquation === 'error') {
                             HtmlTools.appendDOMs(clickArea, ['_failed_'], {mode: 'replace'});
                             clickArea.classList.add('Failed');
                             return;
                         }
-                        const equation = MathPlus.calc(exportContent[this._currentRaModel].regressionEquation, {mode: 'syntaxCheck'})[1];
+                        const equation = MathPlus.calc(exportEquation, {mode: 'syntaxCheck'})[1];
 
                         PageConfig.screenData = {[exportTarget]: equation};
                         HtmlTools.appendDOMs(
