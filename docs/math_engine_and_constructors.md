@@ -71,7 +71,9 @@ console.log(new BigNumber("12.34", { acc: 30 }).valueOf()); // [-2, 1234n, 30]
 console.log(new BigNumber("3.14159265").toString({ acc: 5 })); // "3.1416"
 ```
 
-常用实例方法：`isZero()`、`isPositive()`、`isNegative()`、`toString()`、`valueOf()`。数量级通过静态方法 `BigNumber.getMag(value)` 获取，零返回 `-Infinity`；`BigNumber.decimalLengthBigInt(n)` 返回整数绝对值的十进制位数（零为 1），`BigNumber.pow10(n)` 返回非负整数次的 `10n` 幂。
+常用实例方法包括 `isZero()`、`isPositive()`、`isNegative()`、`isInteger()`、`toString()` 和 `valueOf()`。`isInteger()` 优先检查原分数的分子能否被分母整除。没有原分数时，它只检查当前十进制值，不做噪声校正。
+
+数量级通过静态方法 `BigNumber.getMag(value)` 获取，零返回 `-Infinity`；`BigNumber.decimalLengthBigInt(n)` 返回整数绝对值的十进制位数（零为 1），`BigNumber.pow10(n)` 返回非负整数次的 `10n` 幂。
 
 `BigNumber.approximateConstant(tuple, acc)` 从内部元组构造实数。它以元组原始指数减一作为初始 `noiseMag`，构造时再计入目标精度造成的舍入噪声。
 

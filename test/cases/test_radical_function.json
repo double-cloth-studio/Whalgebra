@@ -528,6 +528,122 @@
     },
     {
       "description": [
+        "[radical:rational-rounding] Reject a fractional index just above one (36 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "4",
+        "1+1/(3E32)"
+      ],
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:rational-rounding] Reject a fractional index just above one (220 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
+      "coeffs": [
+        "4",
+        "1+1/(3E216)"
+      ],
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:rational-rounding] Check divisibility before returning a zero root (36 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "0",
+        "1-1/(3E37)"
+      ],
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:rational-rounding] Reject a fractional index with an integral decimal approximation (220 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 220,
+        "outputAccuracy": 100
+      },
+      "coeffs": [
+        "4",
+        "1+1/(3E221)"
+      ],
+      "expected": {
+        "error": "[RadicalFunctionTools] n can only be a positive integer."
+      }
+    },
+    {
+      "description": [
+        "[radical:rational-rounding] Accept an unreduced fraction with zero remainder (36 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "0",
+        "(1E36+1/3)*6/2"
+      ],
+      "expected": {
+        "z": "0",
+        "n": "3E+36",
+        "formula": "0",
+        "kRange": [
+          "0",
+          "0"
+        ],
+        "numericalResults": [
+          "0"
+        ],
+        "overflow": false
+      }
+    },
+    {
+      "description": [
+        "[radical:rational-rounding] Correct an approximate logarithm without an exact fraction (36 digits)"
+      ],
+      "calcConfig": {
+        "globalCalcAccuracy": 36,
+        "outputAccuracy": 12
+      },
+      "coeffs": [
+        "0",
+        "log(2,8)"
+      ],
+      "expected": {
+        "z": "0",
+        "n": "3",
+        "formula": "0",
+        "kRange": [
+          "0",
+          "0"
+        ],
+        "numericalResults": [
+          "0"
+        ],
+        "overflow": false
+      }
+    },
+    {
+      "description": [
         "[radical:integer-noise] 精确小于 1 的根次不能因降精变成整数而被接受（36 位）"
       ],
       "coeffs": [

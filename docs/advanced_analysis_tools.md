@@ -49,6 +49,8 @@ console.log(analysis.range);        // ["-1", "+inf"]
 
 `radicalFunctionAnalysis(z,n,functions)` 求正整数次复根，返回 `z`、`n`、`formula`、`kRange`、`numericalResults`、`overflow`。
 
+若次数保留了[原分数](./mathplus_functions.md#四则运算中的精确分数)，分子必须能被分母整除，且商必须为正。普通档下，`1/3*6` 可作为次数 `2`，`1+1/(3E32)` 则会报错，即使被开方数为零也一样。
+
 ```javascript
 const roots = RadicalFunctionTools.radicalFunctionAnalysis(1, 2);
 console.log(roots.numericalResults); // ["1", "-1"]

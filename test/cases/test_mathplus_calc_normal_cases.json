@@ -7688,6 +7688,174 @@
   },
   {
     "description": [
+      "[rational-rounding] Round down just below one (36 digits)"
+    ],
+    "coeffs": [
+      "floor(1-1/(3E32))",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "floor(1-1/(3E32))"
+    }
+  },
+  {
+    "description": [
+      "[rational-rounding] Round up just above one (36 digits)"
+    ],
+    "coeffs": [
+      "ceil(1+1/(3E32))",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "2",
+      "expr": "ceil(1+1/(3E32))"
+    }
+  },
+  {
+    "description": [
+      "[rational-rounding] Round down just below one (220 digits)"
+    ],
+    "coeffs": [
+      "floor(1-1/(3E216))",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "floor(1-1/(3E216))"
+    }
+  },
+  {
+    "description": [
+      "[rational-rounding] Round up just above one (220 digits)"
+    ],
+    "coeffs": [
+      "ceil(1+1/(3E216))",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "2",
+      "expr": "ceil(1+1/(3E216))"
+    }
+  },
+  {
+    "description": [
+      "[rational-rounding] Round both signed components independently (36 digits)"
+    ],
+    "coeffs": [
+      "floor((1-1/(3E32))+(-1-1/(3E32))*[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-2[i]",
+      "expr": "floor((1-1/(3E32))+(-1-1/(3E32))*[i])"
+    }
+  },
+  {
+    "description": [
+      "[rational-rounding] Use the original sign when rounding toward zero (220 digits)"
+    ],
+    "coeffs": [
+      "ceil(-1+1/(3E216))",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "ceil(-1+1/(3E216))"
+    }
+  },
+  {
+    "description": [
+      "[rational-rounding] Round below minus one even when the decimal is integral (36 digits)"
+    ],
+    "coeffs": [
+      "floor(-(1+1/(3E37)))",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-2",
+      "expr": "floor(-(1+1/(3E37)))"
+    }
+  },
+  {
+    "description": [
+      "[rational-rounding] Round above one even when the decimal is integral (220 digits)"
+    ],
+    "coeffs": [
+      "ceil(1+1/(3E221))",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "2",
+      "expr": "ceil(1+1/(3E221))"
+    }
+  },
+  {
+    "description": [
+      "[rational-rounding] Keep the low digit of a large rounded integer in later subtraction (36 digits)"
+    ],
+    "coeffs": [
+      "ceil(1E36+1/3)-1E36",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1",
+      "expr": "ceil(1E36+1/3)-1E36"
+    }
+  },
+  {
+    "description": [
+      "[rational-rounding] Do not adjust a divisible numerator (36 digits)"
+    ],
+    "coeffs": [
+      "floor((1E36+1/3)*6/2)-3E36",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1",
+      "expr": "floor((1E36+1/3)*6/2)-3E36"
+    }
+  },
+  {
+    "description": [
+      "[rational-rounding] Evaluate the factorial to the right of a pole (36 digits)"
+    ],
+    "coeffs": [
+      "(-1+1/(3E32))!",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "3E+32",
+      "expr": "(-1+1/(3E32))!"
+    }
+  },
+  {
+    "description": [
+      "[rational-rounding] Evaluate gamma to the left of a pole after decimal rounding (220 digits)"
+    ],
+    "coeffs": [
+      "[gamma](-1-1/(3E221))",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "3E+221",
+      "expr": "[gamma](-1-1/(3E221))"
+    }
+  },
+  {
+    "description": [
       "[floor:noise] Preserve an exact value just below one (36 digits)"
     ],
     "coeffs": [
