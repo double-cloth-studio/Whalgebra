@@ -1,3 +1,25 @@
+/** 对同一 Worker 连续派发计算和环境更新，再核对下一次计算。 */
+export async function verifyWorkerExecDefaults(tools, cases) {
+    if (!Array.isArray(cases) || !cases.length) {
+        throw new Error('Missing Worker exec cases.');
+    }
+    const [calcAcc, outputAcc, printMode] = await Promise.all([
+        tools.getCalcAccuracy(), tools.getOutputAccuracy(), tools.getPrintMode()
+    ]);
+    try {
+        for (const {expr, initial, options, next, expected, expectedNext} of cases) {
+            await tools.initEnv(initial);
+            const [first] = await Promise.all([tools.exec(expr, options), tools.initEnv(next)]);
+            const subsequent = await tools.exec(expr);
+            if (first.result !== expected || subsequent.result !== expectedNext) {
+                throw new Error(`Expected ${expected} then ${expectedNext} for ${expr}, got ${first.result} then ${subsequent.result}.`);
+            }
+        }
+    } finally {
+        await tools.initEnv({calcAcc, outputAcc, printMode});
+    }
+}
+
 /** 在计算器页面执行 Worker 与虚拟滚动生命周期的浏览器回归检查。 */
 export async function runLifecycleRegressions() {
     const results = {};
@@ -40,6 +62,14 @@ export async function runLifecycleRegressions() {
     await run('Worker 正常计算', async () => {
         const response = await WorkerTools.exec('2+3');
         check(String(response.result) === '5', '计算结果为 ' + response.result);
+    });
+
+    await run('Worker exec keeps the defaults at receipt', async () => {
+        const response = await fetch(new URL('../cases/test_worker_exec.json', import.meta.url));
+        if (!response.ok) {
+            throw new Error(`Failed to load Worker exec cases (HTTP ${response.status}).`);
+        }
+        await verifyWorkerExecDefaults(WorkerTools, await response.json());
     });
 
     await run('数表采样软取消后继续使用原 Worker', async () => {

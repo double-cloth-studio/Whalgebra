@@ -12,7 +12,7 @@ npm run benchmark     # 服务启动和字体传输
 node --test test/node/browser_suites.test.js
 ```
 
-`npm test` 会进入 `test/node/` 并运行 `node --test`，由 Node 自动发现 `*.test.js`，Windows 和 Linux 使用同一条命令。已加入全量运行的 JSON 用例由浏览器执行器在 Node 中执行。计算核心从 `dist/Whalgebra.html` 抽取，在 Node vm 中运行，`WorkerTools` 使用同步替身。真实 Worker、DOM 和界面交互在浏览器中验证。
+`npm test` 会进入 `test/node/` 并运行 `node --test`，由 Node 自动发现 `*.test.js`，Windows 和 Linux 使用同一条命令。已加入全量运行的 JSON 用例由浏览器执行器在 Node 中执行。计算核心从 `dist/Whalgebra.html` 抽取，在 Node vm 中运行，`WorkerTools` 默认使用同步替身。真实 Worker、DOM 和界面交互在浏览器中验证。
 
 覆盖范围包括：
 
@@ -28,6 +28,7 @@ node --test test/node/browser_suites.test.js
 - `distribution.test.js` 在系统临时目录重新生成部署文件并逐一比对。 `project_files.test.js` 验证外围页面引用、表单 API 与文档相对链接和标题锚点。
 - `tool_ui.test.js` 使用轻量 DOM 替身检查请求超时、失败重连、重复提交、覆盖确认、设置保存与恢复和批量日志滚动。
 - `test_runner.test.js` 覆盖清单读取失败后的重试、无效用例、配置恢复、同一计算核心的并发运行限制及步骤断言。
+- `worker_exec.test.js` 在独立的 vm 中运行发行版生成的 Worker 脚本，用微任务保证配置更新先于计算计时器执行。它与浏览器生命周期回归共用 [Worker 并发用例](./cases/test_worker_exec.json)，检查当前任务、后续任务和单次显式选项的计算精度、输出精度与复数显示模式。
 
 实时预览的请求作废、子屏幕提交的重复执行与取消、浮层关闭顺序等界面行为仍需浏览器人工检查，详见[界面与交互](../docs/ui_and_interaction.md#修改后的人工检查)。
 

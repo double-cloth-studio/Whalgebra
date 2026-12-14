@@ -29,7 +29,7 @@ function attachWorkerToolsShim(sandbox) {
 }
 
 // 构建一个可作为测试工作台 iframe.contentWindow 使用的计算核心沙箱。
-export async function createCalcCoreWindow() {
+export async function createCalcCoreWindow({Worker} = {}) {
     const html = await readFile(path.join(PROJECT_ROOT, "dist", "Whalgebra.html"), "utf8");
     // 计算核心运行时依赖的部分宿主全局。Node 已内置这些实现，直接注入沙箱即可，
     // 保持与浏览器一致的行为（例如统计回归里用 structuredClone 深拷贝矩阵）。
@@ -40,6 +40,11 @@ export async function createCalcCoreWindow() {
     for (const id of CORE_SCRIPT_IDS) {
         vm.runInContext(extractScript(html, id), sandbox, {filename: `${id}.js`});
     }
-    attachWorkerToolsShim(sandbox);
+    if (Worker) {
+        Object.assign(sandbox, {Worker, Blob, URL});
+        vm.runInContext(extractScript(html, "asynchronous_logic"), sandbox, {filename: "asynchronous_logic.js"});
+    } else {
+        attachWorkerToolsShim(sandbox);
+    }
     return sandbox;
 }

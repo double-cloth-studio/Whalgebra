@@ -43,7 +43,9 @@ console.log(r.result); // "1.4142136[toPolar]0.78539816"
 
 前三个方法的最后一个参数可省略，传入 `{f, g}` 时仅供本次任务的输入表达式使用。统计接口还可在同一对象中传入 `includeExportEquation: true`，获取供计算使用的[导出回归方程](./advanced_analysis_tools.md#导出回归方程)。数表的范围表达式使用本次传入的 `f`、`g`。
 
-配置接口包括 `setCalcAccuracy` / `getCalcAccuracy`、`setOutputAccuracy` / `getOutputAccuracy`、`setPrintMode` / `getPrintMode`，均返回 Promise。直接调用 setter 只修改当前 Worker，重启后仍以主线程 `CalcConfig` 为准。应用默认值从 `CalcConfig` 设置；单次表达式计算优先使用 `exec` 选项。
+配置接口包括 `setCalcAccuracy` / `getCalcAccuracy`、`setOutputAccuracy` / `getOutputAccuracy`、`setPrintMode` / `getPrintMode`，均返回 Promise。直接调用 setter 或 `initEnv` 只修改当前 Worker，重启后仍以主线程 `CalcConfig` 为准。
+
+Worker 收到 `exec` 请求时，按当时的默认配置补齐省略的 `calcAcc`、`outputAcc` 和 `printMode`，显式传入的选项优先。即使任务正在让出事件循环等待取消消息，之后收到的配置更新也只影响后续任务。
 
 ## 超时、取消与恢复
 
