@@ -420,12 +420,11 @@
         /**
          * 仅拼装已经格式化的系数字符串，避免各模型重复解析和修正系数。
          *
-         * @private
          * @param {string[]} strList - 按常数项到最高次项排列的系数字符串。
          * @param {string} asX - 自变量词元或子表达式。
          * @returns {string} 多项式表达式。
          */
-        static _formatPowerFunc(strList, asX) {
+        static formatPowerFunc(strList, asX) {
             let result = '';
             let firstNoneZero = false;
             for (let i = strList.length - 1; i >= 0; i--) {
@@ -498,11 +497,11 @@
             switch (mode) {
                 // 多项式：aₙxⁿ + ... + a₁x + a₀。
                 case 'powerFunc':
-                    return Public._formatPowerFunc(list, asX);
+                    return Public.formatPowerFunc(list, asX);
 
                 // 对数多项式：以 ln(x) 代替变量。
                 case 'lnFunc':
-                    return Public._formatPowerFunc(list, `ln(${asX})`);
+                    return Public.formatPowerFunc(list, `ln(${asX})`);
 
                 // 指数模型：a·exp(bx)。
                 case 'expFunc':
@@ -512,7 +511,7 @@
                     if (b === '0') {
                         return a;
                     }
-                    return Public._formatPowerFunc(['0', a], `exp(${Public._formatPowerFunc(['0', b], asX)})`);
+                    return Public.formatPowerFunc(['0', a], `exp(${Public.formatPowerFunc(['0', b], asX)})`);
 
                 // 指数模型：a·b^x。
                 case 'abxFunc':
@@ -546,7 +545,7 @@
                     } else {
                         result += `${asX}^(${b})`;
                     }
-                    return Public._formatPowerFunc(['0', a], result);
+                    return Public.formatPowerFunc(['0', a], result);
 
                 // 反比例模型：a + b/x。
                 case 'reciprocalFunc':

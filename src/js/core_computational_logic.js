@@ -4917,9 +4917,10 @@
             return re === value.re && im === value.im ? value : new ComplexNumber([re, im], {acc});
         }
 
-        /** 分析工具保留已编译的范围、系数和样本表达式，用于复核疑似零值。 */
-        static _analysisInput(rpn, context) {
-            return MathPlus._verifyOperand(MathPlus.evalRPN(rpn, context), rpn, context);
+        /** 分析输入的整条表达式及其内部操作数共用同一复核开关。 */
+        static _analysisInput(rpn, context, verify = true) {
+            const value = MathPlus.evalRPN(rpn, context, verify);
+            return verify ? MathPlus._verifyOperand(value, rpn, context) : value;
         }
 
         /**
@@ -4931,7 +4932,7 @@
          * @param {string|{expr:string,rpn:Array<object>}} [context.f] - `f` 的表达式或编译结果。
          * @param {string|{expr:string,rpn:Array<object>}} [context.g] - `g` 的表达式或编译结果。
          * @param {number} [context.acc=CalcConfig.globalCalcAccuracy] - 解析操作数与自定义函数时采用的有效位数。
-         * @param {boolean} [verify=true] - 内部升精复核时关闭重复检查。
+         * @param {boolean} [verify=true] - 是否对可疑操作数升精复核，传递给嵌套的自定义函数。
          * @returns {ComplexNumber} 表达式的数值。
          * @throws {Error} 变量或函数未定义、发生循环调用或运算失败时抛出。
          */
@@ -5669,12 +5670,14 @@
             listB = [...listB];
 
             const functions = {f, g};
+            // 最高精度的统计样本直接按当前舍入噪声判零，避免整式或子表达式翻倍重算。
+            const verifySamples = CalcConfig.globalCalcAccuracy < CalcConfig.MAX_GLOBAL_CALC_ACCURACY;
             for (let i = 0; i < listA.length; i++) {
                 if (typeof listA[i] === 'string') {
-                    listA[i] = MathPlus._analysisInput(MathPlus.compile(listA[i]).rpn, functions);
+                    listA[i] = MathPlus._analysisInput(MathPlus.compile(listA[i]).rpn, functions, verifySamples);
                 }
                 if (typeof listB[i] === 'string') {
-                    listB[i] = MathPlus._analysisInput(MathPlus.compile(listB[i]).rpn, functions);
+                    listB[i] = MathPlus._analysisInput(MathPlus.compile(listB[i]).rpn, functions, verifySamples);
                 }
             }
             for (let i = 0; i < listA.length; i++) {
