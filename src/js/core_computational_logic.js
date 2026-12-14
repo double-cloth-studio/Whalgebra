@@ -5577,7 +5577,7 @@
             const x = (shifted ? columnA.offsets : listA).map((value) => new ComplexNumber(value, {acc: workAcc, pow}));
             const originX = extend(columnA.origin);
             const variable = includeExportEquation && shifted
-                ? `(${Public._formatPowerFunc([MathPlus.oppositeNumber(originX.re).toString(), '1'], '[x]')})`
+                ? `(${Public.formatPowerFunc([MathPlus.oppositeNumber(originX.re).toString(), '1'], '[x]')})`
                 : '[x]';
 
             const linear = this._getRegressionInfo(x, y, 1, y,
@@ -6094,7 +6094,7 @@
 
         /**
          * 回代并重构系数检查解析根；相消导致精度不足时提高工作精度重算。
-         * 工作精度按倍增提升至全局上限，随系数与公式常量传递，不修改全局配置。
+         * 初始精度为 36 位时直接升至上限，其他精度逐轮倍增。只调整工作精度，不修改全局配置。
          * 达到上限仍未通过校验时警告一次，标记为不可靠的候选根只供诊断。
          * @private
          * @param {Array<ComplexNumber|string|number>} list - 按降幂排列的系数。
@@ -6105,6 +6105,7 @@
         static _solveWithPrecisionCheck(list, solve, recompute) {
             const coeffs = list.map((value) => new ComplexNumber(value));
             const acc = Math.min(...coeffs.map((value) => value.acc));
+            const maxAcc = CalcConfig.MAX_GLOBAL_CALC_ACCURACY;
             const requiredDigits = Math.max(1, Math.min(acc - 8, Math.floor(acc * 0.9)));
             let workAcc = acc;
 
@@ -6113,7 +6114,7 @@
                 const workCoeffs = values.map(value => new ComplexNumber(value, {acc: workAcc}));
                 let roots = workCoeffs[0].isZero() ? [] : solve(workCoeffs);
                 let reliable = PowerFunctionTools._checkRoots(workCoeffs, roots, requiredDigits);
-                const atLimit = workAcc >= CalcConfig.MAX_GLOBAL_CALC_ACCURACY;
+                const atLimit = workAcc >= maxAcc;
 
                 // 解析式相消可能损失小根的有效位。仅对完整的单根组做一次牛顿校正，仍须通过原校验。
                 if (!reliable && atLimit && roots.filter(root => root !== null).length === list.length - 1) {
@@ -6145,7 +6146,7 @@
 
                     return result;
                 }
-                workAcc = Math.min(CalcConfig.MAX_GLOBAL_CALC_ACCURACY, workAcc * 2);
+                workAcc = acc === 36 ? maxAcc : Math.min(maxAcc, workAcc * 2);
             }
         }
 
