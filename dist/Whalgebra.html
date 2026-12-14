@@ -5004,16 +5004,21 @@
                 }
 
                 /**
-                 * 计算 x 的正切。
-                 * - 该方法通过基本三角恒等式 tan(x) = sin(x) / cos(x) 进行计算，并返回主值。
-                 * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 以弧度表示的实数或复数角；
-                 *   通过 `sin(x) / cos(x)` 计算，余弦为零或数值修正后为零时函数未定义。
-                 * @returns {ComplexNumber} 代表 tan(x) 结果的 ComplexNumber 实例。
-                 * @throws {Error} 如果 cos(x) 为 0（此时 tan(x) 在数学上是未定义的），
-                 * 底层的 `divide` 方法将抛出一个“除以零”的错误。
+                 * 计算正切。实数使用正弦与余弦之商，复数通过旋转复用双曲正切。
+                 * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 以弧度表示的实数或复数角。
+                 * @returns {ComplexNumber} tan(x)。
+                 * @throws {Error} 余弦为零时抛出除零错误。
                  */
                 static tan(x) {
                     const input = MathPlus._complexInput(x);
+                    if (!input.onlyReal) {
+                        // tan(z) = -i·th(iz)，避免大虚部下复正弦与复余弦相除时实部分子相消。
+                        const rotated = MathPlus.th(new ComplexNumber([
+                            MathPlus.oppositeNumber(input.im), input.re
+                        ]));
+                        return new ComplexNumber([rotated.im, MathPlus.oppositeNumber(rotated.re)]);
+                    }
+
                     const sinAngle = MathPlus.sin(input);
                     const cosAngle = Public.zeroCorrect(MathPlus.cos(input), sinAngle);
 
@@ -5295,8 +5300,7 @@
                 }
 
                 /**
-                 * 计算双曲正切。
-                 * 小参数使用 sinh(x)/cosh(x)，其余使用指数等价公式。
+                 * 分别计算双曲正切的实部与虚部，使用平方和作分母。
                  *
                  * @param {string|number|bigint|BigNumber|ComplexNumber|Array} x - 实数或复数自变量；
                  *   分母为零的复数点会被拒绝。
@@ -5306,21 +5310,46 @@
                     const input = MathPlus._complexInput(x);
                     const acc = input.acc;
                     const workAcc = acc + 6;
-                    const workInput = MathPlus._complexInput(input, workAcc);
+                    const {re, im} = MathPlus._complexInput(input, workAcc);
+                    const one = new BigNumber(1n, {acc: workAcc});
+                    let sinh, cosh, scaleSquared;
 
-                    if (Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im)) < -1) {
-                        return new ComplexNumber(MathPlus.divide(MathPlus.sh(workInput), MathPlus.ch(workInput)), {acc});
+                    if (BigNumber.getMag(re) < -1) {
+                        // 极小实部会使指数舍入为 1，用双曲正弦级数保留到虚轴的距离。
+                        [sinh, cosh] = MathPlus._realSinhCosh(re);
+                        scaleSquared = one;
+                    } else {
+                        // 令 q = exp(-2|x|)，将 sinh(x)、cosh(x) 同乘 2exp(-|x|)，避免正指数溢出。
+                        const negative = re.isNegative();
+                        const factor = new BigNumber(negative ? 2n : -2n, {acc: workAcc});
+                        const q = MathPlus.exp(MathPlus.realTimes(re, factor)).re;
+                        sinh = negative ? MathPlus.realMinus(q, one) : MathPlus.realMinus(one, q);
+                        cosh = MathPlus.realPlus(one, q);
+                        scaleSquared = MathPlus.realTimes(new BigNumber(4n, {acc: workAcc}), q);
                     }
 
-                    const one = [0, 1n, workAcc];
+                    if (input.onlyReal) {
+                        return new ComplexNumber(MathPlus.realDivide(sinh, cosh), {acc});
+                    }
 
-                    // 实部为正时用 (1 - exp(-2x)) / (1 + exp(-2x))，避免中间指数溢出。
-                    const useNegativeExponent = input.re.isPositive();
-                    const mid = MathPlus.exp(MathPlus.times([0, useNegativeExponent ? -2n : 2n, workAcc], workInput));
-                    return new ComplexNumber(MathPlus.divide(
-                        useNegativeExponent ? MathPlus.minus(one, mid) : MathPlus.plus(mid, [0, -1n, workAcc]),
-                        Public.zeroCorrect(MathPlus.plus(mid, one), mid, one)
-                    ), {acc});
+                    // th(x+iy) = (sinh(x)cosh(x) + i sin(y)cos(y)) / (sinh²(x) + cos²(y))。
+                    const cos = MathPlus.cos(im).re;
+                    if (cos.isZero()) {
+                        // 此时为 coth(x)，直接相除可保留任意小的非零偏移，x = 0 仍报除零。
+                        return new ComplexNumber(MathPlus.realDivide(cosh, sinh), {acc});
+                    }
+
+                    // 分子、分母同乘缩放因子的平方。若 sinh² 低于分母的工作精度，避免将极小实部平方至下溢。
+                    const scaledCos = MathPlus.realTimes(scaleSquared, cos);
+                    const cosTerm = MathPlus.realTimes(scaledCos, cos);
+                    const squareBound = 2 * (Math.max(BigNumber.getMag(sinh), sinh.noiseMag) + 1);
+                    const denominator = squareBound <= BigNumber.getMag(cosTerm) - workAcc
+                                        ? MathPlus._withNoise(cosTerm, squareBound)
+                                        : MathPlus.realPlus(MathPlus.realTimes(sinh, sinh), cosTerm);
+                    return new ComplexNumber([
+                        MathPlus.realDivide(MathPlus.realTimes(sinh, cosh), denominator),
+                        MathPlus.realDivide(MathPlus.realTimes(scaledCos, MathPlus.sin(im).re), denominator)
+                    ], {acc});
                 }
 
                 /**
