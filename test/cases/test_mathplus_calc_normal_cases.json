@@ -8575,5 +8575,257 @@
       "result": "1E+33",
       "expr": "1/(1E-1000/3*3E1000-1+1E-33)"
     }
+  },
+  {
+    "description": [
+      "[complex-tangent] Recover the small real part of tan at a large imaginary argument (36 digits)"
+    ],
+    "coeffs": [
+      "re(tan(1+300*[i]))*exp(600)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1.81859485365",
+      "expr": "re(tan(1+300*[i]))*exp(600)"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Preserve the real part of th near the imaginary axis (36 digits)"
+    ],
+    "coeffs": [
+      "re(th(1E-300+[i]))*1E300",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "3.42551882081",
+      "expr": "re(th(1E-300+[i]))*1E300"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Distinguish a tiny real offset from the pole of th (36 digits)"
+    ],
+    "coeffs": [
+      "th(1E-300+[i]*[pi]/2)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1E+300",
+      "expr": "th(1E-300+[i]*[pi]/2)"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Recover the small real part of tan at a large imaginary argument (220 digits)"
+    ],
+    "coeffs": [
+      "re(tan(1+300*[i]))*exp(600)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "1.818594853651363390792039731823489685404509942895780536757946023061934603081567089240253377849918761",
+      "expr": "re(tan(1+300*[i]))*exp(600)"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Preserve the real part of th near the imaginary axis (220 digits)"
+    ],
+    "coeffs": [
+      "re(th(1E-300+[i]))*1E300",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "3.425518820814759760941678933541136648053747432057384765868514767742661363311928271819965466372966104",
+      "expr": "re(th(1E-300+[i]))*1E300"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Distinguish a tiny real offset from the pole of th (220 digits)"
+    ],
+    "coeffs": [
+      "th(1E-300+[i]*[pi]/2)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "1E+300",
+      "expr": "th(1E-300+[i]*[pi]/2)"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Keep the sign in the second quadrant (36 digits)"
+    ],
+    "coeffs": [
+      "re(tan(-1+300*[i]))*exp(600)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-1.81859485365",
+      "expr": "re(tan(-1+300*[i]))*exp(600)"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Keep the sign in the third quadrant (36 digits)"
+    ],
+    "coeffs": [
+      "re(tan(-1-300*[i]))*exp(600)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-1.81859485365",
+      "expr": "re(tan(-1-300*[i]))*exp(600)"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Keep the real part under conjugation (36 digits)"
+    ],
+    "coeffs": [
+      "re(tan(1-300*[i]))*exp(600)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1.81859485365",
+      "expr": "re(tan(1-300*[i]))*exp(600)"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Check the rotation tan(z) = -i th(iz) before scaling the real part (220 digits)"
+    ],
+    "coeffs": [
+      "re(tan(-1+300*[i])+[i]*th([i]*(-1+300*[i])))*exp(600)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "0",
+      "expr": "re(tan(-1+300*[i])+[i]*th([i]*(-1+300*[i])))*exp(600)"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Preserve a negative imaginary offset from the pole of tan (36 digits)"
+    ],
+    "coeffs": [
+      "tan([pi]/2-1E-300*[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-1E+300*[i]",
+      "expr": "tan([pi]/2-1E-300*[i])"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Keep a tiny negative real part of th in the third quadrant (36 digits)"
+    ],
+    "coeffs": [
+      "re(th(-1E-300-[i]))*1E300",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-3.42551882081",
+      "expr": "re(th(-1E-300-[i]))*1E300"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Check both components of th just below the real-part threshold (36 digits)"
+    ],
+    "coeffs": [
+      "th(0.099999999999-[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "0.333381953767-1.5056589427[i]",
+      "expr": "th(0.099999999999-[i])"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Check both components of th at the real-part threshold (36 digits)"
+    ],
+    "coeffs": [
+      "th(-0.1+[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-0.33338195377+1.5056589427[i]",
+      "expr": "th(-0.1+[i])"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Check both signs of tan away from the axes (36 digits)"
+    ],
+    "coeffs": [
+      "tan(-1-2*[i])",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-0.0338128260799-1.01479361615[i]",
+      "expr": "tan(-1-2*[i])"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Keep the imaginary part of th when squaring the decay factor would underflow (36 digits)"
+    ],
+    "coeffs": [
+      "im(th(-1E16+[i]))/exp(-2E16)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1.81859485365",
+      "expr": "im(th(-1E16+[i]))/exp(-2E16)"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Avoid squaring an extremely small imaginary offset in tan (36 digits)"
+    ],
+    "coeffs": [
+      "im(tan(1+exp(-2E16)*[i]))/exp(-2E16)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "3.42551882081",
+      "expr": "im(tan(1+exp(-2E16)*[i]))/exp(-2E16)"
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent] Keep the pole offset when its square is outside the internal range (36 digits)"
+    ],
+    "coeffs": [
+      "th(exp(-2E16)+[pi]/2*[i])*exp(-2E16)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1",
+      "expr": "th(exp(-2E16)+[pi]/2*[i])*exp(-2E16)"
+    }
   }
 ]

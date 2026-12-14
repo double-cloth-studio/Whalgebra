@@ -1192,5 +1192,31 @@
     "expected": {
       "error": "[MathPlus] mathematical error: Negative integer factorial undefined."
     }
+  },
+  {
+    "description": [
+      "[complex-tangent:error] Reject the exact pole of th on the imaginary axis (36 digits)"
+    ],
+    "coeffs": [
+      "th([i]*[pi]/2)",
+      36,
+      12
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: Division by zero."
+    }
+  },
+  {
+    "description": [
+      "[complex-tangent:error] Reject the exact pole of th on the imaginary axis (220 digits)"
+    ],
+    "coeffs": [
+      "th([i]*[pi]/2)",
+      220,
+      100
+    ],
+    "expected": {
+      "error": "[MathPlus] mathematical error: Division by zero."
+    }
   }
 ]
