@@ -2,6 +2,8 @@
 (function () {
     "use strict";
 
+    /** @typedef {{p: bigint, q: bigint}} ExactRatio */
+
     /**
      * 使用 BigInt 尾数和十进制指数表示可指定有效位数的实数。
      * 运算按只读值复用实例；实例字段本身未冻结，调用方不应直接修改。
@@ -555,6 +557,13 @@
          */
         isNegative() {
             return this.mantissa < 0n;
+        }
+
+        /** 判断是否为整数。原分数可能尚未约分，也可能已在十进制舍入时丢失小数部分。 */
+        isInteger() {
+            /** @type {ExactRatio|undefined} */
+            const ratio = this[BigNumber._ratio];
+            return ratio ? ratio.p % ratio.q === 0n : this.power >= 0;
         }
 
         /**
@@ -2130,7 +2139,7 @@
              * @returns {{numerator: bigint, denominator?: bigint}|undefined} 奇分母分数；精确小数无需重算分母
              */
             function oddDenominatorFraction(exponent, noiseMag) {
-                /** @type {{p: bigint, q: bigint}|undefined} */
+                /** @type {ExactRatio|undefined} */
                 const ratio = exponent[BigNumber._ratio];
                 const scale = -exponent.power;
                 const shift = BigInt(scale);
@@ -3332,7 +3341,7 @@
          * @returns {ComplexNumber} 代表 arcsin(x) 结果的 ComplexNumber 实例。
          */
         static arcsin(x) {
-            const input = MathPlus._complexInput(x);
+            const input = Public.cleanNoise(MathPlus._complexInput(x));
             const acc = input.acc;
 
             if (input.onlyReal) {
@@ -3458,7 +3467,7 @@
          * @returns {ComplexNumber} 代表 arccos(x) 结果的 ComplexNumber 实例。
          */
         static arccos(x) {
-            const input = MathPlus._complexInput(x);
+            const input = Public.cleanNoise(MathPlus._complexInput(x));
             const acc = input.acc;
             const workAcc = acc + 6;
             const inverseCosh = MathPlus.arch(MathPlus._complexInput(input, workAcc));
@@ -3830,7 +3839,7 @@
          * @returns {ComplexNumber} artanh(x)。
          */
         static arth(x) {
-            const input = MathPlus._complexInput(x);
+            const input = Public.cleanNoise(MathPlus._complexInput(x));
             const acc = input.acc;
 
             if (Math.max(BigNumber.getMag(input.re), BigNumber.getMag(input.im)) < -1) {
@@ -3933,7 +3942,7 @@
                           ? MathPlus._correctRoundingInput(cleaned) : cleaned;
             const acc = input.acc;
 
-            if (input.onlyReal && input.re.power >= 0) {
+            if (input.onlyReal && input.re.isInteger()) {
                 const re = input.re;
 
                 if (re.isNegative()) {
@@ -4043,7 +4052,16 @@
 
                 let reducedRe;
                 let isOddK;
-                if (workInput.re.power >= 0) {
+                /** @type {ExactRatio|undefined} */
+                const ratio = input.re[BigNumber._ratio];
+                if (ratio) {
+                    // 反射分支的实部为 -p/q。先用整数求到最近极点 -k 的带符号距离，再转为工作精度。
+                    const k = (ratio.p + ratio.q / 2n) / ratio.q;
+                    const offset = k * ratio.q - ratio.p;
+                    reducedRe = offset === 0n ? new BigNumber(0n, {acc: workAcc}) :
+                                MathPlus._divideDecimal(offset, ratio.q, 0, workAcc, -Infinity);
+                    isOddK = (k & 1n) !== 0n;
+                } else if (workInput.re.power >= 0) {
                     // 实部已是整数（负实整数已在函数入口拦截，此处虚部必然非零）。
                     reducedRe = new BigNumber([0, 0n, workAcc]);
                     isOddK = workInput.re.power === 0 && (workInput.re.mantissa & 1n) !== 0n;
@@ -4097,7 +4115,7 @@
             }
 
             // 负小数减一可能丢失末位并落到整数极点，改用原参数检查极点。
-            if (input.re.isNegative() && input.re.power < 0) {
+            if (input.re.isNegative() && !input.re.isInteger()) {
                 return MathPlus.divide(MathPlus.fact(input), input);
             }
             return MathPlus.fact(MathPlus.plus(input, [0, -1n, acc]));
@@ -4119,6 +4137,47 @@
         }
 
         /**
+         * 各分量独立取整。整数除法向零截断，仅在有余数且符号与取整方向一致时调整一单位。
+         * @private
+         * @param {ComplexNumber} input - 待取整的数值。
+         * @param {bigint} direction - 向下取整为 -1n，向上取整为 1n。
+         */
+        static _roundInteger(input, direction) {
+            if (!input.onlyReal) {
+                return new ComplexNumber([
+                    MathPlus._roundInteger(new ComplexNumber(input.re), direction).re,
+                    MathPlus._roundInteger(new ComplexNumber(input.im), direction).re
+                ]);
+            }
+
+            const corrected = MathPlus._correctRoundingInput(input);
+            const re = corrected.re;
+            if (re.isInteger()) {
+                return corrected;
+            }
+
+            /** @type {ExactRatio|undefined} */
+            const ratio = re[BigNumber._ratio];
+            let integer;
+            if (ratio) {
+                integer = (re.isNegative() ? -ratio.p : ratio.p) / ratio.q;
+            } else {
+                const pow = -re.power;
+                integer = pow > re.acc ? 0n : re.mantissa / BigNumber.pow10(pow);
+            }
+            if (re.isNegative() === (direction < 0n)) {
+                integer += direction;
+            }
+
+            const result = MathPlus._complexInput(integer, re.acc);
+            // 大整数本身也可能超出有效位数，后续四则运算应使用取整后的精确值。
+            if (result.re.noiseMag !== -Infinity) {
+                result.re[BigNumber._ratio] = {p: integer < 0n ? -integer : integer, q: 1n};
+            }
+            return result;
+        }
+
+        /**
          * 计算一个数的向下取整 (floor)。
          * - 对于实数 x，返回不大于 x 的最大整数。
          * - 对于复数 a + bi，返回 floor(a) + floor(b)i。
@@ -4127,33 +4186,7 @@
          * @returns {ComplexNumber} 代表向下取整结果的 ComplexNumber 实例。
          */
         static floor(x) {
-            const input = MathPlus._complexInput(x);
-
-            if (input.onlyReal) {
-                const corrected = MathPlus._correctRoundingInput(input);
-                const re = corrected.re;
-                const acc = re.acc;
-
-                if (re.power >= 0) {
-                    return corrected;
-                }
-
-                const pow = -re.power;
-                let result = re.acc < pow ? 0n : re.mantissa / BigNumber.pow10(pow);
-
-                // 根据 floor 函数的定义调整结果。
-                // - 对于正数，floor(x) 等于 trunc(x)。
-                // - 对于负数，如果存在小数部分，floor(x) = trunc(x) - 1。
-                if (result < 0n || (result === 0n && re.isNegative())) {
-                    result -= 1n;
-                }
-                return MathPlus._complexInput(result, acc);
-            }
-
-            return new ComplexNumber([
-                MathPlus.floor(input.re).re,
-                MathPlus.floor(input.im).re
-            ]);
+            return MathPlus._roundInteger(MathPlus._complexInput(x), -1n);
         }
 
         /**
@@ -4165,30 +4198,7 @@
          * @returns {ComplexNumber} 代表向上取整结果的 ComplexNumber 实例。
          */
         static ceil(x) {
-            const input = MathPlus._complexInput(x);
-
-            if (input.onlyReal) {
-                const corrected = MathPlus._correctRoundingInput(input);
-                const re = corrected.re;
-                const acc = re.acc;
-
-                if (re.power >= 0) {
-                    return corrected;
-                }
-
-                const pow = -re.power;
-                let result = re.acc < pow ? 0n : re.mantissa / BigNumber.pow10(pow);
-
-                if (result > 0n || (result === 0n && re.isPositive())) {
-                    result += 1n;
-                }
-                return MathPlus._complexInput(result, acc);
-            }
-
-            return new ComplexNumber([
-                MathPlus.ceil(input.re).re,
-                MathPlus.ceil(input.im).re
-            ]);
+            return MathPlus._roundInteger(MathPlus._complexInput(x), 1n);
         }
 
         /**
@@ -7048,12 +7058,12 @@
             z = Public.cleanNoise(MathPlus.calc(z, {f, g})[0]);
             n = Public.realInputCorrect(MathPlus.calc(n, {f, g})[0]);
 
-            // 先消除虚部自身噪声并验证实数类型，再修正实数整数的计算误差。
+            // 仅对近似值修正整数噪声，带原分数的次数必须整除。
             if (!n.onlyReal) {
                 throw new Error('[RadicalFunctionTools] n can only be a positive integer.');
             }
             n = Public.integerCorrect(n);
-            if (n.re.power < 0 || !n.re.isPositive()) {
+            if (!n.re.isInteger() || !n.re.isPositive()) {
                 throw new Error('[RadicalFunctionTools] n can only be a positive integer.');
             }
             if (z.isZero()) {

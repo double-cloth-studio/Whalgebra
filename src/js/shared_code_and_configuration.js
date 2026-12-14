@@ -28,8 +28,8 @@
             f: {method: '_customFunc', custom: true}, g: {method: '_customFunc', custom: true},
             re: {}, im: {}, conj: {}, ceil: {}, floor: {},
             arg: {check: 'zero'}, sgn: {}, '[gamma]': {check: 'pole'},
-            sin: {}, arcsin: {}, cos: {}, arccos: {}, tan: {}, arctan: {},
-            sh: {}, arsh: {}, ch: {}, arch: {}, th: {}, arth: {}, abs: {},
+            sin: {}, arcsin: {check: 'zero'}, cos: {}, arccos: {check: 'zero'}, tan: {}, arctan: {},
+            sh: {}, arsh: {}, ch: {}, arch: {}, th: {}, arth: {check: 'zero'}, abs: {},
             A: {method: 'abs'}, N: {method: 'oppositeNumber'}
         };
         static _postfix = {
@@ -326,7 +326,9 @@
          */
         static integerCorrect(n) {
             const input = n instanceof ComplexNumber ? n : new ComplexNumber(n);
-            if (!input.onlyReal || input.re.power >= 0 || !Number.isFinite(input.re.noiseMag)) {
+            // 原分数只在转成十进制时产生舍入噪声，不能据此把它归整到相邻整数。
+            if (!input.onlyReal || input.re.power >= 0 || input.re[BigNumber._ratio] ||
+                !Number.isFinite(input.re.noiseMag)) {
                 return input;
             }
 
