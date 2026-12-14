@@ -14,9 +14,12 @@
             log: {checkLeft: true, check: 'zero'},
             nroot: {checkLeft: true, check: 'zero'}
         };
+        // fallback 指定精度上限处的候选值规则，显式与隐式乘法共用同一配置。
+        static _multiplication = {method: 'times', fallback: 'propagate'};
         static _infix = {
-            '+': {method: 'plus'}, '-': {method: 'minus'},
-            '*': {method: 'times'}, '&': {method: 'times'},
+            '+': {method: 'plus', fallback: 'sum'},
+            '-': {method: 'minus', fallback: 'difference'},
+            '*': this._multiplication, '&': this._multiplication,
             '/': {method: 'divide', check: 'divisor'},
             mod: {check: 'divisor'},
             '^': {method: 'pow', checkLeft: true, check: 'exponent'},
@@ -624,6 +627,7 @@
          *   custom?: boolean,
          *   checkLeft?: boolean,
          *   check?: 'zero'|'pole'|'divisor'|'exponent',
+         *   fallback?: 'sum'|'difference'|'propagate',
          *   funcPlace?: 'front'|'middle'|'back',
          *   associativity?: 'left'|'right',
          *   needKh?: boolean,
@@ -639,6 +643,7 @@
          *   - `parameters`：仅限 `func` 类型，表示参数数量。
          *   - `method`、`custom`：调用的数学方法及是否需要自定义函数上下文。
          *   - `checkLeft`、`check`：左参数是否复核零值，以及唯一参数或右参数的复核规则。
+         *   - `fallback`：达到精度上限时，二元运算如何保留或传递精确小量。
          *   - `funcPlace`：仅限 `func` 类型，表示函数相对操作数的位置。
          *   - `associativity`：仅限 `func` 类型，表示结合方向。
          *   - `needKh`：仅限 `func` 类型，表示是否需要解析器补充括号。

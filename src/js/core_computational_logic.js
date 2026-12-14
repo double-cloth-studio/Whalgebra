@@ -963,6 +963,13 @@
             exponent: {when: (base, exponent) => !exponent.onlyReal || Public.cleanNoise(base).isZero()}
         };
 
+        // 所有已登记的规则都传递已有候选值。能从相消中保留精确项的规则还须指定右项的符号。
+        static _operandFallbacks = {
+            sum: {rightTerm: value => value},
+            difference: {rightTerm: value => MathPlus.oppositeNumber(value)},
+            propagate: {}
+        };
+
         /**
          * 阻止实例化静态工具类。
          *
@@ -1472,6 +1479,11 @@
             return MathPlus.realPlus(a, MathPlus.oppositeNumber(b));
         }
 
+        /** 从第 0 项开始，按正负交替的符号累加实数级数。 */
+        static _addAlternatingTerm(sum, term, index) {
+            return index % 2 === 0 ? MathPlus.realPlus(sum, term) : MathPlus.realMinus(sum, term);
+        }
+
         /**
          * 提取复数的实部。
          *
@@ -1526,7 +1538,8 @@
             const result = MathPlus.arctan(MathPlus.divide(input.im, input.re));
 
             if (input.re.isNegative()) {
-                return MathPlus[input.im.isNegative() ? 'minus' : 'plus'](result, BigNumber.approximateConstant(CalcConfig.constants.pi));
+                const pi = BigNumber.approximateConstant(CalcConfig.constants.pi);
+                return input.im.isNegative() ? MathPlus.minus(result, pi) : MathPlus.plus(result, pi);
             }
 
             return result;
@@ -3291,7 +3304,7 @@
 
                 // sin(x)=x-x³/3!+x⁵/5!-...，相邻项递推可避免重复计算幂和阶乘。
                 for (; BigNumber.getMag(mid) > minMag && !mid.isZero() && i < max; i++) {
-                    result = MathPlus[i % 2 === 0 ? 'realPlus' : 'realMinus'](result, mid);
+                    result = MathPlus._addAlternatingTerm(result, mid, i);
                     mid = MathPlus._divideApprox(
                         MathPlus.realTimes(mid, squareOfRe),
                         new BigNumber(BigInt(2 * i + 2) * BigInt(2 * i + 3), {acc: workAcc})
@@ -3418,7 +3431,7 @@
 
                 // cos(x)=1-x²/2!+x⁴/4!-...，使用相邻项递推累计。
                 for (; BigNumber.getMag(mid) > minMag && !mid.isZero() && i < max; i++) {
-                    result = MathPlus[i % 2 === 0 ? 'realPlus' : 'realMinus'](result, mid);
+                    result = MathPlus._addAlternatingTerm(result, mid, i);
                     mid = MathPlus._divideApprox(
                         MathPlus.realTimes(mid, squareOfRe),
                         new BigNumber(BigInt(2 * i + 1) * BigInt(2 * i + 2), {pow: 0, acc: workAcc})
@@ -3558,7 +3571,7 @@
 
                 // arctan(x)=x-x³/3+x⁵/5-...；级数结果乘 2^j 后还原半角缩减。
                 for (; BigNumber.getMag(mid) > minMag && !mid.isZero() && i < max; i++) {
-                    result = MathPlus[i % 2 === 0 ? 'realPlus' : 'realMinus'](result, mid);
+                    result = MathPlus._addAlternatingTerm(result, mid, i);
 
                     mid_pow = MathPlus.realTimes(mid_pow, squareOfRe);
                     mid = MathPlus._divideApprox(
@@ -4924,11 +4937,47 @@
         }
 
         /**
+         * 相消残差与精确小量相加减后，若结果也会被去噪，保留精确项供上限处判定。
+         * 仅配置了 fallback 的运算传递候选值，不改变原始求值结果。
+         * @private
+         */
+        static _operandFallback(method, {rightTerm}, a, b, result, fallbacks) {
+            if (fallbacks) {
+                const left = fallbacks.get(a);
+                const right = fallbacks.get(b);
+                if (left || right) {
+                    return MathPlus[method](left ?? a, right ?? b);
+                }
+            }
+            if (!rightTerm || !a.onlyReal || !b.onlyReal ||
+                a.re.noiseMag === b.re.noiseMag || a.isZero() || b.isZero() || Public.cleanNoise(result.re) === result.re) {
+                return;
+            }
+            if (a.re.noiseMag === -Infinity && Public.cleanNoise(b.re) !== b.re) {
+                return a;
+            }
+            if (b.re.noiseMag === -Infinity && Public.cleanNoise(a.re) !== a.re) {
+                return rightTerm(b);
+            }
+        }
+
+        /**
          * 只在去噪将改变零点、支割线或整数极点判断时复算该操作数。
          * 复算仍落在噪声内时保留原值，交由具体入口按原精度判定。
          * @private
          */
-        static _verifyOperand(value, rpn, context, {end = rpn.length, left = false, checkPole = false} = {}) {
+        static _verifyOperand(value, rpn, context, {end = rpn.length, left = false, checkPole = false, fallback} = {}) {
+            const acc = value.acc;
+            const checkAcc = Math.min(acc * 2, CalcConfig.MAX_GLOBAL_CALC_ACCURACY);
+            // 到达上限后只使用本轮求值中保留的精确小量，不再重算或修正其他分量。
+            if (checkAcc <= acc) {
+                if (!fallback) {
+                    return value;
+                }
+                const re = Public.cleanNoise(value.re) !== value.re ? fallback.re : value.re;
+                const im = Public.cleanNoise(value.im) !== value.im ? fallback.im : value.im;
+                return re === value.re && im === value.im ? value : new ComplexNumber([re, im], {acc});
+            }
             const cleaned = Public.cleanNoise(value);
             const nearPole = checkPole && cleaned.onlyReal
                 && cleaned.re.isNegative() && MathPlus._correctRoundingInput(cleaned) !== cleaned;
@@ -4952,10 +5001,9 @@
                 return value;
             }
 
-            // 以双倍精度补回相消损失，复核过程中不再递归升精。
-            const acc = value.acc;
+            // 最多翻倍至全局上限，复核过程中不再递归升精。
             const checked = Public.cleanNoise(MathPlus.evalRPN(
-                rpn.slice(start, end), {...context, acc: acc * 2}, false
+                rpn.slice(start, end), {...context, acc: checkAcc}, false
             ));
             const recover = part => cleaned[part].isZero() && !value[part].isZero() && !checked[part].isZero()
                                     ? checked[part] : value[part];
@@ -4994,6 +5042,8 @@
         static evalRPN(rpn, context = {}, verify = true) {
             const {unknown, f, g, acc = CalcConfig.globalCalcAccuracy} = context;
             const stack = [];
+            const atLimit = verify && acc >= CalcConfig.MAX_GLOBAL_CALC_ACCURACY;
+            let fallbacks;
             for (let i = 0; i < rpn.length; i++) {
                 const {operand, token, method, parameters} = rpn[i];
                 if (method === undefined) {
@@ -5020,16 +5070,16 @@
                     continue;
                 }
 
-                const {checkLeft, check, custom} = Public.getTokenInfo(token);
+                const {checkLeft, check, custom, fallback} = Public.getTokenInfo(token);
                 let b = stack.pop();
                 let a = parameters === 2 ? stack.pop() : undefined;
                 if (verify && checkLeft) {
-                    a = MathPlus._verifyOperand(a, rpn, context, {end: i, left: true});
+                    a = MathPlus._verifyOperand(a, rpn, context, {end: i, left: true, fallback: fallbacks?.get(a)});
                 }
                 if (check) {
                     const rule = MathPlus._operandChecks[check];
                     if (verify && (!rule.when || rule.when(a, b))) {
-                        b = MathPlus._verifyOperand(b, rpn, context, {end: i, checkPole: rule.checkPole});
+                        b = MathPlus._verifyOperand(b, rpn, context, {end: i, checkPole: rule.checkPole, fallback: fallbacks?.get(b)});
                     }
                     if (rule.clean) {
                         b = Public.cleanNoise(b);
@@ -5038,7 +5088,16 @@
                 if (custom) {
                     stack.push(MathPlus[method](token, {f, g}, b, acc, verify));
                 } else {
-                    stack.push(parameters === 2 ? MathPlus[method](a, b) : MathPlus[method](b));
+                    const result = parameters === 2 ? MathPlus[method](a, b) : MathPlus[method](b);
+                    if (atLimit && fallback) {
+                        const rule = MathPlus._operandFallbacks[fallback];
+                        const candidate = MathPlus._operandFallback(method, rule, a, b, result, fallbacks);
+                        if (candidate) {
+                            fallbacks ??= new WeakMap();
+                            fallbacks.set(result, candidate);
+                        }
+                    }
+                    stack.push(result);
                 }
             }
             return MathPlus._complexInput(stack[0], acc);
