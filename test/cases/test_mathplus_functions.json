@@ -68,6 +68,39 @@
   },
   {
     "description": [
+      "[operand:fallback] 220 位下加减保留精确项的符号，显式乘法和隐式乘法均传递候选值"
+    ],
+    "calcConfig": { "globalCalcAccuracy": 220, "outputAccuracy": 12 },
+    "steps": [
+      {
+        "actual": {
+          "$map": {
+            "items": [
+              "1/((1E-1000/3*3E1000-1-1E-218)*2)",
+              "1/(2(1E-1000/3*3E1000-1+1E-218))",
+              "1/((1E-1000/3*3E1000-1-1E-218)+3E-218)",
+              "1/((1E-218-(1E-1000/3*3E1000-1))-3E-218)"
+            ],
+            "as": "expr",
+            "value": {
+              "$get": {
+                "value": { "$call": "CalcTools.exec", "args": [{ "$ref": "expr" }] },
+                "path": "result"
+              }
+            }
+          }
+        },
+        "expected": ["-5E+217", "5E+217", "5E+217", "-5E+217"]
+      },
+      {
+        "actual": { "$call": "MathPlus.calc", "args": ["1/((1E-1000/3*3E1000-1-1E-218)/2)"] },
+        "compare": "throws",
+        "expected": "Division by zero."
+      }
+    ]
+  },
+  {
+    "description": [
       "[re] 复数提取实部"
     ],
     "function": "re",

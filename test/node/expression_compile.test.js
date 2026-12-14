@@ -13,7 +13,10 @@ test("All operators compile from frozen token metadata and use registered operan
         if (info.check) {
             assert.ok(Object.hasOwn(MathPlus._operandChecks, info.check), token);
         }
-        if (info.checkLeft) {
+        if (info.fallback) {
+            assert.ok(Object.hasOwn(MathPlus._operandFallbacks, info.fallback), token);
+        }
+        if (info.checkLeft || info.fallback) {
             assert.equal(info.parameters, 2, token);
         }
         const inputs = {

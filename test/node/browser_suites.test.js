@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {inspect} from "node:util";
+import {inspect, isDeepStrictEqual} from "node:util";
+import {createStepScope, runCaseSteps} from "../browser/case_steps.js";
 import {test as runBrowserTest} from "../browser/test_logic.js";
 import {createCalcCoreWindow} from "./helpers/calc_core.js";
 import {fetchCases} from "./helpers/browser_test_harness.js";
@@ -102,4 +103,24 @@ test("测试工作台“运行全部测试集”在真实计算核心上全部�
         `运行全部测试集存在未通过用例：\n${failures.map((item) => `- ${item.title}\n${item.reason}`).join("\n")}`
     );
     assert.equal(failures.length, 0);
+});
+
+test("Operand fallback rules still apply when binary operators use aliases", async () => {
+    const engine = createStepScope(await createCalcCoreWindow());
+    const {CalcConfig, MathPlus, TokenConfig} = engine;
+    // 只在独立沙箱中改用别名，确保求值器依据词元规则处理候选值。
+    for (const [token, info] of TokenConfig.tokenInfoMap) {
+        if (info.parameters !== 2) {
+            continue;
+        }
+        const method = `alias_${info.method}`;
+        MathPlus[method] = MathPlus[info.method];
+        TokenConfig.tokenInfoMap.set(token, Object.freeze({...info, method}));
+    }
+    const cases = await (await fetchCases("../cases/test_mathplus_functions.json")).json();
+    const regression = cases.find(c => c.description[0].startsWith("[operand:fallback]"));
+    assert.ok(regression);
+    CalcConfig.setAccuracy(regression.calcConfig.globalCalcAccuracy, regression.calcConfig.outputAccuracy);
+    const result = runCaseSteps(engine, regression, isDeepStrictEqual);
+    assert.ok(result.pass, inspect(result));
 });

@@ -96,6 +96,8 @@ console.log(info.needKh);        // true
 | `divisor` | 复核并清理表达式中 `/` 和 `mod` 的除数，直接调用 `MathPlus.divide` 或 `MathPlus.mod` 时不受影响 |
 | `exponent` | 仅在指数为非实数或复核后的底数按噪声判零时复核指数 |
 
+达到计算精度上限且启用复核时，二元词元通过 `fallback` 选择 `MathPlus._operandFallbacks` 中的规则。加法用 `sum`，减法用 `difference`。若相消残差与精确小量合并后仍会被去噪，两者都保留精确项，减法的右项取反。显式乘法和隐式乘法共用 `propagate`，只传递已有候选值。省略 `fallback` 的运算不生成或传递候选值。详见[噪声状态与对象传递](./math_engine_and_constructors.md#噪声状态与对象传递)。
+
 ## 常用 Public 方法
 
 | 方法 | 用途 |
