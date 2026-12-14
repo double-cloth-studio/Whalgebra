@@ -2539,6 +2539,23 @@
                     }
                 }
 
+                // 归一化后，精确半整数的尾数以 5 结尾。避免在负实轴附近用半角还原微小分量。
+                if (reB.power === -1 && reB.noiseMag === -Infinity && reB.mantissa % 5n === 0n) {
+                    if (reB.mantissa === 5n) {
+                        return MathPlus.sqrt(MathPlus._complexInput(inputA, resultAcc));
+                    }
+
+                    // BigInt 除法向零截断，余下的 ±1/2 对应乘以或除以主平方根。
+                    const workAcc = resultAcc + 6;
+                    const base = MathPlus._complexInput(inputA, workAcc);
+                    const integerPart = [0, reB.mantissa / 10n, Math.max(workAcc, reB.acc)];
+                    const integerPower = MathPlus.pow(base, integerPart);
+                    const root = MathPlus.sqrt(base);
+                    const result = reB.isNegative() ? MathPlus.divide(integerPower, root)
+                                                    : MathPlus.times(integerPower, root);
+                    return MathPlus._complexInput(result, resultAcc);
+                }
+
                 // 复底数、实指数：z^b = |z|^b(cos(b·arg z)+i·sin(b·arg z))。
                 const module = MathPlus.pow(MathPlus.abs(inputA), inputB);
                 const angle = MathPlus.times(inputB, MathPlus.arg(inputA));
