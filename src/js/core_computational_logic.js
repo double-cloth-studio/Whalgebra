@@ -5598,15 +5598,48 @@
         }
 
         /**
+         * @typedef {object} RegressionCoordinates
+         * @property {ComplexNumber[]} values - 拟合使用的横坐标。
+         * @property {ComplexNumber|null} origin - 平移原点，未平移时为 null。
+         * @property {string} variable - 方程中的自变量表达式。
+         * @property {number} magnitude - 拟合横坐标的最大数量级。
+         * @property {number} acc - 横坐标列的计算精度。
+         */
+
+        /**
+         * 多项式和指数模型共用局部横坐标。方程中的原点必须保留全部有效位。
+         * @private
+         * @param {ComplexNumber[]} listA - 原始横坐标。
+         * @param {CenteredSamples} columnA - 横坐标的平移结果。
+         * @returns {RegressionCoordinates} 拟合和生成方程共用的横坐标信息。
+         */
+        static _regressionCoordinates(listA, columnA) {
+            // 横坐标集中在远离零点的小区间时保留局部坐标，避免展开后再求值造成大数相消。
+            const maxMagnitude = (list) => list.reduce(
+                (max, value) => Math.max(max, BigNumber.getMag(value.re)), -Infinity
+            );
+            const offsetMag = maxMagnitude(columnA.offsets);
+            const shifted = offsetMag < BigNumber.getMag(columnA.origin.re);
+            return {
+                values: shifted ? columnA.offsets : listA,
+                origin: shifted ? columnA.origin : null,
+                variable: shifted
+                          ? `(${Public.formatPowerFunc([MathPlus.oppositeNumber(columnA.origin.re).toString(), '1'], '[x]')})`
+                          : '[x]',
+                magnitude: shifted ? offsetMag : maxMagnitude(listA),
+                acc: columnA.ssTot.acc
+            };
+        }
+
+        /**
          * 线性、二次模型各拟合一次。R²、显示和导出共用解出的系数，只在输出时分开处理。
          * @private
-         * @param {Array<ComplexNumber>} listA - 原始横坐标。
-         * @param {CenteredSamples} columnA - 横坐标的平移结果。
+         * @param {RegressionCoordinates} coordinates - 拟合横坐标。
          * @param {CenteredSamples} columnB - 纵坐标的平移结果。
          * @param {boolean} includeExportEquation - 是否附带用于函数求值的方程。
          */
-        static _getPolynomialRegressions(listA, columnA, columnB, includeExportEquation) {
-            const acc = Math.min(columnA.ssTot.acc, columnB.ssTot.acc);
+        static _getPolynomialRegressions(coordinates, columnB, includeExportEquation) {
+            const acc = Math.min(coordinates.acc, columnB.ssTot.acc);
             // 拟合不超过全局上限。留不出额外保护位时，从近似系数的导出位数中扣除。
             const guardDigits = 12;
             const workAcc = Math.min(acc + guardDigits, CalcConfig.MAX_GLOBAL_CALC_ACCURACY);
@@ -5614,20 +5647,14 @@
             const originY = extend(columnB.origin);
             const y = columnB.offsets.map(extend);
 
-            // 横坐标集中在远离零点的小区间时保留局部坐标，避免展开后再求值造成大数相消。
-            const maxMagnitude = (list) => list.reduce(
-                (max, value) => Math.max(max, BigNumber.getMag(value.re)), -Infinity
-            );
-            const offsetMag = maxMagnitude(columnA.offsets);
-            const shifted = offsetMag < BigNumber.getMag(columnA.origin.re);
             // 只移动小数点，缩放不引入额外舍入。全零偏移仍交给求解器判秩。
-            const magnitude = shifted ? offsetMag : maxMagnitude(listA);
+            const {magnitude, variable, origin} = coordinates;
             const pow = magnitude === -Infinity ? 0 : -magnitude;
-            const x = (shifted ? columnA.offsets : listA).map((value) => new ComplexNumber(value, {acc: workAcc, pow}));
-            const originX = extend(columnA.origin);
-            const variable = includeExportEquation && shifted
-                             ? `(${Public.formatPowerFunc([MathPlus.oppositeNumber(originX.re).toString(), '1'], '[x]')})`
-                             : '[x]';
+            const x = coordinates.values.map((value) => new ComplexNumber(value, {
+                acc: workAcc,
+                pow
+            }));
+            const originX = origin && extend(origin);
 
             const linear = this._getRegressionInfo(x, y, 1, y,
                 (t, [a, b]) => MathPlus.plus(a, MathPlus.times(b, t)), columnB.ssTot, workAcc
@@ -5660,7 +5687,7 @@
                 }
 
                 // 统计页始终展示原坐标下的展开式。先合并大项，再补回局部截距。
-                if (shifted) {
+                if (originX) {
                     let factor = coefficients[1];
                     if (model === square) {
                         const cross = MathPlus.times(coefficients[2], originX);
@@ -5672,6 +5699,95 @@
                 model.parameter = coefficients.map((value) => new ComplexNumber(value, {acc}));
             }
             return {linear, square};
+        }
+
+        /** 对数拟合还原出的系数必定非零，不能让下溢或噪声清理将模型变成零函数。 */
+        static _signedExp(value, negative) {
+            const magnitude = Public.cleanNoise(MathPlus.exp(value));
+            if (!magnitude.re.isPositive()) {
+                throw new Error('[StatisticsTools] Exponential coefficient is out of range.');
+            }
+            return negative ? MathPlus.minus(0, magnitude) : magnitude;
+        }
+
+        /** 用实际可导出的函数在原始样本上评分，拒绝与拟合结果不符的方程。 */
+        static _scoreExponentialEquation(equation, listA, listB, ssTot, fittedR2) {
+            const {rpn} = MathPlus.compile(equation);
+            const negative = listB[0].re.isNegative();
+            const predict = (unknown) => {
+                const value = Public.cleanNoise(MathPlus.evalRPN(rpn, {unknown}));
+                if (!value.onlyReal || value.isZero() || value.re.isNegative() !== negative) {
+                    throw new Error('[StatisticsTools] Invalid exponential prediction.');
+                }
+                return value;
+            };
+            // 常量样本仍允许导出有效的常数函数，但没有定义 R²。
+            if (ssTot.isZero()) {
+                predict(listA[0]);
+                return 'error';
+            }
+            const score = Public.zeroCorrect(this._calcR2(listA, listB, predict, ssTot));
+            if (fittedR2 === 'error') {
+                throw new Error('[StatisticsTools] Invalid exponential regression score.');
+            }
+            // 近常量样本的离差平方和很小，先扣除它放大的运算噪声，再检查系数导出时的舍入。
+            const difference = Public.cleanNoise(MathPlus.minus(score, fittedR2));
+            const acc = score.acc;
+            const digits = Math.max(1, Math.min(acc - 8, Math.floor(acc * 0.9)));
+            if (BigNumber.getMag(difference.re) > Math.max(0, BigNumber.getMag(fittedR2.re)) - digits) {
+                throw new Error('[StatisticsTools] Inconsistent exponential regression score.');
+            }
+            return score;
+        }
+
+        /** 两种指数模型只拟合一次 ln|y| = a + b·u，保留局部截距供显示和导出。 */
+        static _getExponentialRegressions(coordinates, listA, listB, lnListB, ssTot, includeExportEquation) {
+            const {values, origin, variable} = coordinates;
+            const negative = listB[0].re.isNegative();
+            const fit = this._getRegressionInfo(values, lnListB, 1, listB,
+                (u, [a, b]) => this._signedExp(MathPlus.plus(a, MathPlus.times(b, u)), negative),
+                ssTot
+            );
+            if (fit.parameter[0] === 'error') {
+                return {};
+            }
+
+            // parameter 仍是原始 x 坐标的系数，求值时不拆出可能极小或极大的 exp(a − b·x₀)。
+            const [a, b] = fit.parameter.map(value => Public.cleanNoise(value));
+            const local = this._signedExp(a, negative);
+            const coefficient = origin ? this._signedExp(MathPlus.minus(a, MathPlus.times(b, origin)), negative) : local;
+            const expEquation = this._exportEquation([local, b], 'expFunc', variable);
+            const exp = {
+                parameter: [coefficient, b],
+                regressionEquation: Public.funcToString([local, b], 'expFunc', variable),
+                R2: this._scoreExponentialEquation(expEquation, listA, listB, ssTot, fit.R2)
+            };
+            if (includeExportEquation) {
+                exp.exportEquation = expEquation;
+            }
+
+            try {
+                const base = this._signedExp(b, false);
+                // 底数接近 1 时，直接保留增长率，避免底数舍入后再乘方放大误差。
+                const nearUnit = BigNumber.getMag(b.re) < -Public.noiseMargin(b.acc);
+                const equation = nearUnit ? expEquation : this._exportEquation([local, base], 'abxFunc', variable);
+                if (!nearUnit) {
+                    // 两式通过回代后共用同一评分，避免末位舍入改变等价模型的排名。
+                    this._scoreExponentialEquation(equation, listA, listB, ssTot, exp.R2);
+                }
+                const abx = {
+                    parameter: [coefficient, base],
+                    regressionEquation: origin && nearUnit ? exp.regressionEquation :
+                                        Public.funcToString([local, base], 'abxFunc', variable),
+                    R2: exp.R2
+                };
+                if (includeExportEquation) {
+                    abx.exportEquation = equation;
+                }
+                return {exp, abx};
+            } catch {
+                return {exp};
+            }
         }
 
         /**
@@ -5786,14 +5902,14 @@
                 regressionEquation: 'error',
                 R2: 'error'
             };
+            if (includeExportEquation) {
+                errorWith2parameter.exportEquation = 'error';
+            }
 
             if ((!statesA.positive && !statesA.negative && statesA.zero) || listA.length === 1) {
                 for (const key of ['linear', 'ln', 'axb', 'exp', 'abx', 'reciprocal', 'square']) {
                     result[key] = structuredClone(errorWith2parameter);
                     result[key].model = key;
-                    if (includeExportEquation) {
-                        result[key].exportEquation = 'error';
-                    }
                 }
                 result.square.parameter.push('error');
                 return result;
@@ -5801,7 +5917,8 @@
 
             const ssTotB = columnB.ssTot;
 
-            Object.assign(result, this._getPolynomialRegressions(listA, columnA, columnB, includeExportEquation));
+            const coordinates = this._regressionCoordinates(listA, columnA);
+            Object.assign(result, this._getPolynomialRegressions(coordinates, columnB, includeExportEquation));
             result.bestModel = this._findBestModel(result, 'square');
 
             // 对数模型 y=a+b·ln(x) 要求所有 x>0。
@@ -5829,8 +5946,7 @@
                 try {
                     const p0 = result.axb.parameter[0];
                     if (p0 !== 'error') {
-                        const mid = MathPlus.exp(p0);
-                        result.axb.parameter[0] = statesB.negative ? MathPlus.minus(0, mid) : mid;
+                        result.axb.parameter[0] = this._signedExp(p0, statesB.negative);
                     }
                 } catch {
                     result.axb = structuredClone(errorWith2parameter);
@@ -5838,50 +5954,18 @@
             }
             result.bestModel = this._findBestModel(result, 'axb');
 
-            // 指数模型 y=a·e^(bx) 同样在 ln|y| 空间拟合，要求 y 非零同号。
-            if (statesB.zero || (statesB.positive && statesB.negative)) {
-                result.exp = structuredClone(errorWith2parameter);
-                result.abx = structuredClone(errorWith2parameter);
-            } else {
-                result.exp = this._getRegressionInfo(listA, lnListB, 1, listB,
-                    (x, coefficient) => {
-                        const mid = MathPlus.exp(MathPlus.plus(
-                            MathPlus.times(coefficient[1], x),
-                            coefficient[0]
-                        ));
-                        return statesB.negative ? MathPlus.minus(0, mid) : mid;
-                    },
-                    ssTotB
-                );
-                const p0 = result.exp.parameter[0];
-                const p1 = result.exp.parameter[1];
+            let exponential;
+            if (lnListB) {
                 try {
-                    if (p0 !== 'error') {
-                        const midExp = MathPlus.exp(p0);
-                        result.exp.parameter[0] = statesB.negative ? MathPlus.minus(0, midExp) : midExp;
-                    }
+                    exponential = this._getExponentialRegressions(
+                        coordinates, listA, listB, lnListB, ssTotB, includeExportEquation
+                    );
                 } catch {
-                    result.exp = structuredClone(errorWith2parameter);
-                }
-
-                if (result.exp.parameter[0] === 'error' || p1 === 'error') {
-                    result.abx = structuredClone(errorWith2parameter);
-                } else {
-                    try {
-                        const midABX = MathPlus.exp(p1);
-                        result.abx = {
-                            parameter: [result.exp.parameter[0], midABX],
-                            R2: result.exp.R2
-                        };
-                        // 底数接近 1 时，先算 exp(p1) 会损失 p1 的有效位，随后乘方会放大误差。
-                        if (includeExportEquation && BigNumber.getMag(p1.re) < -Public.noiseMargin(p1.acc)) {
-                            result.abx.exportEquation = this._exportEquation(result.exp.parameter, 'expFunc');
-                        }
-                    } catch {
-                        result.abx = structuredClone(errorWith2parameter);
-                    }
+                    exponential = null;
                 }
             }
+            result.exp = exponential?.exp ?? structuredClone(errorWith2parameter);
+            result.abx = exponential?.abx ?? structuredClone(errorWith2parameter);
             result.bestModel = this._findBestModel(result, 'exp');
             result.bestModel = this._findBestModel(result, 'abx');
 
@@ -5900,7 +5984,7 @@
             for (let key in result) {
                 if (Public.typeOf(result[key]) === 'object') {
                     const mode = ['linear', 'square'].includes(key) ? 'powerFunc' : `${key}Func`;
-                    result[key].regressionEquation = Public.funcToString(result[key].parameter, mode);
+                    result[key].regressionEquation ??= Public.funcToString(result[key].parameter, mode);
                     if (includeExportEquation) {
                         result[key].exportEquation ??= this._exportEquation(result[key].parameter, mode);
                     }
