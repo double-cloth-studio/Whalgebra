@@ -9912,6 +9912,33 @@
       ]
     },
     {
+      "description": ["[statistics:export] Share the fitted small intercept between display and export with or without export enabled"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "values",
+          "value": ["1+1E-30", "2+1E-30", "3+1E-30"]
+        },
+        {
+          "let": "display",
+          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[1, 2, 3], {"$ref": "values"}]}
+        },
+        {
+          "let": "fit",
+          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[1, 2, 3], {"$ref": "values"}, {"includeExportEquation": true}]}
+        },
+        {"actual": {"$ref": "display.linear.regressionEquation"}, "expected": "[x]+(1E-30)"},
+        {"actual": {"$ref": "display.square.regressionEquation"}, "expected": "[x]+(1E-30)"},
+        {"actual": {"$ref": "fit.linear.regressionEquation"}, "expected": "[x]+(1E-30)"},
+        {"actual": {"$ref": "fit.square.regressionEquation"}, "expected": "[x]+(1E-30)"},
+        {"actual": {"$ref": "fit.linear.exportEquation"}, "expected": "[x]+(1E-30)"},
+        {"actual": {"$ref": "fit.square.exportEquation"}, "expected": "[x]+(1E-30)"},
+        {"actual": {"$ref": "fit.linear.R2"}, "expected": "1"},
+        {"actual": {"$ref": "fit.square.R2"}, "expected": "1"}
+      ]
+    },
+    {
       "description": ["[statistics:export] Preserve quadratic predictions after large translations without changing display precision"],
       "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
       "steps": [
