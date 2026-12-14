@@ -29,7 +29,7 @@
                     '+': {method: 'plus'}, '-': {method: 'minus'},
                     '*': {method: 'times'}, '&': {method: 'times'},
                     '/': {method: 'divide', check: 'divisor'},
-                    mod: {},
+                    mod: {check: 'divisor'},
                     '^': {method: 'pow', checkLeft: true, check: 'exponent'},
                     E: {method: 'exponential'}, '[toPolar]': {}
                 };
