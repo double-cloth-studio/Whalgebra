@@ -1,6 +1,45 @@
 {
   "cases": [
     {
+      "description": ["[power:precision] 三次方程在 36 位下损失小根时直接用最高精度重算一次"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "readonlyConfig": true,
+      "steps": [
+        {"let": "calls", "value": {"$spy": "PowerFunctionTools._solveCubicFormula"}},
+        {
+          "let": "result",
+          "value": {"$call": "PowerFunctionTools.powerFunctionAnalysis", "args": [[0, 1, "-1E50", 0, 1]]}
+        },
+        {
+          "actual": {"$map": {"items": {"$ref": "calls"}, "as": "call", "value": {"$ref": "call.args.0.0.acc"}}},
+          "expected": [36, {"$ref": "CalcConfig.MAX_GLOBAL_CALC_ACCURACY"}]
+        },
+        {"actual": {"$ref": "result.roots"}, "expected": ["-1E-25", "1E-25", "1E+50"]}
+      ]
+    },
+    {
+      "description": ["[power:precision] 四次方程从 36 位直接升至最高精度，一阶导数复用升精后的系数"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "readonlyConfig": true,
+      "steps": [
+        {"let": "calls", "value": {"$spy": "PowerFunctionTools._solveQuarticFormula"}},
+        {"let": "derivativeCalls", "value": {"$spy": "PowerFunctionTools._solveCubicFormula"}},
+        {
+          "let": "result",
+          "value": {"$call": "PowerFunctionTools.powerFunctionAnalysis", "args": [[1, 0, "-1E80", 0, 1]]}
+        },
+        {
+          "actual": {"$map": {"items": {"$ref": "calls"}, "as": "call", "value": {"$ref": "call.args.0.0.acc"}}},
+          "expected": [36, {"$ref": "CalcConfig.MAX_GLOBAL_CALC_ACCURACY"}]
+        },
+        {
+          "actual": {"$map": {"items": {"$ref": "derivativeCalls"}, "as": "call", "value": {"$ref": "call.args.0.0.acc"}}},
+          "expected": [{"$ref": "CalcConfig.MAX_GLOBAL_CALC_ACCURACY"}]
+        },
+        {"actual": {"$ref": "result.roots"}, "expected": ["1E+40", "-1E+40", "1E-40", "-1E-40"]}
+      ]
+    },
+    {
       "description": ["[power:triple-root] 分数系数与同乘分母后的四次方程均只列出单根和三重根"],
       "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
       "steps": [
@@ -8054,10 +8093,10 @@
                       }
                     },
                     "expected": [
-                      72,
-                      72,
-                      72,
-                      72
+                      {"$ref": "CalcConfig.MAX_GLOBAL_CALC_ACCURACY"},
+                      {"$ref": "CalcConfig.MAX_GLOBAL_CALC_ACCURACY"},
+                      {"$ref": "CalcConfig.MAX_GLOBAL_CALC_ACCURACY"},
+                      {"$ref": "CalcConfig.MAX_GLOBAL_CALC_ACCURACY"}
                     ]
                   },
                   {
