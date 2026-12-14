@@ -2,7 +2,7 @@
 <html dir="ltr" lang="zh-CN">
 
 <head>
-    <!-- Whalgebra Version: v3.1.4 | Updated: 2026-12-12 -->
+    <!-- Whalgebra Version: v3.1.4 | Updated: 2026-12-14 -->
     <meta charset="UTF-8"/>
     <meta content="width=device-width, initial-scale=1.0, user-scalable=yes" name="viewport"/>
     <title>Whalgebra</title>
@@ -2838,7 +2838,8 @@
                  * @returns {ComplexNumber} 以弧度表示的辐角。
                  */
                 static arg(x) {
-                    const input = MathPlus._complexInput(x);
+                    // 先按分量自身噪声确定所在象限，保留支割线两侧的精确小量。
+                    const input = Public.cleanNoise(MathPlus._complexInput(x));
                     const acc = input.acc;
                     const zero = new ComplexNumber([0, 0n, acc]);
 
@@ -3505,8 +3506,11 @@
                         }
                     }
 
-                    const inputA = MathPlus._complexInput(a);
-                    const inputB = MathPlus._complexInput(b);
+                    // 零底数要求判定指数的正负与零。非零底数只清除虚部残差，
+                    // 避免将仍可分辨的实指数当成零，丢失负底数幂的相位。
+                    const inputA = Public.cleanNoise(MathPlus._complexInput(a));
+                    const exponent = MathPlus._complexInput(b);
+                    const inputB = inputA.isZero() ? Public.cleanNoise(exponent) : Public.realInputCorrect(exponent);
                     const resultAcc = Math.min(inputA.acc, inputB.acc);
 
                     if (!inputB.onlyReal && inputA.onlyReal) {
@@ -3930,7 +3934,7 @@
                  * @returns {ComplexNumber} 代表 √x 结果的 ComplexNumber 实例。
                  */
                 static sqrt(x) {
-                    const input = MathPlus._complexInput(x);
+                    const input = Public.cleanNoise(MathPlus._complexInput(x));
                     const acc = input.acc;
 
                     if (input.onlyReal) {
@@ -4046,7 +4050,7 @@
                  * @returns {ComplexNumber} 实立方根，或非实输入的主立方根。
                  */
                 static cbrt(x) {
-                    const input = MathPlus._complexInput(x);
+                    const input = Public.cleanNoise(MathPlus._complexInput(x));
                     const acc = input.acc;
 
                     if (input.onlyReal) {
@@ -4207,7 +4211,7 @@
                 static nroot(a, b) {
                     // 与复根分析采用相同的零点判定，避免高次根放大舍入残差。
                     const inputA = Public.cleanNoise(MathPlus._arithmeticInput(a));
-                    const inputB = MathPlus._arithmeticInput(b);
+                    const inputB = Public.cleanNoise(MathPlus._arithmeticInput(b));
                     const acc = Math.min(inputA.acc, inputB.acc);
                     const oneOverB = MathPlus.divide([0, 1n, acc], inputB);
                     return MathPlus.pow(inputA, oneOverB);
@@ -4308,7 +4312,7 @@
                  * @throws {Error} 如果输入为 0，或者内部计算未能收敛。
                  */
                 static ln(x) {
-                    const input = MathPlus._complexInput(x);
+                    const input = Public.cleanNoise(MathPlus._complexInput(x));
                     const acc = input.acc;
                     // 级数累加和参数还原保留 6 位保护位，返回时统一舍入到输入精度。
                     const workAcc = acc + 6;
@@ -5208,7 +5212,10 @@
                         return rangeProduct(1n, num);
                     }
 
-                    const input = MathPlus._complexInput(x);
+                    // 只在负实轴上检查整数极点，精确的非整数仍走反射公式。
+                    const cleaned = Public.cleanNoise(MathPlus._complexInput(x));
+                    const input = cleaned.onlyReal && cleaned.re.isNegative()
+                                  ? MathPlus._correctRoundingInput(cleaned) : cleaned;
                     const acc = input.acc;
 
                     if (input.onlyReal && input.re.power >= 0) {
@@ -5361,7 +5368,7 @@
                  * @throws {Error} 如果输入为 0 或负整数，此时伽玛函数未定义。
                  */
                 static gamma(x) {
-                    const input = MathPlus._complexInput(x);
+                    const input = Public.cleanNoise(MathPlus._complexInput(x));
                     const acc = input.acc;
 
                     // 接近零时改用 Γ(x) = (x+1)! / (x+1) / x，既避免 x - 1 舍入到极点 -1，
@@ -5374,6 +5381,10 @@
                         );
                     }
 
+                    // 负小数减一可能丢失末位并落到整数极点，改用原参数检查极点。
+                    if (input.re.isNegative() && input.re.power < 0) {
+                        return MathPlus.divide(MathPlus.fact(input), input);
+                    }
                     return MathPlus.fact(MathPlus.plus(input, [0, -1n, acc]));
                 }
 
@@ -5567,9 +5578,10 @@
                  * @param {string|number|bigint|BigNumber|ComplexNumber|Array} unknown - 代入表达式中 `[x]` 的值；
                  *   按 `acc` 转换后进入函数求值上下文。
                  * @param {number} acc - 递归求值使用的正整数有效位数；沿用外层计算精度，避免嵌套调用降精度。
+                 * @param {boolean} [verify=true] - 沿用外层求值的复核状态。
                  * @returns {ComplexNumber} 函数值。
                  */
-                static _customFunc(token, funcs, unknown, acc) {
+                static _customFunc(token, funcs, unknown, acc, verify = true) {
                     const body = funcs[token];
                     if (body === undefined) {
                         throw new Error(`[MathPlus] input error: Function ${token} is undefined or cyclically called.`);
@@ -5593,7 +5605,7 @@
                             compiled = MathPlus.compile(body, {acc});
                         }
                     }
-                    return MathPlus.evalRPN(compiled.rpn, {[another]: funcs[another], unknown, acc});
+                    return MathPlus.evalRPN(compiled.rpn, {[another]: funcs[another], unknown, acc}, verify);
                 }
 
                 /**
@@ -6192,20 +6204,78 @@
                 }
 
                 /**
+                 * 只在去噪将改变零点、支割线或整数极点判断时复算该操作数。
+                 * 复算仍落在噪声内时保留原值，交由具体入口按原精度判定。
+                 * @private
+                 */
+                static _verifyOperand(value, rpn, context, end = rpn.length, left = false) {
+                    const cleaned = Public.cleanNoise(value);
+                    const method = rpn[end]?.method;
+                    const nearPole = (method === 'fact' || method === 'gamma') && cleaned.onlyReal
+                        && cleaned.re.isNegative() && MathPlus._correctRoundingInput(cleaned) !== cleaned;
+                    if (cleaned === value && !nearPole) {
+                        return value;
+                    }
+
+                    // 逆向按参数个数找出完整子表达式，二元运算的左参数需先跨过右参数。
+                    const operandStart = limit => {
+                        let needed = 1;
+                        while (needed > 0) {
+                            needed += (rpn[--limit].parameters ?? 0) - 1;
+                        }
+                        return limit;
+                    };
+                    if (left) {
+                        end = operandStart(end);
+                    }
+                    const start = operandStart(end);
+                    if (start === end - 1) {
+                        return value;
+                    }
+
+                    // 以双倍精度补回相消损失，复核过程中不再递归升精。
+                    const acc = value.acc;
+                    const checked = Public.cleanNoise(MathPlus.evalRPN(
+                        rpn.slice(start, end), {...context, acc: acc * 2}, false
+                    ));
+                    const recover = part => cleaned[part].isZero() && !value[part].isZero() && !checked[part].isZero()
+                        ? checked[part] : value[part];
+                    let re = recover('re');
+                    if (nearPole) {
+                        // 降回目标精度时按实际舍入差记录噪声，避免通用的半个末位误差再次吸附到整数。
+                        const rounded = new BigNumber(checked.re, {acc});
+                        const difference = MathPlus.realMinus(checked.re, new BigNumber(rounded, {acc: checked.acc}));
+                        re = new BigNumber(rounded.valueOf(), {
+                            noiseMag: Math.max(checked.re.noiseMag, BigNumber.getMag(difference))
+                        });
+                    }
+                    const im = recover('im');
+                    return re === value.re && im === value.im ? value : new ComplexNumber([re, im], {acc});
+                }
+
+                /** 分析工具保留已编译的范围、系数和样本表达式，用于复核疑似零值。 */
+                static _analysisInput(rpn, context) {
+                    return MathPlus._verifyOperand(MathPlus.evalRPN(rpn, context), rpn, context);
+                }
+
+                /**
                  * 在指定上下文中执行已编译的逆波兰指令。
                  *
                  * @param {Array<object>} rpn - `MathPlus.compile` 返回的指令序列。
-                 * @param {object} [options={}] - 本次求值的变量、函数和精度上下文。
-                 * @param {string|number|bigint|BigNumber|ComplexNumber|Array} [options.unknown] - 用于替换 `[x]` 的数值。
-                 * @param {string|{expr:string,rpn:Array<object>}} [options.f] - `f` 的表达式或编译结果。
-                 * @param {string|{expr:string,rpn:Array<object>}} [options.g] - `g` 的表达式或编译结果。
-                 * @param {number} [options.acc=CalcConfig.globalCalcAccuracy] - 解析操作数与自定义函数时采用的有效位数。
+                 * @param {object} [context={}] - 本次求值的变量、函数和精度上下文。
+                 * @param {string|number|bigint|BigNumber|ComplexNumber|Array} [context.unknown] - 用于替换 `[x]` 的数值。
+                 * @param {string|{expr:string,rpn:Array<object>}} [context.f] - `f` 的表达式或编译结果。
+                 * @param {string|{expr:string,rpn:Array<object>}} [context.g] - `g` 的表达式或编译结果。
+                 * @param {number} [context.acc=CalcConfig.globalCalcAccuracy] - 解析操作数与自定义函数时采用的有效位数。
+                 * @param {boolean} [verify=true] - 内部升精复核时关闭重复检查。
                  * @returns {ComplexNumber} 表达式的数值。
                  * @throws {Error} 变量或函数未定义、发生循环调用或运算失败时抛出。
                  */
-                static evalRPN(rpn, {unknown, f, g, acc = CalcConfig.globalCalcAccuracy} = {}) {
+                static evalRPN(rpn, context = {}, verify = true) {
+                    const {unknown, f, g, acc = CalcConfig.globalCalcAccuracy} = context;
                     const stack = [];
-                    for (const {operand, token, method, parameters} of rpn) {
+                    for (let i = 0; i < rpn.length; i++) {
+                        const {operand, token, method, parameters} = rpn[i];
                         if (method === undefined) {
                             switch (operand) {
                                 case '[pi]':
@@ -6230,13 +6300,25 @@
                             continue;
                         }
 
-                        const b = stack.pop();
+                        let b = stack.pop();
                         if (parameters === 2) {
+                            let a = stack.pop();
+                            if (verify && method === 'divide') {
+                                b = MathPlus._verifyOperand(b, rpn, context, i);
+                            } else if (verify && (method === 'pow' || method === 'nroot' || method === 'log')) {
+                                a = MathPlus._verifyOperand(a, rpn, context, i, true);
+                                if (method !== 'pow' || !b.onlyReal || Public.cleanNoise(a).isZero()) {
+                                    b = MathPlus._verifyOperand(b, rpn, context, i);
+                                }
+                            }
                             // 仅在表达式除法的入口清理除数，保留辐角、求根等内部算法使用的中间比值。
-                            stack.push(MathPlus[method](stack.pop(), method === 'divide' ? Public.cleanNoise(b) : b));
+                            stack.push(MathPlus[method](a, method === 'divide' ? Public.cleanNoise(b) : b));
                         } else if (method === '_customFunc') {
-                            stack.push(MathPlus._customFunc(token, {f, g}, b, acc));
+                            stack.push(MathPlus._customFunc(token, {f, g}, b, acc, verify));
                         } else {
+                            if (verify && ['arg', 'ln', 'lg', 'sqrt', 'cbrt', 'fact', 'gamma'].includes(method)) {
+                                b = MathPlus._verifyOperand(b, rpn, context, i);
+                            }
                             stack.push(MathPlus[method](b));
                         }
                     }
@@ -6942,16 +7024,16 @@
                     const functions = {f, g};
                     for (let i = 0; i < listA.length; i++) {
                         if (typeof listA[i] === 'string') {
-                            listA[i] = MathPlus.calc(listA[i], functions)[0];
+                            listA[i] = MathPlus._analysisInput(MathPlus.compile(listA[i]).rpn, functions);
                         }
                         if (typeof listB[i] === 'string') {
-                            listB[i] = MathPlus.calc(listB[i], functions)[0];
+                            listB[i] = MathPlus._analysisInput(MathPlus.compile(listB[i]).rpn, functions);
                         }
                     }
                     for (let i = 0; i < listA.length; i++) {
-                        // 校验前只消除虚部自身的舍入噪声，不能按实部量级抹去虚部。
-                        listA[i] = Public.realInputCorrect(new ComplexNumber(listA[i]));
-                        listB[i] = Public.realInputCorrect(new ComplexNumber(listB[i]));
+                        // 统计量和各模型的定义域共用同一份逐分量去噪后的样本。
+                        listA[i] = Public.cleanNoise(new ComplexNumber(listA[i]));
+                        listB[i] = Public.cleanNoise(new ComplexNumber(listB[i]));
 
                         if (!listA[i].onlyReal) {
                             throw new Error('[StatisticsTools] Complex number appear in the inputA.');
@@ -7898,9 +7980,9 @@
                  */
                 static powerFunctionAnalysis(list, {f, g} = {}) {
                     const result = {};
-                    // 校验前只消除虚部自身的舍入噪声，显示时再归整其他微小分量。
+                    // 显示、判阶与求根共用同一份系数，精确小量不参与相对判零。
                     const coefficients = [0, 1, 2, 3, 4].map(i =>
-                        Public.realInputCorrect(MathPlus.calc(list[i], {f, g})[0]));
+                        Public.cleanNoise(MathPlus._analysisInput(MathPlus.compile(list[i]).rpn, {f, g})));
                     if (coefficients.some(value => !value.onlyReal)) {
                         throw new Error('[PowerFunctionTools] Complex number appear in the input.');
                     }
@@ -8279,19 +8361,20 @@
                     const compiledG = f === g ? compiledF : compileBody(g);
                     const evaluateRange = precision => {
                         const context = {f: compiledF, g: compiledG, acc: precision};
-                        return rangeCodes.map(rpn => Public.realInputCorrect(MathPlus.evalRPN(rpn, context)));
+                        const [left, increment, right] = rangeCodes.map(rpn => MathPlus._analysisInput(rpn, context));
+                        return [Public.cleanNoise(left), Public.realInputCorrect(increment), Public.cleanNoise(right)];
                     };
 
-                    // 校验前只消除虚部自身噪声，精确的微小虚部同样属于复数。
                     [start, step, end] = evaluateRange(acc);
                     if (!start.onlyReal || !step.onlyReal || !end.onlyReal) {
                         throw new Error('[FuncValueListTools] Complex number appear in the input.');
                     }
-                    if (MathPlus.minus(start, end).re.isPositive()) {
+                    const range = MathPlus.minus(end, start);
+                    if (range.re.isNegative()) {
                         throw new Error('[FuncValueListTools] The initial value is greater than the termination value.');
                     }
-                    // 正步长校验可防止无限循环。
-                    if (!step.re.isPositive()) {
+                    // 单点区间只检查原步长的正负；需要推进时，舍入残差不能充当步长。
+                    if (!step.re.isPositive() || (!range.isZero() && Public.cleanNoise(step.re).isZero())) {
                         throw new Error('[FuncValueListTools] Step size less than or equal to 0.');
                     }
 
@@ -8299,7 +8382,6 @@
                     const resultF = [];
                     const resultG = [];
                     const maxCount = CalcConfig.VALUE_LIST_MAX_SHOW_RESULTS;
-                    const range = MathPlus.minus(end, start);
 
                     const contextF = {g: compiledG, acc};
                     const contextG = {f: compiledF, acc};
@@ -8320,11 +8402,10 @@
                     let k = 0;
                     let offset = new ComplexNumber(0, {acc});
                     let currentX = start;
-                    // 只复核首个疑似因舍入越界的点。额外八位覆盖噪声保护位和三位采样序号，
+                    // 从两侧接近终点时都要复核。额外八位覆盖噪声保护位和三位采样序号，
                     // 使当前精度下真实存在的微小间隔不会被当成舍入残差。
                     const reachesEndpoint = () => {
-                        if (range.isZero() || Public.cleanNoise(step).isZero()
-                            || [start, step, end].every(value => value.re.noiseMag === -Infinity)) {
+                        if (k === 0 || [start, step, end].every(value => value.re.noiseMag === -Infinity)) {
                             return false;
                         }
 
@@ -8339,9 +8420,10 @@
                         // 两项都要检查，防止加法舍入回终点或区间长度舍入放过越界点。
                         const offsetDiff = MathPlus.minus(offset, range).re;
                         const sampleDiff = MathPlus.minus(currentX, end).re;
-                        const pastEnd = offsetDiff.isPositive() || sampleDiff.isPositive();
-                        if (pastEnd && (Public.cleanNoise(offsetDiff).isPositive()
-                            || Public.cleanNoise(sampleDiff).isPositive() || !reachesEndpoint())) {
+                        const atEnd = (offsetDiff.isZero() && sampleDiff.isZero())
+                            || (Public.cleanNoise(offsetDiff).isZero() && Public.cleanNoise(sampleDiff).isZero()
+                                && reachesEndpoint());
+                        if (!atEnd && (offsetDiff.isPositive() || sampleDiff.isPositive())) {
                             break;
                         }
                         if (k === maxCount) {
@@ -8351,12 +8433,12 @@
                             break;
                         }
 
-                        // 显示和代入共用修正后的终点，且最多补回这一个采样点。
-                        const sample = Public.cleanNoise(pastEnd ? end : currentX);
+                        // 显示和代入共用确认后的终点。
+                        const sample = atEnd ? end : Public.cleanNoise(currentX);
                         varList.push(Public.idealizationToString(sample, formatOptions));
                         resultF.push(formatValue(compiledF, contextF, sample));
                         resultG.push(formatValue(compiledG, contextG, sample));
-                        if (pastEnd) {
+                        if (atEnd) {
                             break;
                         }
 
