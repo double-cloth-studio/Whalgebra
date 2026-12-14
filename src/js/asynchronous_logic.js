@@ -848,12 +848,13 @@
                         radicalFunctionAnalysis: (z, n, functions) => RadicalFunctionTools.radicalFunctionAnalysis(z, n, functions),
                         valueList: (f, g, start, step, end, cancellationSignal) =>
                             FuncValueListTools.valueListCancellable(f, g, start, step, end, cancellationSignal),
+                        // 收到任务时即确定默认值，避免让出事件循环后读到后续配置。
                         exec: async (expr, {
-                            calcAcc,
-                            outputAcc,
+                            calcAcc = CalcConfig.globalCalcAccuracy,
+                            outputAcc = CalcConfig.outputAccuracy,
                             calcMode,
                             outputMode,
-                            printMode,
+                            printMode = CalcConfig.globalPrintMode,
                             f,
                             g
                         } = {}, cancellationSignal) => {
@@ -1229,7 +1230,7 @@
          * 在 Worker 中计算数学表达式。
          *
          * @param {string} expr - 内部数学词元表达式；在 Worker 中解析，返回值包含其规范化形式。
-         * @param {object} [options={}] - 仅覆盖本任务的计算上下文；省略字段时使用 Worker 当前默认配置。
+         * @param {object} [options={}] - 仅覆盖本任务的计算上下文；省略字段时使用 Worker 收到任务时的默认配置。
          * @param {number} [options.calcAcc] - 本任务及其嵌套函数调用使用的正整数有效位数；不持久化。
          * @param {number} [options.outputAcc] - 本任务的最终显示精度，可用绝对位数、比例或非正跟随值。
          * @param {'calc'|'syntaxCheck'} [options.calcMode='calc'] - 计算或语法检查模式。
