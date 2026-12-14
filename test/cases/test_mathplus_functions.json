@@ -1,6 +1,73 @@
 [
   {
     "description": [
+      "[operand:precision] 相消后复核根号参数，翻倍到 220 位封顶，到达上限后不重复求值"
+    ],
+    "calcConfig": { "globalCalcAccuracy": 36, "outputAccuracy": 12 },
+    "readonlyConfig": true,
+    "steps": [
+      {
+        "let": "calls",
+        "value": { "$spy": "MathPlus.evalRPN" }
+      },
+      {
+        "actual": {
+          "$map": {
+            "items": [110, 111, 219, 220],
+            "as": "acc",
+            "value": {
+              "$get": {
+                "value": {
+                  "$call": "CalcTools.exec",
+                  "args": ["sqrt(1E-1000/3*3E1000-1)", { "calcAcc": { "$ref": "acc" } }]
+                },
+                "path": "result"
+              }
+            }
+          }
+        },
+        "expected": ["0", "0", "0", "0"]
+      },
+      {
+        "actual": {
+          "$map": {
+            "items": { "$ref": "calls" },
+            "as": "call",
+            "value": { "$ref": "call.result.acc" }
+          }
+        },
+        "expected": [110, 220, 111, 220, 219, 220, 220]
+      }
+    ]
+  },
+  {
+    "description": [
+      "[operand:precision] 220 位下保留相消后的原始值，负次幂判零时采用独立的精确被减数"
+    ],
+    "calcConfig": { "globalCalcAccuracy": 220, "outputAccuracy": 12 },
+    "readonlyConfig": true,
+    "steps": [
+      { "let": "calls", "value": { "$spy": "MathPlus.evalRPN" } },
+      {
+        "let": "raw",
+        "value": { "$call": "MathPlus.calc", "args": ["1E-218-(1E-1000/3*3E1000-1)"] }
+      },
+      { "actual": { "$call": "raw.0.toString" }, "expected": "1.01E-218" },
+      {
+        "let": "power",
+        "value": { "$call": "CalcTools.exec", "args": ["(1E-218-(1E-1000/3*3E1000-1))^(-1)"] }
+      },
+      { "actual": { "$ref": "power.result" }, "expected": "1E+218" },
+      {
+        "actual": { "$call": "MathPlus.calc", "args": ["1/(1E-1000/3*3E1000-1)"] },
+        "compare": "throws",
+        "expected": "Division by zero."
+      },
+      { "actual": { "$ref": "calls.length" }, "expected": 3 }
+    ]
+  },
+  {
+    "description": [
       "[re] 复数提取实部"
     ],
     "function": "re",

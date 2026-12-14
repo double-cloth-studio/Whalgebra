@@ -9765,6 +9765,42 @@
     },
     {
       "description": [
+        "[statistics:precision] 150 位样本和自定义函数内的根号参数最多用 220 位复核"
+      ],
+      "calcConfig": { "globalCalcAccuracy": 150, "outputAccuracy": 12 },
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "calls",
+          "value": { "$spy": "MathPlus.evalRPN" }
+        },
+        {
+          "let": "stats",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              ["1E-1000/3*3E1000-1+1E-148"],
+              ["f(1E-148)"],
+              { "f": "sqrt(1E-1000/3*3E1000-1+[x])" }
+            ]
+          }
+        },
+        {
+          "actual": {
+            "$map": {
+              "items": { "$ref": "calls" },
+              "as": "call",
+              "value": { "$ref": "call.result.acc" }
+            }
+          },
+          "expected": [150, 220, 150, 150, 220]
+        },
+        { "actual": { "$ref": "stats.sumA" }, "expected": "1E-148" },
+        { "actual": { "$ref": "stats.sumB" }, "expected": "1E-74" }
+      ]
+    },
+    {
+      "description": [
         "[statistics:precision] 220 位样本和自定义函数内的根号参数均按当前噪声判零，不再翻倍"
       ],
       "calcConfig": {
