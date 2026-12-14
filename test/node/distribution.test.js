@@ -44,9 +44,26 @@ function normalizeAssetTags(html) {
 }
 
 function normalizeScript(text) {
-    // 跳过反引号片段和反斜杠续行，保留 Worker 模板内的空白及可能影响自动分号插入的换行。
-    return text.replace(/`(?:\\[\s\S]|[^`\\])*`|\\\n[ \t]*|^([ \t]+)/gmu,
-        (match, indent) => indent ? "" : match);
+    // 整段保留模板和字符串（含续行）。单行注释必须保留结束换行，即使注释以逗号结尾。
+    const parts = /(`(?:\\[\s\S]|[^`\\])*`|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*')|\/\*[\s\S]*?\*\/|(\/\/[^\n]*)?(\n[ \t\n]*)|^[ \t]+/gmu;
+    return text.replace(parts, (part, literal, comment, lineBreak, offset) => {
+        if (literal) {
+            return literal;
+        }
+        if (comment) {
+            return comment + "\n";
+        }
+        if (!lineBreak) {
+            // 块注释和普通代码的行首缩进可能随拆分改变。
+            return part.replace(/^[ \t]+/gmu, "");
+        }
+        // 只折叠分隔符旁的换行。其他位置至少保留一次换行，避免掩盖自动分号插入的变化。
+        const previous = text[offset - 1];
+        if (previous === "{" || text[offset + part.length] === "}") {
+            return "";
+        }
+        return previous === "," ? " " : "\n";
+    });
 }
 
 async function digest(root, name) {
@@ -83,6 +100,24 @@ test("Script indentation preserves literals, tokens and line breaks", () => {
     assert.notEqual(normalizeScript("return `a\n b`;"), normalizeScript("return `a\nb`;"));
     assert.notEqual(normalizeScript("return 'a\\\n b';"), normalizeScript("return 'a\\\nb';"));
     assert.notEqual(normalizeScript("return\n  value;"), normalizeScript("return value;"));
+});
+
+test("Script formatting accepts blank lines and wrapped object arguments", () => {
+    const compact = "init();\n// Options\nrun(value, {acc: workAcc, pow});";
+    const wrapped = "init();\n  \n  // Options\n  run(value, {\n    acc: workAcc,\n    pow\n  });";
+    assert.equal(normalizeScript(wrapped), normalizeScript(compact));
+    assert.notEqual(normalizeScript(wrapped.replace("workAcc", "otherAcc")), normalizeScript(compact));
+    assert.notEqual(normalizeScript(wrapped.replace("pow", "pow, scale")), normalizeScript(compact));
+});
+
+test("Script formatting keeps significant line breaks and literal whitespace", () => {
+    assert.notEqual(normalizeScript("return\n{value};"), normalizeScript("return {value};"));
+    assert.notEqual(normalizeScript("a\n++b;"), normalizeScript("a ++b;"));
+    assert.notEqual(normalizeScript("// note,\nrun();"), normalizeScript("// note, run();"));
+    assert.notEqual(normalizeScript("run(); // end\n}"), normalizeScript("run(); // end}"));
+    assert.notEqual(normalizeScript("const s = `{\n  a,\n\n  b\n}`;"), normalizeScript("const s = `{a, b}`;"));
+    assert.notEqual(normalizeScript("const s = `a\n\nb`;"), normalizeScript("const s = `a\nb`;"));
+    assert.notEqual(normalizeScript("const re = /a, b/;"), normalizeScript("const re = /a,b/;"));
 });
 
 test("单文件逆向构建与 Pages 部署源码逐文件一致", async (t) => {
