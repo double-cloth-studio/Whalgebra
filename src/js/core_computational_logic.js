@@ -5143,114 +5143,61 @@
         }
 
         /**
-         * 计算离差平方和，在平方前统一清理均值舍入产生的离差底噪。
+         * @typedef {object} CenteredSamples
+         * @property {ComplexNumber} origin - 用于回归平移的首项。
+         * @property {ComplexNumber[]} offsets - 相对首项的偏移量。
+         * @property {ComplexNumber} sum - 原始样本和。
+         * @property {ComplexNumber} average - 原始样本均值。
+         * @property {ComplexNumber[]} deviations - 统计量共用的中心化离差。
+         * @property {ComplexNumber} ssTot - 离差平方和。
+         */
+
+        /**
+         * 在偏移量上求均值，避免大坐标下均值的舍入误差传入离差。
+         * 跨零样本没有共同的大偏移，直接中心化可避免减去大首项时丢失小样本。
          *
          * @private
-         * @param {Array<ComplexNumber|string|number>} list - 非空数值样本。
-         * @param {ComplexNumber|null} [average=null] - 同一列表的预计算均值；省略时重新计算。
-         * @returns {ComplexNumber} 离差平方和；真实的精确小量仍参与计算。
+         * @param {ComplexNumber[]} list - 非空实数样本。
+         * @param {{positive:boolean, negative:boolean}} states - 样本的正负分布。
+         * @returns {CenteredSamples} 统计与回归共用的中间结果。
          */
-        static _sumSquaredDeviations(list, average = null) {
-            average = average === null ? this._averageAndSum(list).average : average;
-            let sum = new ComplexNumber(0);
-            for (let i = 0; i < list.length; i++) {
-                const diff = Public.zeroCorrect(MathPlus.minus(list[i], average));
-                sum = MathPlus.plus(sum, MathPlus.times(diff, diff));
-            }
-            return sum;
+        static _centerSamples(list, states) {
+            const origin = list[0];
+            const offsets = this._changeInner(list, (x) => MathPlus.minus(x, origin));
+            const {sum, average} = this._averageAndSum(list);
+            const values = origin.isZero() || (states.positive && states.negative) ? list : offsets;
+            const center = values === list ? average : this._averageAndSum(offsets).average;
+            const deviations = this._changeInner(values, (x) => Public.zeroCorrect(MathPlus.minus(x, center)));
+            return {origin, offsets, sum, average, deviations, ssTot: this._dotProduct(deviations, deviations)};
         }
 
         /**
-         * 计算列表的总体方差和样本方差。
-         * 总体方差为 `Σ(xᵢ-x̄)²/n`，样本方差使用无偏估计 `Σ(xᵢ-x̄)²/(n-1)`。
-         *
+         * 同一列的离差平方和给出方差，两列的离差积和给出协方差。
          * @private
-         * @param {Array<ComplexNumber|string|number>} list - 非空总体样本；样本方差要求至少两个元素，
-         *   否则其返回位置使用 `error`，复数按当前代数平方规则参与离差计算。
-         * @param {{sum: ComplexNumber, average: ComplexNumber}|null} [averageAndSum] - 与同一 `list` 对应的
-         *   预计算结果；传 `null` 时内部重新计算。调用方必须保证缓存未过期且没有来自另一数据集。
-         * @returns {[ComplexNumber, ComplexNumber|'error']} `[populationVariance, sampleVariance]`；
-         *   第 0 项分母为 `n`，第 1 项分母为 `n-1`。只有一个样本时总体方差为零、样本方差为 `error`。
+         * @param {ComplexNumber} sum - 离差平方和或离差积和。
+         * @param {number} n - 观测对数。
+         * @returns {[ComplexNumber, ComplexNumber|'error']} 总体值及样本值。
          */
-        static _variance(list, averageAndSum = null) {
-            const n = list.length;
-            if (n === 1) {
-                return [new ComplexNumber(0), 'error'];
-            }
-            const average = (averageAndSum === null ? StatisticsTools._averageAndSum(list) : averageAndSum).average;
-            const sum = this._sumSquaredDeviations(list, average);
-            return [MathPlus.divide(sum, n), MathPlus.divide(sum, n - 1)];
+        static _populationAndSample(sum, n) {
+            return [MathPlus.divide(sum, n), n === 1 ? 'error' : MathPlus.divide(sum, n - 1)];
         }
 
         /**
-         * 计算两个列表的总体协方差和样本协方差。
-         * 两者共享离差积和 `Σ(xᵢ-x̄)(yᵢ-ȳ)`，分母分别为 `n` 和 `n-1`。
-         *
+         * 用离差积和直接计算皮尔逊相关系数，约去协方差和两列方差的公共分母。
          * @private
-         * @param {Array<ComplexNumber|string|number>} listA - 第一维样本；必须与 `listB` 等长且非空。
-         * @param {Array<ComplexNumber|string|number>} listB - 第二维样本；相同索引与 `listA` 组成一个观测对。
-         * @param {object} [options={}] - 可选的均值缓存，用于避免统计汇总阶段重复遍历数据。
-         * @param {ComplexNumber|null} [options.averageA=null] - 与当前 `listA` 完全对应的算术平均值；
-         *   `null` 表示内部计算，数值零不是缺省标记。
-         * @param {ComplexNumber|null} [options.averageB=null] - 与当前 `listB` 完全对应的算术平均值；
-         *   若只提供一个缓存，另一个仍会独立计算。
-         * @returns {[ComplexNumber, ComplexNumber|'error']} `[populationCovariance, sampleCovariance]`；
-         *   两项共享同一个离差积和，分母分别为 `n` 与 `n-1`。单个观测对的样本项为 `error`。
+         * @param {ComplexNumber} sumAB - 配对离差积和。
+         * @param {ComplexNumber} sumAA - 第一列离差平方和。
+         * @param {ComplexNumber} sumBB - 第二列离差平方和。
+         * @returns {ComplexNumber|'error'} 任一列为常量时相关系数无定义。
          */
-        static _covariance(listA, listB, {averageA = null, averageB = null} = {}) {
-            const n = listA.length;
-            if (n === 1) {
-                return [new ComplexNumber(0), 'error'];
+        static _correlationCoefficient(sumAB, sumAA, sumBB) {
+            if (sumAA.isZero() || sumBB.isZero()) {
+                return 'error';
             }
-            averageA = averageA === null ? this._averageAndSum(listA).average : averageA;
-            averageB = averageB === null ? this._averageAndSum(listB).average : averageB;
-            let cov = new ComplexNumber(0);
-            for (let i = 0; i < n; i++) {
-                cov = MathPlus.plus(
-                    MathPlus.times(
-                        MathPlus.minus(listA[i], averageA),
-                        MathPlus.minus(listB[i], averageB)
-                    ),
-                    cov
-                );
-            }
-            return [MathPlus.divide(cov, n), MathPlus.divide(cov, n - 1)];
-        }
-
-        /**
-         * 计算两个列表的皮尔逊相关系数。
-         * 使用 `r = Cov(X,Y) / sqrt(Var(X)Var(Y))`；任一方差为零时结果不可定义。
-         *
-         * @private
-         * @param {Array<ComplexNumber|string|number>} listA - 第一组等长配对样本；零方差时相关系数不可定义。
-         * @param {Array<ComplexNumber|string|number>} listB - 第二组等长配对样本；元素顺序必须与 `listA` 对齐。
-         * @param {object} [options={}] - 可复用的统计量缓存；各数组均采用 `[总体值, 样本值]` 顺序。
-         * @param {Array<ComplexNumber|string>|null} [options.varianceA=null] - `listA` 的总体/样本方差；
-         *   `null` 时从原始列表计算，缓存中的 `error` 会自然传播。
-         * @param {Array<ComplexNumber|string>|null} [options.varianceB=null] - `listB` 的总体/样本方差，
-         *   必须与 `varianceA` 使用同一种总体或样本口径。
-         * @param {Array<ComplexNumber|string>|null} [options.covariance=null] - 两组数据的总体/样本协方差；
-         *   传入缓存可避免第三次离差遍历，但调用方负责保证它与两个列表匹配。
-         * @returns {ComplexNumber|string} 相关系数；无法计算时为 `error`。
-         */
-        static _correlationCoefficient(listA, listB, {
-            varianceA = null,
-            varianceB = null,
-            covariance = null
-        } = {}) {
-            let result;
-            varianceA = varianceA === null ? this._variance(listA) : varianceA;
-            varianceB = varianceB === null ? this._variance(listB) : varianceB;
-            covariance = covariance === null ? this._covariance(listA, listB) : covariance;
-            try {
-                result = MathPlus.divide(
-                    covariance[0],
-                    MathPlus.sqrt(MathPlus.times(varianceA[0], varianceB[0]))
-                );
-            } catch {
-                result = 'error';
-            }
-            return result;
+            const r = MathPlus.divide(sumAB, MathPlus.sqrt(MathPlus.times(sumAA, sumBB)));
+            // 全精度输出时，开方舍入可能使最后一位越界。仅修正自身噪声可解释的越界量。
+            const excess = MathPlus.minus(MathPlus.abs(r), 1);
+            return excess.re.isPositive() && Public.cleanNoise(excess).isZero() ? MathPlus.sgn(r) : r;
         }
 
         /**
@@ -5465,12 +5412,11 @@
          * @param {Array<ComplexNumber|string|number>} listB - 与 `listA` 等长的真实观测值，用于计算残差平方和。
          * @param {function(ComplexNumber|string|number): ComplexNumber} func - 同步预测函数；对每个 `xᵢ`
          *   返回对应 `ŷᵢ`。常量数据导致 `SS_tot = 0` 时，R² 不可定义。
-         * @param {ComplexNumber|string|number|null} [ssTot=null] - 可复用的原始因变量总平方和；`null` 时重新计算。
+         * @param {ComplexNumber} ssTot - 因变量的离差平方和，各模型共用。
          * @returns {ComplexNumber} 决定系数。
          */
-        static _calcR2(listA, listB, func, ssTot = null) {
+        static _calcR2(listA, listB, func, ssTot) {
             const n = listA.length;
-            const denominator = ssTot === null ? this._sumSquaredDeviations(listB) : ssTot;
             let numerator = new ComplexNumber(0);
 
             for (let i = 0; i < n; i++) {
@@ -5481,7 +5427,7 @@
                 );
             }
 
-            return MathPlus.minus(1, MathPlus.divide(numerator, denominator));
+            return MathPlus.minus(1, MathPlus.divide(numerator, ssTot));
         }
 
         /**
@@ -5489,28 +5435,23 @@
          *
          * @private
          * @param {Array<ComplexNumber|string|number>} list - 要汇总的非空样本；返回结果中的极值按实部比较。
-         * @param {object} [options={}] - 已计算的统计中间结果。
-         * @param {{sum: ComplexNumber, average: ComplexNumber}|null} [options.averageAndSum=null] - 同一列表的总和与均值；
-         *   `null` 时重新计算。
-         * @param {[ComplexNumber, ComplexNumber|'error']|null} [options.varianceList=null] - 同一列表的
-         *   `[总体方差, 样本方差]`，样本方差不可用时为 `error`；`null` 时基于均值计算。
+         * @param {CenteredSamples} column - 同一列的汇总与中心化结果。
          * @returns {{statisticsResult: StatisticsSummary, squareList: Array<ComplexNumber>}} 中间汇总结果：
          *   `statisticsResult` 是已格式化的单组描述性统计；`squareList` 与输入等长，第 `i` 项为
          *   `list[i]²` 的高精度值，供 `dotA2B` 复用而无需再次平方。
          */
-        static _getStatisticsInfo(list, {averageAndSum = null, varianceList = null} = {}) {
+        static _getStatisticsInfo(list, column) {
             /** @type {StatisticsSummary} */
             const statisticsResult = {};
 
-            averageAndSum = averageAndSum === null ? StatisticsTools._averageAndSum(list) : averageAndSum;
-            statisticsResult.average = Public.idealizationToString(averageAndSum.average);
-            statisticsResult.sum = Public.idealizationToString(averageAndSum.sum);
+            statisticsResult.average = Public.idealizationToString(column.average);
+            statisticsResult.sum = Public.idealizationToString(column.sum);
 
             const list2 = StatisticsTools._changeInner(list, (x) => MathPlus.times(x, x));
 
             statisticsResult.sum2 = Public.idealizationToString(StatisticsTools._averageAndSum(list2).sum);
 
-            const variance = varianceList === null ? StatisticsTools._variance(list, averageAndSum) : varianceList;
+            const variance = this._populationAndSample(column.ssTot, list.length);
             statisticsResult.populationStandardDeviation = Public.idealizationToString(MathPlus.sqrt(variance[0]));
             statisticsResult.sampleStandardDeviation = Public.idealizationToString(variance[1] === 'error' ? 'error' : MathPlus.sqrt(variance[1]));
 
@@ -5535,12 +5476,12 @@
          *   可整体平移，但对数/指数模型仍需使用原始量纲计算 R²。
          * @param {function(ComplexNumber|string|number, Array<ComplexNumber|string|number>): ComplexNumber} func -
          *   模型预测函数，参数依次为原始 `x` 和已求得的系数数组；返回值用于和 `originalListB` 比较。
-         * @param {ComplexNumber|string|number|null} [ssTot=null] - 可复用的原始因变量总平方和；`null` 时重新计算。
+         * @param {ComplexNumber} ssTot - 原始因变量的离差平方和。
          * @returns {{parameter: Array<ComplexNumber|'error'>, R2: ComplexNumber|'error'}} 尚未格式化的回归结果；
          *   `parameter` 含 `power + 1` 个按升幂排列的系数，求解失败时为等长 `error` 数组；`R2`
          *   使用 `originalListB` 独立计算，因而参数可求而 R² 仍可能为 `error`，反之不会发生。
          */
-        static _getRegressionInfo(listA, listB, power, originalListB, func, ssTot = null) {
+        static _getRegressionInfo(listA, listB, power, originalListB, func, ssTot) {
             const result = {};
 
             try {
@@ -5553,7 +5494,7 @@
             }
 
             try {
-                // R² 在预测函数对应的因变量坐标中计算；无缓存时在该坐标中计算 SS_tot。
+                // 预测值与观测值必须在同一坐标中比较，平移不改变离差平方和。
                 result.R2 = Public.zeroCorrect(StatisticsTools._calcR2(
                     listA,
                     originalListB,
@@ -5572,18 +5513,16 @@
          * 同时平移自变量和因变量后拟合直线并计算 R²，避免大偏移放大拟合与残差的传播误差。
          *
          * @private
-         * @param {Array<ComplexNumber|string|number>} listA - 非空自变量样本；以首项为原点。
-         * @param {Array<ComplexNumber|string|number>} listB - 与自变量逐项对应的原始因变量；以首项为原点。
+         * @param {CenteredSamples} columnA - 自变量的平移结果。
+         * @param {CenteredSamples} columnB - 因变量的平移结果。
          * @returns {{parameter:Array<ComplexNumber|'error'>,R2:ComplexNumber|'error'}} 原坐标下按常数项、一次项
          *   排列的系数及决定系数；拟合失败时保留 `_getRegressionInfo` 生成的错误占位。
          */
-        static _getLinearRegressionInfo(listA, listB) {
-            const origin = listA[0];
-            const offsets = this._changeInner(listA, (x) => MathPlus.minus(x, origin));
-            const originB = listB[0];
-            const offsetsB = this._changeInner(listB, (y) => MathPlus.minus(y, originB));
+        static _getLinearRegressionInfo(columnA, columnB) {
+            const {origin, offsets} = columnA;
+            const {origin: originB, offsets: offsetsB, ssTot} = columnB;
             const result = this._getRegressionInfo(offsets, offsetsB, 1, offsetsB,
-                (t, [a, b]) => MathPlus.plus(a, MathPlus.times(b, t))
+                (t, [a, b]) => MathPlus.plus(a, MathPlus.times(b, t)), ssTot
             );
             if (result.parameter[0] === 'error') {
                 return result;
@@ -5599,22 +5538,21 @@
          * 平移因变量，在平移和缩放后的自变量坐标中拟合二次曲线并计算 R²，最后将系数换回原坐标。
          *
          * @private
-         * @param {Array<ComplexNumber|string|number>} listA - 非空自变量样本；以首项为原点，以最大绝对偏移为尺度。
-         * @param {Array<ComplexNumber|string|number>} listB - 与自变量逐项对应的原始因变量；以首项为原点。
+         * @param {CenteredSamples} columnA - 自变量的平移结果。
+         * @param {CenteredSamples} columnB - 因变量的平移结果。
          * @returns {{parameter:Array<ComplexNumber|'error'>,R2:ComplexNumber|'error'}} 原坐标下按常数项、一次项、
          *   二次项排列的系数及决定系数；拟合失败时保留 `_getRegressionInfo` 生成的错误占位。
          */
-        static _getQuadraticRegressionInfo(listA, listB) {
-            const origin = listA[0];
-            const offsets = this._changeInner(listA, (x) => MathPlus.minus(x, origin));
+        static _getQuadraticRegressionInfo(columnA, columnB) {
+            const {origin, offsets} = columnA;
+            const {origin: originB, offsets: offsetsB, ssTot} = columnB;
             const {max: scale} = this._getMaxAndMin(this._getAbsList(offsets));
             const scaledA = scale.isZero()
                             ? offsets
                             : this._changeInner(offsets, (x) => MathPlus.divide(x, scale));
-            const originB = listB[0];
-            const offsetsB = this._changeInner(listB, (y) => MathPlus.minus(y, originB));
             const result = this._getRegressionInfo(scaledA, offsetsB, 2, offsetsB,
-                (t, [a, b, c]) => MathPlus.plus(a, MathPlus.times(t, MathPlus.plus(b, MathPlus.times(t, c))))
+                (t, [a, b, c]) => MathPlus.plus(a, MathPlus.times(t, MathPlus.plus(b, MathPlus.times(t, c)))),
+                ssTot
             );
             if (result.parameter[0] === 'error') {
                 return result;
@@ -5708,32 +5646,19 @@
 
             const result = {};
             result.n = listA.length.toString();
-            const averageAndSumA = this._averageAndSum(listA);
-            const averageAndSumB = this._averageAndSum(listB);
-            const varianceA = this._variance(listA, averageAndSumA);
-            const varianceB = this._variance(listB, averageAndSumB);
-
-            const statisticsInfoA = this._getStatisticsInfo(listA, {
-                averageAndSum: averageAndSumA,
-                varianceList: varianceA
-            });
-            const statisticsInfoB = this._getStatisticsInfo(listB, {
-                averageAndSum: averageAndSumB,
-                varianceList: varianceB
-            });
+            const statesA = this._getListInfo(listA);
+            const statesB = this._getListInfo(listB);
+            const columnA = this._centerSamples(listA, statesA);
+            const columnB = this._centerSamples(listB, statesB);
+            const statisticsInfoA = this._getStatisticsInfo(listA, columnA);
+            const statisticsInfoB = this._getStatisticsInfo(listB, columnB);
             for (const key in statisticsInfoA.statisticsResult) {
                 result[key + 'A'] = statisticsInfoA.statisticsResult[key];
                 result[key + 'B'] = statisticsInfoB.statisticsResult[key];
             }
-            const covariance = this._covariance(listA, listB, {
-                averageA: averageAndSumA.average,
-                averageB: averageAndSumB.average
-            });
-            const correlationCoefficient = this._correlationCoefficient(listA, listB, {
-                varianceA: varianceA,
-                varianceB: varianceB,
-                covariance: covariance
-            });
+            const sumAB = this._dotProduct(columnA.deviations, columnB.deviations);
+            const covariance = this._populationAndSample(sumAB, listA.length);
+            const correlationCoefficient = this._correlationCoefficient(sumAB, columnA.ssTot, columnB.ssTot);
 
             result.dotAB = Public.idealizationToString(this._dotProduct(listA, listB));
             result.dotA2B = Public.idealizationToString(this._dotProduct(statisticsInfoA.squareList, listB));
@@ -5742,9 +5667,6 @@
             result.r = Public.idealizationToString(correlationCoefficient);
 
             result.bestModel = 'linear';
-            // 各回归模型有不同定义域；先记录两组数据是否包含正数、负数和零。
-            const statesA = this._getListInfo(listA);
-            const statesB = this._getListInfo(listB);
             const absListB = this._getAbsList(listB);
             let lnListA;
             if (!statesA.zero && !statesA.negative) {
@@ -5781,12 +5703,11 @@
                 return result;
             }
 
-            // 与标准差及相关系数使用同一套零离差判定。
-            const ssTotB = this._sumSquaredDeviations(listB, averageAndSumB.average);
+            const ssTotB = columnB.ssTot;
 
-            result.linear = this._getLinearRegressionInfo(listA, listB);
+            result.linear = this._getLinearRegressionInfo(columnA, columnB);
 
-            result.square = this._getQuadraticRegressionInfo(listA, listB);
+            result.square = this._getQuadraticRegressionInfo(columnA, columnB);
             result.bestModel = this._findBestModel(result, 'square');
 
             // 对数模型 y=a+b·ln(x) 要求所有 x>0。
