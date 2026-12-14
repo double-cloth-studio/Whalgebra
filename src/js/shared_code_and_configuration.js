@@ -8,15 +8,38 @@
      * @class TokenConfig
      */
     class TokenConfig {
-        // 二元前缀运算符。
-        static _func_01_2 = ['log', 'nroot'];
-        // `&` 是隐式乘法的内部词元。
-        static _func_11_2 = ['+', '-', '*', '&', '/', 'mod', '^', 'E', '[toPolar]'];
+        // 每个运算词元只在所属组声明一次。默认调用同名方法，保留原始操作数。
+        // check 用于一元参数或二元右参数，checkLeft 用于二元左参数。
+        static _binaryPrefix = {
+            log: {checkLeft: true, check: 'zero'},
+            nroot: {checkLeft: true, check: 'zero'}
+        };
+        static _infix = {
+            '+': {method: 'plus'}, '-': {method: 'minus'},
+            '*': {method: 'times'}, '&': {method: 'times'},
+            '/': {method: 'divide', check: 'divisor'},
+            mod: {},
+            '^': {method: 'pow', checkLeft: true, check: 'exponent'},
+            E: {method: 'exponential'}, '[toPolar]': {}
+        };
+        static _unaryPrefix = {
+            sqrt: {check: 'zero'}, cbrt: {check: 'zero'},
+            ln: {check: 'zero'}, exp: {}, lg: {check: 'zero'},
+            f: {method: '_customFunc', custom: true}, g: {method: '_customFunc', custom: true},
+            re: {}, im: {}, conj: {}, ceil: {}, floor: {},
+            arg: {check: 'zero'}, sgn: {}, '[gamma]': {check: 'pole'},
+            sin: {}, arcsin: {}, cos: {}, arccos: {}, tan: {}, arctan: {},
+            sh: {}, arsh: {}, ch: {}, arch: {}, th: {}, arth: {}, abs: {},
+            A: {method: 'abs'}, N: {method: 'oppositeNumber'}
+        };
+        static _postfix = {
+            '!': {method: 'fact', check: 'pole'}, '[degree]': {}
+        };
 
-        // 一元前缀运算符；`N` 和 `A` 分别表示一元负号和绝对值。
-        static _func_01_1 = ['sqrt', 'cbrt', 'ln', 'exp', 'lg', 'f', 'g', 're', 'im', 'conj', 'ceil', 'floor', 'arg', 'sgn', '[gamma]', 'sin', 'arcsin', 'cos', 'arccos', 'tan', 'arctan', 'sh', 'arsh', 'ch', 'arch', 'th', 'arth', 'abs', 'A', 'N'];
-        // 一元后缀运算符。
-        static _func_10_1 = ['!', '[degree]'];
+        static _func_01_2 = Object.keys(this._binaryPrefix);
+        static _func_11_2 = Object.keys(this._infix);
+        static _func_01_1 = Object.keys(this._unaryPrefix);
+        static _func_10_1 = Object.keys(this._postfix);
         // 仅供解析器使用，不能由用户直接输入。
         static _private_func = ['A', 'N', '&'];
         // 在 HTML 中以单个类名表示的词元。
@@ -108,6 +131,7 @@
             });
 
             // 为所有固定词元、空白和空串预构建冻结元信息，运行时直接 O(1) 复用。
+            const operators = {...this._binaryPrefix, ...this._infix, ...this._unaryPrefix, ...this._postfix};
             const prebuiltTokens = new Set(['', ' ', ...this.allSigns, ...this.htmlClassLenOneFunc]);
             prebuiltTokens.forEach((token) => {
                 const info = {
@@ -118,6 +142,8 @@
 
                 if (this.allFunc.has(token)) {
                     info.class = 'func';
+                    Object.assign(info, operators[token]);
+                    info.method ??= token.replace(/[\[\]]/g, '');
                     if (this.params_1_set.has(token)) {
                         info.parameters = 1;
                     } else if (this.params_2_set.has(token)) {
@@ -590,6 +616,10 @@
          *   token: string,
          *   class: 'func'|'number'|'other'|'illegal',
          *   parameters?: number,
+         *   method?: string,
+         *   custom?: boolean,
+         *   checkLeft?: boolean,
+         *   check?: 'zero'|'pole'|'divisor'|'exponent',
          *   funcPlace?: 'front'|'middle'|'back',
          *   associativity?: 'left'|'right',
          *   needKh?: boolean,
@@ -603,6 +633,8 @@
          *   - `token`：输入的词法单元字符串。
          *   - `class`：词元类别。
          *   - `parameters`：仅限 `func` 类型，表示参数数量。
+         *   - `method`、`custom`：调用的数学方法及是否需要自定义函数上下文。
+         *   - `checkLeft`、`check`：左参数是否复核零值，以及唯一参数或右参数的复核规则。
          *   - `funcPlace`：仅限 `func` 类型，表示函数相对操作数的位置。
          *   - `associativity`：仅限 `func` 类型，表示结合方向。
          *   - `needKh`：仅限 `func` 类型，表示是否需要解析器补充括号。

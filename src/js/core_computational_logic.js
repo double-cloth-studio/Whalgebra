@@ -4373,11 +4373,6 @@
             const reader = tokens[Symbol.iterator]();
             const output = [];
             const rpn = [];
-            const methods = {
-                '+': 'plus', '-': 'minus', '*': 'times', '&': 'times', '/': 'divide',
-                '^': 'pow', 'E': 'exponential', '!': 'fact', 'A': 'abs',
-                'N': 'oppositeNumber', 'f': '_customFunc', 'g': '_customFunc'
-            };
             let current = reader.next();
             let currentInfo = Public.getTokenInfo(current.value);
             let depth = 0;
@@ -4394,7 +4389,7 @@
                 currentInfo = Public.getTokenInfo(current.value);
             };
             const emitOperator = (info, hasComma = false) => {
-                const {token, funcPlace, parameters} = info;
+                const {token, funcPlace, method, parameters} = info;
                 if (funcPlace === 'front' && parameters === 2 && !hasComma) {
                     throw new MathPlus._ExpressionSyntaxError(`[MathPlus] syntax error: Missing comma in binary function ${token}.`);
                 }
@@ -4402,7 +4397,7 @@
                     throw new MathPlus._ExpressionSyntaxError(`[MathPlus] syntax error: Insufficient parameters for function ${token}.`);
                 }
                 depth += 1 - parameters;
-                rpn.push({token, method: methods[token] ?? token.replace(/[\[\]]/g, ''), parameters});
+                rpn.push({token, method, parameters});
             };
             /**
              * 显式声明两类调用帧的字段，避免数组仅按初始根括号帧推断类型。
@@ -4680,15 +4675,24 @@
             }
         }
 
+        // 词元只选择复核规则。默认按分量判零，其他规则在此基础上增加条件或处理步骤。
+        static _operandChecks = {
+            zero: {},
+            pole: {checkPole: true},
+            // 升精复算时仍要清理表达式除数，内部算法的中间比值保持原样。
+            divisor: {clean: true},
+            // 实指数是否需要判零取决于复核后的底数。
+            exponent: {when: (base, exponent) => !exponent.onlyReal || Public.cleanNoise(base).isZero()}
+        };
+
         /**
          * 只在去噪将改变零点、支割线或整数极点判断时复算该操作数。
          * 复算仍落在噪声内时保留原值，交由具体入口按原精度判定。
          * @private
          */
-        static _verifyOperand(value, rpn, context, end = rpn.length, left = false) {
+        static _verifyOperand(value, rpn, context, {end = rpn.length, left = false, checkPole = false} = {}) {
             const cleaned = Public.cleanNoise(value);
-            const method = rpn[end]?.method;
-            const nearPole = (method === 'fact' || method === 'gamma') && cleaned.onlyReal
+            const nearPole = checkPole && cleaned.onlyReal
                 && cleaned.re.isNegative() && MathPlus._correctRoundingInput(cleaned) !== cleaned;
             if (cleaned === value && !nearPole) {
                 return value;
@@ -4777,26 +4781,25 @@
                     continue;
                 }
 
+                const {checkLeft, check, custom} = Public.getTokenInfo(token);
                 let b = stack.pop();
-                if (parameters === 2) {
-                    let a = stack.pop();
-                    if (verify && method === 'divide') {
-                        b = MathPlus._verifyOperand(b, rpn, context, i);
-                    } else if (verify && (method === 'pow' || method === 'nroot' || method === 'log')) {
-                        a = MathPlus._verifyOperand(a, rpn, context, i, true);
-                        if (method !== 'pow' || !b.onlyReal || Public.cleanNoise(a).isZero()) {
-                            b = MathPlus._verifyOperand(b, rpn, context, i);
-                        }
+                let a = parameters === 2 ? stack.pop() : undefined;
+                if (verify && checkLeft) {
+                    a = MathPlus._verifyOperand(a, rpn, context, {end: i, left: true});
+                }
+                if (check) {
+                    const rule = MathPlus._operandChecks[check];
+                    if (verify && (!rule.when || rule.when(a, b))) {
+                        b = MathPlus._verifyOperand(b, rpn, context, {end: i, checkPole: rule.checkPole});
                     }
-                    // 仅在表达式除法的入口清理除数，保留辐角、求根等内部算法使用的中间比值。
-                    stack.push(MathPlus[method](a, method === 'divide' ? Public.cleanNoise(b) : b));
-                } else if (method === '_customFunc') {
-                    stack.push(MathPlus._customFunc(token, {f, g}, b, acc, verify));
+                    if (rule.clean) {
+                        b = Public.cleanNoise(b);
+                    }
+                }
+                if (custom) {
+                    stack.push(MathPlus[method](token, {f, g}, b, acc, verify));
                 } else {
-                    if (verify && ['arg', 'ln', 'lg', 'sqrt', 'cbrt', 'fact', 'gamma'].includes(method)) {
-                        b = MathPlus._verifyOperand(b, rpn, context, i);
-                    }
-                    stack.push(MathPlus[method](b));
+                    stack.push(parameters === 2 ? MathPlus[method](a, b) : MathPlus[method](b));
                 }
             }
             return MathPlus._complexInput(stack[0], acc);
