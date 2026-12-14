@@ -931,6 +931,57 @@
   },
   {
     "description": [
+      "[complex-half-power] Use the lower operand precision and keep noisy exponents on the general path"
+    ],
+    "calcConfig": {
+      "globalCalcAccuracy": 220
+    },
+    "readonlyConfig": true,
+    "steps": [
+      {
+        "let": "argCalls",
+        "value": {"$spy": "MathPlus.arg"}
+      },
+      {
+        "let": "base",
+        "value": {"$freeze": {"$new": "ComplexNumber", "args": ["-1E80+[i]", {"acc": 36}]}}
+      },
+      {
+        "let": "power",
+        "value": {"$call": "MathPlus.pow", "args": ["-1E80+[i]", [-1, 5, 36]]}
+      },
+      {
+        "let": "root",
+        "value": {"$call": "MathPlus.nroot", "args": [{"$ref": "base"}, 2]}
+      },
+      {
+        "actual": {"$call": "power.valueOf"},
+        "expected": [[-41, {"$bigint": "5"}, 36], [40, {"$bigint": "1"}, 36]]
+      },
+      {
+        "actual": {"$call": "root.valueOf"},
+        "expected": {"$call": "power.valueOf"}
+      },
+      {
+        "actual": {"$ref": "argCalls.length"},
+        "expected": 0
+      },
+      {
+        "let": "approximate",
+        "value": {"$new": "BigNumber", "args": ["0.5", {"acc": 36, "noiseMag": -36}]}
+      },
+      {
+        "let": "estimate",
+        "value": {"$call": "MathPlus.pow", "args": [{"$ref": "base"}, {"$ref": "approximate"}]}
+      },
+      {
+        "actual": {"$ref": "argCalls.length"},
+        "expected": 1
+      }
+    ]
+  },
+  {
+    "description": [
       "[pow] 接近 1 的大幂运算"
     ],
     "function": "pow",

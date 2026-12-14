@@ -8855,5 +8855,218 @@
       "result": "1",
       "expr": "th(exp(-2E16)+[pi]/2*[i])*exp(-2E16)"
     }
+  },
+  {
+    "description": [
+      "[complex-half-power] Keep the small real component of the principal second root (36 digits)"
+    ],
+    "coeffs": [
+      "re(nroot(-1E80+[i],2))",
+      36,
+      12
+    ],
+    "referenceExpr": "re(sqrt(-1E80+[i]))",
+    "expected": {
+      "result": "5E-41",
+      "expr": "re(nroot(-1E80+[i],2))"
+    }
+  },
+  {
+    "description": [
+      "[complex-half-power] Recover the imaginary part after squaring the second root (36 digits)"
+    ],
+    "coeffs": [
+      "im(nroot(-1E80+[i],2)^2)",
+      36,
+      12
+    ],
+    "referenceExpr": "im(sqrt(-1E80+[i])^2)",
+    "expected": {
+      "result": "1",
+      "expr": "im(nroot(-1E80+[i],2)^2)"
+    }
+  },
+  {
+    "description": [
+      "[complex-half-power] Recover the imaginary part after squaring the half power (36 digits)"
+    ],
+    "coeffs": [
+      "im(((-1E80+[i])^0.5)^2)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1",
+      "expr": "im(((-1E80+[i])^0.5)^2)"
+    }
+  },
+  {
+    "description": [
+      "[complex-half-power] Preserve the side below the negative real axis (36 digits)"
+    ],
+    "coeffs": [
+      "im((-1E80-[i])^0.5)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-1E+40",
+      "expr": "im((-1E80-[i])^0.5)"
+    }
+  },
+  {
+    "description": [
+      "[complex-half-power] Recover a negative imaginary part through a fractional exponent (36 digits)"
+    ],
+    "coeffs": [
+      "im(((-1E80-[i])^(1/2))^2)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-1",
+      "expr": "im(((-1E80-[i])^(1/2))^2)"
+    }
+  },
+  {
+    "description": [
+      "[complex-half-power] Recover the imaginary part of a large input after squaring the second root (220 digits)"
+    ],
+    "coeffs": [
+      "im(nroot(-1E500+[i],2)^2)",
+      220,
+      100
+    ],
+    "referenceExpr": "im(sqrt(-1E500+[i])^2)",
+    "expected": {
+      "result": "1",
+      "expr": "im(nroot(-1E500+[i],2)^2)"
+    }
+  },
+  {
+    "description": [
+      "[complex-half-power] Recover the imaginary part below the cut at high precision (220 digits)"
+    ],
+    "coeffs": [
+      "im(((-1E500-[i])^0.5)^2)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "-1",
+      "expr": "im(((-1E500-[i])^0.5)^2)"
+    }
+  },
+  {
+    "description": [
+      "[complex-half-power] Select the principal root on the negative imaginary axis (36 digits)"
+    ],
+    "coeffs": [
+      "nroot(-2[i],2)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "1-[i]",
+      "expr": "nroot(-2[cdot][i],2)"
+    }
+  },
+  {
+    "description": [
+      "[complex-half-power] Keep the positive imaginary root on the negative real axis (36 digits)"
+    ],
+    "coeffs": [
+      "nroot(-4,2)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "2[i]",
+      "expr": "nroot(-4,2)"
+    }
+  },
+  {
+    "description": [
+      "[complex-half-power] Keep the real odd root of a negative number (36 digits)"
+    ],
+    "coeffs": [
+      "nroot(-8,3)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-2",
+      "expr": "nroot(-8,3)"
+    }
+  },
+  {
+    "description": [
+      "[complex-half-power] Distinguish an exponent near one half from exactly one half (36 digits)"
+    ],
+    "coeffs": [
+      "re((-1E80+[i])^0.50000000000000000001)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-3.14159265359E+20",
+      "expr": "re((-1E80+[i])^0.50000000000000000001)"
+    }
+  },
+  {
+    "description": [
+      "[complex-half-power] Preserve the small component of the three-halves power (36 digits)"
+    ],
+    "coeffs": [
+      "re((-1E80+[i])^1.5)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "-1.5E+40",
+      "expr": "re((-1E80+[i])^1.5)"
+    }
+  },
+  {
+    "description": [
+      "[complex-half-power] Preserve the small component of the five-halves power (220 digits)"
+    ],
+    "coeffs": [
+      "re((-1E500-[i])^2.5)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "2.5E+750",
+      "expr": "re((-1E500-[i])^2.5)"
+    }
+  },
+  {
+    "description": [
+      "[complex-half-power] Preserve the small component of the inverse square root (36 digits)"
+    ],
+    "coeffs": [
+      "re((-1E80+[i])^(-0.5))",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "5E-121",
+      "expr": "re((-1E80+[i])^(-0.5))"
+    }
+  },
+  {
+    "description": [
+      "[complex-half-power] Combine a negative integer power with the principal inverse square root (36 digits)"
+    ],
+    "coeffs": [
+      "(3+4[i])^(-1.5)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "0.016-0.088[i]",
+      "expr": "(3+4[cdot][i])^(-1.5)"
+    }
   }
 ]
