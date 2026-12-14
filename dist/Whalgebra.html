@@ -7078,14 +7078,15 @@
                  * @param {Array<ComplexNumber|'error'>} parameter - 尚未按显示精度舍入的回归系数。
                  * @param {string} mode - 与 Public.funcToString 相同的方程类型。
                  * @param {string} [asX] - 自变量或带括号的平移表达式。
-                 * @param {number} [targetAcc] - 舍去额外工作位后要恢复的计算精度。
+                 * @param {number[]} [exportAccuracies] - 各项系数导出的有效位数，顺序与 parameter 一致。
                  * @returns {string} 可保存为函数的表达式或错误占位。
                  */
-                static _exportEquation(parameter, mode, asX, targetAcc) {
+                static _exportEquation(parameter, mode, asX, exportAccuracies) {
                     if (parameter.includes('error')) {
                         return 'error';
                     }
-                    const coefficients = parameter.map(({re}) => {
+                    const coefficients = parameter.map(({re}, index) => {
+                        const targetAcc = exportAccuracies?.[index];
                         const number = Public.cleanNoise(re);
                         if (number.isZero() || number.noiseMag === -Infinity) {
                             return number.toString({acc: targetAcc});
@@ -7095,7 +7096,7 @@
                         // 避免噪声估计偏大时一并截短普通的非整数系数。
                         const guard = Public.noiseMargin(targetAcc ?? number.acc);
                         const acc = targetAcc ?? number.acc - guard;
-                        // 样本自身也可能带有尾差（例如 1/3）。升精后只在目标精度末尾尝试收短。
+                        // 样本自身也可能带有尾差（例如 1/3）。指定导出精度时只在末尾尝试收短。
                         const digits = Math.max(targetAcc ? acc - guard : 1, BigNumber.getMag(number) - number.noiseMag);
                         if (digits < acc && digits > guard) {
                             const rounded = new BigNumber(number, {acc: digits});
@@ -7118,7 +7119,9 @@
                  */
                 static _getPolynomialRegressions(listA, columnA, columnB, includeExportEquation) {
                     const acc = Math.min(columnA.ssTot.acc, columnB.ssTot.acc);
-                    const workAcc = acc + 12;
+                    // 拟合不超过全局上限。留不出额外保护位时，从近似系数的导出位数中扣除。
+                    const guardDigits = 12;
+                    const workAcc = Math.min(acc + guardDigits, CalcConfig.MAX_GLOBAL_CALC_ACCURACY);
                     const extend = (value) => new ComplexNumber(value, {acc: workAcc});
                     const originY = extend(columnB.origin);
                     const y = columnB.offsets.map(extend);
@@ -7157,7 +7160,15 @@
                             coefficients.push(new ComplexNumber(c, {pow: 2 * pow}));
                         }
                         if (includeExportEquation) {
-                            model.exportEquation = this._exportEquation(coefficients, 'powerFunc', variable, acc);
+                            const exportAccuracies = coefficients.map(({re}) =>
+                                re.noiseMag === -Infinity ? acc : workAcc - guardDigits
+                            );
+                            // 加回的原点比局部截距大至少 12 个数量级时，保护位已被平移吸收。
+                            // 保留原始精度，避免把 1E215 + 1 中的个位也舍去。
+                            if (BigNumber.getMag(originY.re) >= BigNumber.getMag(a.re) + guardDigits) {
+                                exportAccuracies[0] = acc;
+                            }
+                            model.exportEquation = this._exportEquation(coefficients, 'powerFunc', variable, exportAccuracies);
                         }
 
                         // 统计页始终展示原坐标下的展开式。先合并大项，再补回局部截距。
