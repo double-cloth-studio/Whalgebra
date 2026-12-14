@@ -85,6 +85,17 @@ console.log(info.needKh);        // true
 
 固定词元元信息缓存并冻结，调用方应只读访问。
 
+运算词元按位置和参数个数分组，在 `TokenConfig` 的 `_binaryPrefix`、`_infix`、`_unaryPrefix` 或 `_postfix` 中声明。默认用去掉方括号的词元名调用 `MathPlus`，可用 `method` 指定其他方法名。`custom` 表示调用时需要传入自定义函数的上下文。编译后的运算指令仍只包含 `token`、`method` 和 `parameters`。
+
+求值时，`checkLeft: true` 先复核二元运算的左参数，`check` 指定一元参数或二元右参数的复核规则。省略相应配置时保留原始操作数。新增运算可直接复用 `MathPlus._operandChecks` 中的规则。
+
+| `check` | 处理方式 |
+| --- | --- |
+| `zero` | 去噪可能改变分量的零值判断时，升精复算该参数 |
+| `pole` | 额外检查负实轴上的整数极点 |
+| `divisor` | 复核后清理表达式除数，内部算法直接调用除法时不受影响 |
+| `exponent` | 仅在指数为非实数或复核后的底数按噪声判零时复核指数 |
+
 ## 常用 Public 方法
 
 | 方法 | 用途 |

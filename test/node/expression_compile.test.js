@@ -3,6 +3,29 @@ import {readFile} from "node:fs/promises";
 import test from "node:test";
 import {createCalcCoreWindow} from "./helpers/calc_core.js";
 
+test("All operators compile from frozen token metadata and use registered operand checks", async () => {
+    const {MathPlus, Public, TokenConfig} = await createCalcCoreWindow();
+    const internal = {A: "|2|", N: "-2", "&": "2[x]"};
+    for (const token of TokenConfig.allFunc) {
+        const info = Public.getTokenInfo(token);
+        assert.ok(Object.isFrozen(info), token);
+        assert.equal(typeof MathPlus[info.method], "function", token);
+        if (info.check) {
+            assert.ok(Object.hasOwn(MathPlus._operandChecks, info.check), token);
+        }
+        if (info.checkLeft) {
+            assert.equal(info.parameters, 2, token);
+        }
+        const inputs = {
+            front: info.parameters === 2 ? `${token}(2,3)` : `${token}(2)`,
+            middle: `2${token}3`,
+            back: `2${token}`
+        };
+        const {rpn} = MathPlus.compile(internal[token] ?? inputs[info.funcPlace]);
+        assert.deepEqual(structuredClone(rpn.at(-1)), {token, method: info.method, parameters: info.parameters}, token);
+    }
+});
+
 test("多个同级括号与嵌套分母保持编译指令和回显一致", async () => {
     const {MathPlus} = await createCalcCoreWindow();
     const cases = [
