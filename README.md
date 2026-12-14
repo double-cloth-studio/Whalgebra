@@ -82,18 +82,11 @@ npm start
 
 ## 系统架构
 
-计算器使用原生 HTML、CSS 和 JavaScript。单文件版和 GitHub Pages 版共用同一套计算逻辑。界面通过 `WorkerTools` 将任务交给 Web Worker，主线程负责输入和结果展示。
+计算器使用原生 HTML、CSS 和 JavaScript。离线版可以直接打开，在线版由同一份 HTML 拆分到 `src/` 后部署到 GitHub Pages。
 
-```mermaid
-flowchart TB
-    Single["dist/Whalgebra.html"] -->|离线打开| UI["计算器界面"]
-    Single -->|逆向构建| Source["src/"]
-    Source -->|静态部署| Pages["GitHub Pages"]
-    Pages -->|在线访问| UI
-    UI <-->|界面状态| Store["localStorage"]
-    UI <-->|任务与结果| Bridge["WorkerTools"]
-    Bridge <-->|异步消息| Worker["Web Worker · MathPlus 与分析工具"]
-```
+![单文件版和 GitHub Pages 版共用浏览器界面。主线程读写 localStorage，通过 WorkerTools 向 Web Worker 发送任务并接收结果。](./docs/architecture.svg)
+
+主线程负责输入和结果展示，并将界面状态保存在 `localStorage`。计算任务由 [`WorkerTools`](./docs/architecture_and_worker.md) 异步交给 Web Worker 执行，计算期间界面仍能响应操作。
 
 Node.js 仅用于本地开发、资源处理和测试。`index.html` 是工作台入口，`tools/` 提供本地服务和命令行工具，`assets/` 存放共享界面资源。浏览器和 Node 测试共用 `test/cases/` 下的计算用例。
 
