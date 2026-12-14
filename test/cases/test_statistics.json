@@ -9974,6 +9974,65 @@
       ]
     },
     {
+      "description": ["[statistics:precision] Keep 12 display digits and 36 export digits for a repeating slope in normal mode"],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "readonlyConfig": true,
+      "steps": [
+        {
+          "let": "fit",
+          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[-3, 0, 3], [-1, 0, 1], {"includeExportEquation": true}]}
+        },
+        {"actual": {"$ref": "fit.linear.regressionEquation"}, "expected": "0.333333333333[x]"},
+        {"actual": {"$ref": "fit.square.regressionEquation"}, "expected": {"$ref": "fit.linear.regressionEquation"}},
+        {"actual": {"$ref": "fit.linear.exportEquation"}, "expected": "0.333333333333333333333333333333333333[x]"},
+        {"actual": {"$ref": "fit.square.exportEquation"}, "expected": {"$ref": "fit.linear.exportEquation"}}
+      ]
+    },
+    {
+      "description": ["[statistics:precision] Reserve 12 of the 220 fit digits for rounding without changing the 100-digit display"],
+      "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
+      "readonlyConfig": true,
+      "steps": [
+        {"let": "calls", "value": {"$spy": "StatisticsTools._regressionAnalysis"}},
+        {
+          "let": "fit",
+          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[-3, 0, 3], [-1, 0, 1], {"includeExportEquation": true}]}
+        },
+        {
+          "actual": {"$map": {"items": {"$ref": "calls"}, "as": "call", "value": {"$ref": "call.result.0.acc"}}},
+          "expected": [220, 220]
+        },
+        {"actual": {"$ref": "fit.linear.regressionEquation"}, "expected": "0.3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333[x]"},
+        {"actual": {"$ref": "fit.square.regressionEquation"}, "expected": {"$ref": "fit.linear.regressionEquation"}},
+        {"actual": {"$ref": "fit.linear.exportEquation"}, "expected": "0.3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333[x]"},
+        {"actual": {"$ref": "fit.square.exportEquation"}, "expected": {"$ref": "fit.linear.exportEquation"}}
+      ]
+    },
+    {
+      "description": ["[statistics:precision] Preserve large Y translations and clean noisy integer slopes at the fit precision limit"],
+      "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
+      "steps": [
+        {
+          "let": "fit",
+          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [[1, 2, 3], ["1E215+2", "1E215+3", "1E215+4"], {"includeExportEquation": true}]}
+        },
+        {
+          "actual": {"$get": {"value": {"$call": "CalcTools.exec", "args": ["f(1)-1E215", {"f": {"$ref": "fit.linear.exportEquation"}}]}, "path": "result"}},
+          "expected": "2"
+        },
+        {
+          "actual": {"$get": {"value": {"$call": "CalcTools.exec", "args": ["g(2)-1E215", {"g": {"$ref": "fit.square.exportEquation"}}]}, "path": "result"}},
+          "expected": "3"
+        },
+        {
+          "let": "fractions",
+          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [["1/3", "2/3", 1], ["2/3", "4/3", 2], {"includeExportEquation": true}]}
+        },
+        {"actual": {"$ref": "fractions.linear.exportEquation"}, "expected": "2[x]"},
+        {"actual": {"$ref": "fractions.square.exportEquation"}, "expected": "2[x]"}
+      ]
+    },
+    {
       "description": ["[statistics:export] Share the fitted small intercept between display and export with or without export enabled"],
       "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
       "readonlyConfig": true,

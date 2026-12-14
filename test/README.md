@@ -19,7 +19,7 @@ node --test test/node/browser_suites.test.js
 - `cases/test_mathplus_functions.json`：数值构造、除法舍入、指数边界、噪声传播、`mid` 响应恢复、有理幂、复数整数幂与倒数、取模、大角度三角函数、双曲及反双曲函数、编译复用、函数体缓存和极端量级复数模长。
 - `cases/test_power_function.json`：近重根、近似对称四次多项式、量级悬殊的三四次方程、回代与韦达乘积、实例精度以及只读配置下的自适应重算。
 - `cases/test_statistics.json`：全零因变量时的回归定义域、样本数量、参数唯一性、大偏移样本、七种模型的[导出方程](../docs/advanced_analysis_tools.md#导出回归方程)回代及系数尾差。
-- `statistics.test.js` 检查两档精度下的求解次数和工作精度，确保显示与导出共用一次线性拟合和一次二次拟合。
+- `statistics.test.js` 检查普通档的 48 位拟合、高精度档的 220 位上限及自定义精度 208 位和 209 位的边界，确保显示与导出共用一次线性拟合和一次二次拟合。
 - `expression_compile.test.js`：只检查规范化文本、逆波兰指令、语法错误以及深层嵌套；数值求值断言由 JSON 用例执行。
 - `trigonometry.test.js` 捕获大角度归约的精度警告，检查不同目标精度、输入噪声和超限异常。正弦与余弦的数值期望保留在 MathPlus 用例中。
 - `power_function.test.js`：捕获求根校验的警告，检查逐根残差或整组系数校验失败时的升精路径、上限警告及全局配置不变性。
