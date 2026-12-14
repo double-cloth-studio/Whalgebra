@@ -7556,6 +7556,34 @@
   },
   {
     "description": [
+      "[mod:noise] Recover a nonzero divisor after logarithmic cancellation (36 digits)"
+    ],
+    "coeffs": [
+      "5E-35mod(log(2,8)-3+3E-35)",
+      36,
+      12
+    ],
+    "expected": {
+      "result": "2E-35",
+      "expr": "5E-35mod(log(2,8)-3+3E-35)"
+    }
+  },
+  {
+    "description": [
+      "[mod:noise] Recover a nonzero divisor after logarithmic cancellation (220 digits)"
+    ],
+    "coeffs": [
+      "5E-219mod(log(2,8)-3+3E-219)",
+      220,
+      100
+    ],
+    "expected": {
+      "result": "2E-219",
+      "expr": "5E-219mod(log(2,8)-3+3E-219)"
+    }
+  },
+  {
+    "description": [
       "[sgn:noise] Preserve the direction of an exact imaginary component after real cancellation (36 digits)"
     ],
     "coeffs": [

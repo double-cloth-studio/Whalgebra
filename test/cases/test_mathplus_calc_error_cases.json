@@ -956,6 +956,32 @@
   },
   {
     "description": [
+      "[mod:noise] Reject a divisor that cancels after a logarithm (36 digits)"
+    ],
+    "coeffs": [
+      "1mod(log(2,8)-3)",
+      36,
+      12
+    ],
+    "expected": {
+      "error": "[MathPlus] Modulo by zero error."
+    }
+  },
+  {
+    "description": [
+      "[mod:noise] Reject a divisor that cancels after a logarithm (220 digits)"
+    ],
+    "coeffs": [
+      "1mod(log(2,8)-3)",
+      220,
+      100
+    ],
+    "expected": {
+      "error": "[MathPlus] Modulo by zero error."
+    }
+  },
+  {
+    "description": [
       "[parser-regression:74ad8e0] Reject a missing comma instead of taking the left summand as the logarithm base"
     ],
     "coeffs": [

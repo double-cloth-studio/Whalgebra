@@ -93,7 +93,7 @@ console.log(info.needKh);        // true
 | --- | --- |
 | `zero` | 去噪可能改变分量的零值判断时，升精复算该参数 |
 | `pole` | 额外检查负实轴上的整数极点 |
-| `divisor` | 复核后清理表达式除数，内部算法直接调用除法时不受影响 |
+| `divisor` | 复核并清理表达式中 `/` 和 `mod` 的除数，直接调用 `MathPlus.divide` 或 `MathPlus.mod` 时不受影响 |
 | `exponent` | 仅在指数为非实数或复核后的底数按噪声判零时复核指数 |
 
 ## 常用 Public 方法
