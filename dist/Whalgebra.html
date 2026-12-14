@@ -7449,6 +7449,12 @@
             }
 
             /**
+             * 求根校验失败时，候选根数组附带 `reliable = false`；通过时省略该属性。
+             * @template T
+             * @typedef {Array<T> & {reliable?: boolean}} CheckedRoots
+             */
+
+            /**
              * 多项式区间与特征点分析结果。
              *
              * @typedef {object} PowerFunctionAnalysisResult
@@ -7463,7 +7469,7 @@
              * @property {Array<[string, string]>} concaveInterval - 凹区间列表；端点编码与单调区间一致。
              * @property {Array<[string, string]>} inflectionPoint - 拐点 `[x,y]` 列表；不存在时使用空点哨兵。
              * @property {Array<string>} roots - 已格式化实根/复根列表；无根为 `['null']`，
-             *   恒等于零为 `['anyRealNumber']`。返回数量不超过实际多项式次数。
+             *   恒等于零为 `['anyRealNumber']`，升精后仍无法验证根时为 `['error']`。
              */
 
             /**
@@ -7542,7 +7548,7 @@
                     const result = [];
                     const len = list.length;
                     for (let i = 0; i < len - 1; i++) {
-                        result.push(MathPlus.times(list[i], len - i - 1));
+                        result.push(MathPlus.times(list[i], new BigNumber(len - i - 1, {acc: list[i].acc})));
                     }
                     return result;
                 }
@@ -7664,46 +7670,74 @@
                     return check(0, degree, [coeffs[0]], [MathPlus.abs(coeffs[0])]);
                 }
 
+                /** 按输出规则清理候选根，再分别验证逐根残差和包含重数的整组系数。 */
+                static _checkRoots(coeffs, roots, requiredDigits) {
+                    const candidates = roots.filter(root => root !== null).map(root => Public.zeroCorrect(root));
+                    return candidates.length > 0 && candidates.every(candidate => {
+                        const residual = MathPlus.abs(PowerFunctionTools._getPowerFunctionValue(coeffs, candidate)).re;
+                        if (residual.isZero()) {
+                            return true;
+                        }
+
+                        // 用 Σ|aᵢ||x|ⁱ 归一化残差，兼容大根、复根及系数整体缩放。
+                        const magnitude = MathPlus.abs(candidate);
+                        const scale = PowerFunctionTools._getPowerFunctionValue(coeffs.map(value => MathPlus.abs(value)), magnitude).re;
+                        return BigNumber.getMag(residual) <= BigNumber.getMag(scale) - requiredDigits;
+                    }) && PowerFunctionTools._checkRootSet(coeffs, candidates, requiredDigits);
+                }
+
                 /**
                  * 回代并重构系数检查解析根；相消导致精度不足时提高工作精度重算。
                  * 工作精度按倍增提升至全局上限，随系数与公式常量传递，不修改全局配置。
-                 * 达到上限仍未通过校验时警告一次，并保留该轮候选根供上层处理。
+                 * 达到上限仍未通过校验时警告一次，标记为不可靠的候选根只供诊断。
                  * @private
                  * @param {Array<ComplexNumber|string|number>} list - 按降幂排列的系数。
                  * @param {function(Array<ComplexNumber>): Array<ComplexNumber|null>} solve - 沿用系数精度的解析求根器。
-                 * @returns {Array<ComplexNumber|null>} 舍入回输入精度的候选根；保留求根器的顺序、重根和复根哨兵约定。
+                 * @param {function(number): Array<BigNumber|ComplexNumber>} [recompute] - 按工作精度重新求值原系数或导数系数。
+                 * @returns {CheckedRoots<ComplexNumber|null>} 舍入回输入精度的候选根。
                  */
-                static _solveWithPrecisionCheck(list, solve) {
+                static _solveWithPrecisionCheck(list, solve, recompute) {
                     const coeffs = list.map((value) => new ComplexNumber(value));
                     const acc = Math.min(...coeffs.map((value) => value.acc));
                     const requiredDigits = Math.max(1, Math.min(acc - 8, Math.floor(acc * 0.9)));
                     let workAcc = acc;
 
                     while (true) {
-                        const workCoeffs = coeffs.map((value) => new ComplexNumber(value, {acc: workAcc}));
-                        const roots = solve(workCoeffs);
-                        // 与输出的噪声清理保持一致，避免数值非零却在显示时变成假零根。
-                        const candidates = roots.filter((root) => root !== null).map((root) => Public.zeroCorrect(root));
+                        const values = recompute && workAcc > acc ? recompute(workAcc) : coeffs;
+                        const workCoeffs = values.map(value => new ComplexNumber(value, {acc: workAcc}));
+                        let roots = workCoeffs[0].isZero() ? [] : solve(workCoeffs);
+                        let reliable = PowerFunctionTools._checkRoots(workCoeffs, roots, requiredDigits);
+                        const atLimit = workAcc >= CalcConfig.MAX_GLOBAL_CALC_ACCURACY;
 
-                        const reliable = candidates.every((candidate) => {
-                            const residual = MathPlus.abs(PowerFunctionTools._getPowerFunctionValue(workCoeffs, candidate)).re;
-                            if (residual.isZero()) {
-                                return true;
+                        // 解析式相消可能损失小根的有效位。仅对完整的单根组做一次牛顿校正，仍须通过原校验。
+                        if (!reliable && atLimit && roots.filter(root => root !== null).length === list.length - 1) {
+                            const derivative = PowerFunctionTools._differentiate(workCoeffs);
+                            const refined = roots.map(root => {
+                                if (root === null) {
+                                    return null;
+                                }
+                                const slope = Public.cleanNoise(PowerFunctionTools._getPowerFunctionValue(derivative, root));
+                                if (slope.isZero()) {
+                                    return root;
+                                }
+                                const residual = PowerFunctionTools._getPowerFunctionValue(workCoeffs, root);
+                                return MathPlus.minus(root, MathPlus.divide(residual, slope));
+                            });
+                            if (PowerFunctionTools._checkRoots(workCoeffs, refined, requiredDigits)) {
+                                roots = refined;
+                                reliable = true;
                             }
+                        }
 
-                            // 用 Σ|aᵢ||x|ⁱ 归一化残差，兼容大根、复根及系数整体缩放。
-                            const magnitude = MathPlus.abs(candidate);
-                            const scale = PowerFunctionTools._getPowerFunctionValue(workCoeffs.map((value) => MathPlus.abs(value)), magnitude).re;
-
-                            return BigNumber.getMag(residual) <= BigNumber.getMag(scale) - requiredDigits;
-                        }) && PowerFunctionTools._checkRootSet(workCoeffs, candidates, requiredDigits);
-
-                        if (reliable || workAcc >= CalcConfig.MAX_GLOBAL_CALC_ACCURACY) {
+                        if (reliable || atLimit) {
+                            /** @type {CheckedRoots<ComplexNumber|null>} */
+                            const result = roots.map(root => root === null ? null : new ComplexNumber(root, {acc}));
                             if (!reliable) {
+                                result.reliable = false;
                                 console.warn(`[PowerFunctionTools] Maximum working precision (${workAcc} digits) reached, but the residual or root set coefficient check still fails. Due to insufficient precision, the computed roots may be unreliable.`);
                             }
 
-                            return roots.map((root) => root === null ? null : new ComplexNumber(root, {acc}));
+                            return result;
                         }
                         workAcc = Math.min(CalcConfig.MAX_GLOBAL_CALC_ACCURACY, workAcc * 2);
                     }
@@ -7715,12 +7749,13 @@
                  * @private
                  * @param {Array<ComplexNumber|string|number>} list - 严格按降幂 `[a, b, c, d]` 传入的系数；
                  *   首项 `a` 应非零。重根会按内部近零判定合并，输入数组不被改写。
-                 * @returns {Array<ComplexNumber|null>} 按精度判定去重后的根：三个互异实根按实部排序；
+                 * @param {function(number): Array<BigNumber|ComplexNumber>} [recompute] - 升精时重算系数。
+                 * @returns {CheckedRoots<ComplexNumber|null>} 按精度判定去重后的根：三个互异实根按实部排序；
                  *   一个单根与一个二重根时按 `[单根, 二重根]` 返回；一实根加一对共轭复根时返回三个根
                  *   并追加 `null` 哨兵。上层只取次数范围内的真实根项。
                  */
-                static _solveCubic(list) {
-                    return PowerFunctionTools._solveWithPrecisionCheck(list, PowerFunctionTools._solveCubicFormula);
+                static _solveCubic(list, recompute) {
+                    return PowerFunctionTools._solveWithPrecisionCheck(list, PowerFunctionTools._solveCubicFormula, recompute);
                 }
 
                 /**
@@ -7855,11 +7890,12 @@
                  * @private
                  * @param {Array<ComplexNumber|string|number>} list - 严格按降幂 `[a, b, c, d, e]` 传入的四次
                  *   方程系数；`a` 必须非零，每项均需可转换为 `ComplexNumber`。方法返回解析根但不修改系数数组。
-                 * @returns {Array<ComplexNumber>} 解析根数组；重根会合并去重（存在重根时返回少于 4 个根，
+                 * @param {function(number): Array<BigNumber>} [recompute] - 升精时重算系数。
+                 * @returns {CheckedRoots<ComplexNumber>} 解析根数组；重根会合并去重（存在重根时返回少于 4 个根，
                  *   无重根时返回 4 个根）；元素顺序来自天珩公式的符号组合，不承诺按实部或虚部排序。
                  */
-                static _solveQuartic(list) {
-                    return PowerFunctionTools._solveWithPrecisionCheck(list, PowerFunctionTools._solveQuarticFormula);
+                static _solveQuartic(list, recompute) {
+                    return PowerFunctionTools._solveWithPrecisionCheck(list, PowerFunctionTools._solveQuarticFormula, recompute);
                 }
 
                 /**
@@ -7884,39 +7920,31 @@
                         d = list[3],
                         e = list[4];
 
-                    const termD1 = MathPlus.times(MathPlus.times(b, b), three);
-                    const termD2 = MathPlus.times(MathPlus.times(a, c), eight);
+                    // 判别式的平方沿用四则运算的精确分数，避免通用幂运算先舍入循环小数。
+                    const a2 = MathPlus.times(a, a);
+                    const b2 = MathPlus.times(b, b);
+                    const ac = MathPlus.times(a, c);
+                    const termD1 = MathPlus.times(b2, three);
+                    const termD2 = MathPlus.times(ac, eight);
                     const D = Public.zeroCorrect(MathPlus.minus(termD1, termD2), termD1, termD2).re;
 
                     const termE1 = MathPlus.times(MathPlus.times(MathPlus.times(a, b), c), four);
-                    const termE2 = MathPlus.times(MathPlus.times(MathPlus.times(a, a), d), eight);
+                    const termE2 = MathPlus.times(MathPlus.times(a2, d), eight);
                     const termE12 = MathPlus.minus(termE1, termE2);
-                    const termE3 = MathPlus.times(MathPlus.times(b, b), b);
+                    const termE3 = MathPlus.times(b2, b);
                     const E = Public.zeroCorrect(MathPlus.minus(termE12, termE3), termE1, termE2, termE3).re;
 
                     const f1 = MathPlus.plus(
-                        MathPlus.times(
-                            MathPlus.pow(MathPlus.times(b, b), two),
-                            three
-                        ),
-                        MathPlus.times(
-                            MathPlus.pow(MathPlus.times(a, c), two),
-                            sixteen
-                        )
+                        MathPlus.times(MathPlus.times(b2, b2), three),
+                        MathPlus.times(MathPlus.times(ac, ac), sixteen)
                     );
                     const f2 = MathPlus.times(MathPlus.minus(
-                        MathPlus.times(
-                            MathPlus.times(a, a),
-                            MathPlus.times(b, d)
-                        ),
-                        MathPlus.times(
-                            MathPlus.times(b, b),
-                            MathPlus.times(a, c)
-                        )
+                        MathPlus.times(a2, MathPlus.times(b, d)),
+                        MathPlus.times(b2, ac)
                     ), sixteen);
                     const termF12 = MathPlus.plus(f1, f2);
                     const termF3 = MathPlus.times(
-                        MathPlus.times(MathPlus.times(a, a), MathPlus.times(a, e)),
+                        MathPlus.times(a2, MathPlus.times(a, e)),
                         sixtyFour
                     );
                     const F = Public.zeroCorrect(MathPlus.minus(termF12, termF3), f1, f2, termF3).re;
@@ -7937,17 +7965,31 @@
                     const termDelta2 = MathPlus.times(MathPlus.times(A, C), four);
                     const delta = Public.zeroCorrect(MathPlus.minus(termDelta1, termDelta2), termDelta1, termDelta2).re;
 
+                    // 判别量落入噪声范围时，重根和相近单根均可能通过回代。交给外层升精，不能直接合并。
+                    const uncertainZero = (value, ...terms) => value.isZero() &&
+                        terms.some(term => term.noiseMag !== -Infinity && !term[BigNumber._ratio]);
+                    if (a.acc < CalcConfig.MAX_GLOBAL_CALC_ACCURACY && (
+                        uncertainZero(D, termD1.re, termD2.re) ||
+                        uncertainZero(E, termE1.re, termE2.re, termE3.re) ||
+                        uncertainZero(F, f1.re, f2.re, termF3.re) ||
+                        uncertainZero(delta, D, E, F, A, B, C)
+                    )) {
+                        return [];
+                    }
+
                     // 天珩公式以 D、E、F 及其导出判别式 A、B、C、Δ 区分重根和实/复根组合。
                     if (D.isZero() && E.isZero() && F.isZero()) {
                         // D=E=F=0：四重实根。
                         return [MathPlus.divide(b, MathPlus.times(a, negativeFour))];
                     }
 
-                    if (
-                        !D.isZero() && !E.isZero() && !F.isZero() &&
-                        A.isZero() && B.isZero() && C.isZero()
-                    ) {
-                        // D、E、F 非零且 A=B=C=0：一个三重实根和一个单实根。
+                    if (!D.isZero() && !E.isZero() && !F.isZero() &&
+                        [A, B, C].every(value => Public.cleanNoise(value).isZero())) {
+                        // A、B、C 仅在噪声范围内一致判零时先升精。到达上限后仍须回代并按重数重构系数。
+                        if (a.acc < CalcConfig.MAX_GLOBAL_CALC_ACCURACY && !(A.isZero() && B.isZero() && C.isZero())) {
+                            return [];
+                        }
+                        // D、E、F 非零且 A=B=C=0：一个单实根和一个三重实根。
                         const mid0 = MathPlus.times(MathPlus.times(a, D), negativeFour);
                         const mid1 = MathPlus.divide(
                             MathPlus.times(b, D),
@@ -8111,6 +8153,10 @@
                         return [root1, root2, root3, root4];
                     }
 
+                    // 退化的三角解分母 2A√A 不能用于本轮求根。
+                    if (A.isZero()) {
+                        return [];
+                    }
                     const mid0 = MathPlus.sqrt(A);
                     // 其余 Δ<0 情形通过预解三次方程的三角解构造 y1、y2、y3。
                     const T = MathPlus.divide(
@@ -8198,25 +8244,51 @@
                  */
                 static powerFunctionAnalysis(list, {f, g} = {}) {
                     const result = {};
-                    // 显示、判阶与求根共用同一份系数，精确小量不参与相对判零。
-                    const coefficients = [0, 1, 2, 3, 4].map(i =>
-                        Public.cleanNoise(MathPlus._analysisInput(MathPlus.compile(list[i]).rpn, {f, g})));
-                    if (coefficients.some(value => !value.onlyReal)) {
-                        throw new Error('[PowerFunctionTools] Complex number appear in the input.');
-                    }
-                    const [a, b, c, d, e] = coefficients.map(value => value.re);
+                    // 保留系数的原始指令和函数环境，升精时重新求值，避免只扩展已舍入的尾数。
+                    const inputs = [0, 1, 2, 3, 4].map(i => MathPlus.compile(list[i]).rpn);
+                    const evaluate = (acc) => inputs.map(rpn => {
+                        const value = Public.cleanNoise(MathPlus._analysisInput(rpn, {f, g, acc}));
+                        if (!value.onlyReal) {
+                            throw new Error('[PowerFunctionTools] Complex number appear in the input.');
+                        }
+                        return value.re;
+                    });
+                    /** @param {CheckedRoots<ComplexNumber|null>} roots */
+                    const formatRoots = (roots) => roots.reliable === false ? ['error'] :
+                        Public.idealizationToString(roots.filter(root => root !== null));
+                    const [a, b, c, d, e] = evaluate(CalcConfig.globalCalcAccuracy);
                     result.equation = Public.funcToString([e, d, c, b, a], 'powerFunc');
 
                     if (!a.isZero()) {
                         // 四次函数：一阶导数的实根划分单调区间，二阶导数的实根划分凹凸区间。
                         list = [a, b, c, d, e];
-                        const diff1 = PowerFunctionTools._differentiate(list);
-                        const diff1Roots = PowerFunctionTools._solveCubic(diff1);
+                        let workCoeffs = list;
+                        const originalRoots = PowerFunctionTools._solveQuartic(list, acc => {
+                            workCoeffs = evaluate(acc);
+                            return workCoeffs;
+                        });
+                        // 仅复用通过校验的升精系数，避免导数与极值回代再次丢失相近根的差异。
+                        if (originalRoots.reliable === false) {
+                            workCoeffs = list;
+                        }
+                        const valueAt = point => {
+                            const x = new ComplexNumber(point, {acc: workCoeffs[0].acc});
+                            return new ComplexNumber(PowerFunctionTools._getPowerFunctionValue(workCoeffs, x), {acc: a.acc});
+                        };
+                        const diff1 = PowerFunctionTools._differentiate(workCoeffs);
+                        const diff1Roots = PowerFunctionTools._solveCubic(diff1, acc => PowerFunctionTools._differentiate(evaluate(acc)));
                         const diff2 = PowerFunctionTools._differentiate(diff1);
                         const diff2Roots = PowerFunctionTools._solveQuadratic(diff2);
 
-                        if ([1, 2, 4].includes(diff1Roots.length)) {
-                            const minMax = Public.idealizationToString(PowerFunctionTools._getPowerFunctionValue(list, diff1Roots[0]));
+                        if (diff1Roots.reliable === false) {
+                            // 一阶导数的根无法确认时，二阶导数和原方程仍可独立分析。
+                            result.range = ['error', 'error'];
+                            result.increasingInterval = [['error', 'error']];
+                            result.decreasingInterval = [['error', 'error']];
+                            result.maximumPoint = [['error', 'error']];
+                            result.minimumPoint = [['error', 'error']];
+                        } else if ([1, 2, 4].includes(diff1Roots.length)) {
+                            const minMax = Public.idealizationToString(valueAt(diff1Roots[0]));
                             const point = Public.idealizationToString(diff1Roots[0]);
                             result.range = a.isPositive() ? [minMax, '+inf'] : ['-inf', minMax];
                             result[a.isPositive() ? 'increasingInterval' : 'decreasingInterval'] = [[point, '+inf']];
@@ -8224,9 +8296,7 @@
                             result[a.isPositive() ? 'maximumPoint' : 'minimumPoint'] = [['null', 'null']];
                             result[a.isPositive() ? 'minimumPoint' : 'maximumPoint'] = [[point, minMax]];
                         } else if (diff1Roots.length === 3) {
-                            const minMax1 = PowerFunctionTools._getPowerFunctionValue(list, diff1Roots[0]);
-                            const minMax2 = PowerFunctionTools._getPowerFunctionValue(list, diff1Roots[1]);
-                            const minMax3 = PowerFunctionTools._getPowerFunctionValue(list, diff1Roots[2]);
+                            const [minMax1, minMax2, minMax3] = diff1Roots.map(valueAt);
                             const minMaxList = PowerFunctionTools._sort([minMax1, minMax2, minMax3]);
                             const realMinMax = Public.idealizationToString(a.isPositive() ? minMaxList[0] : minMaxList[2]);
                             result.range = a.isPositive() ? [realMinMax, '+inf'] : ['-inf', realMinMax];
@@ -8252,17 +8322,12 @@
                             result[a.isPositive() ? 'convexInterval' : 'concaveInterval'] = [[point1, point2]];
                             result[a.isPositive() ? 'concaveInterval' : 'convexInterval'] = [['-inf', point1], [point2, '+inf']];
                             result.inflectionPoint = [
-                                [point1, Public.idealizationToString(PowerFunctionTools._getPowerFunctionValue(list, diff2Roots[0]))],
-                                [point2, Public.idealizationToString(PowerFunctionTools._getPowerFunctionValue(list, diff2Roots[1]))]
+                                [point1, Public.idealizationToString(valueAt(diff2Roots[0]))],
+                                [point2, Public.idealizationToString(valueAt(diff2Roots[1]))]
                             ];
                         }
 
-                        const roots = [];
-                        const originalRoots = PowerFunctionTools._solveQuartic(list);
-                        for (let i = 0; i < Math.min(4, originalRoots.length); i++) {
-                            roots.push(Public.idealizationToString(originalRoots[i]));
-                        }
-                        result.roots = roots;
+                        result.roots = formatRoots(originalRoots);
                         return result;
                     }
 
@@ -8294,12 +8359,7 @@
                         result[b.isPositive() ? 'concaveInterval' : 'convexInterval'] = [[point, '+inf']];
                         result.inflectionPoint = [[point, Public.idealizationToString(PowerFunctionTools._getPowerFunctionValue(list, diff2Roots[0]))]];
 
-                        const roots = [];
-                        const originalRoots = PowerFunctionTools._solveCubic(list);
-                        for (let i = 0; i < Math.min(3, originalRoots.length); i++) {
-                            roots.push(Public.idealizationToString(originalRoots[i]));
-                        }
-                        result.roots = roots;
+                        result.roots = formatRoots(PowerFunctionTools._solveCubic(list, acc => evaluate(acc).slice(1)));
                         return result;
                     }
 
