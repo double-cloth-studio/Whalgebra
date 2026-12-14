@@ -9736,6 +9736,180 @@
           "expected": "0.756779186137"
         }
       ]
+    },
+    {
+      "description": [
+        "[statistics:translation] Preserve both standard deviations and Pearson r after shifting X by 1E31"
+      ],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "steps": [
+        {
+          "let": "stats",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [["1E31", "1E31+1", "1E31+3"], [0, 1, 3]]
+          }
+        },
+        {
+          "actual": {
+            "populationA": {"$ref": "stats.populationStandardDeviationA"},
+            "populationB": {"$ref": "stats.populationStandardDeviationB"},
+            "sampleA": {"$ref": "stats.sampleStandardDeviationA"},
+            "sampleB": {"$ref": "stats.sampleStandardDeviationB"},
+            "r": {"$ref": "stats.r"},
+            "R2": {"$ref": "stats.linear.R2"}
+          },
+          "expected": {
+            "populationA": "1.24721912892",
+            "populationB": "1.24721912892",
+            "sampleA": "1.52752523165",
+            "sampleB": "1.52752523165",
+            "r": "1",
+            "R2": "1"
+          }
+        }
+      ]
+    },
+    {
+      "description": [
+        "[statistics:translation] Preserve a fractional mean offset beyond the exact fraction limit"
+      ],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "steps": [
+        {
+          "let": "stats",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [["1E1031", "1E1031+1E1000", "1E1031+3E1000"], [0, 1, 3]]
+          }
+        },
+        {"actual": {"$ref": "stats.populationStandardDeviationA"}, "expected": "1.24721912892E+1000"},
+        {"actual": {"$ref": "stats.sampleStandardDeviationA"}, "expected": "1.52752523165E+1000"},
+        {"actual": {"$ref": "stats.totalCovariance"}, "expected": "1.55555555556E+1000"},
+        {"actual": {"$ref": "stats.sampleCovariance"}, "expected": "2.33333333333E+1000"},
+        {"actual": {"$ref": "stats.r"}, "expected": "1"}
+      ]
+    },
+    {
+      "description": [
+        "[statistics:translation] Preserve imperfect correlation when summing either column loses the units digit"
+      ],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "steps": [
+        {
+          "let": "stats",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [["4E35", "4E35+1", "4E35+3"], ["-4E35", "-4E35-1", "-4E35-2"]]
+          }
+        },
+        {"actual": {"$ref": "stats.populationStandardDeviationA"}, "expected": "1.24721912892"},
+        {"actual": {"$ref": "stats.populationStandardDeviationB"}, "expected": "0.816496580928"},
+        {"actual": {"$ref": "stats.totalCovariance"}, "expected": "-1"},
+        {"actual": {"$ref": "stats.sampleCovariance"}, "expected": "-1.5"},
+        {"actual": {"$ref": "stats.r"}, "expected": "-0.981980506062"},
+        {"actual": {"$ref": "stats.linear.R2"}, "expected": "0.964285714286"}
+      ]
+    },
+    {
+      "description": [
+        "[statistics:translation] Preserve perfect anticorrelation with opposite shifts and scales at 220 digits"
+      ],
+      "calcConfig": {"globalCalcAccuracy": 220, "outputAccuracy": 100},
+      "steps": [
+        {
+          "let": "stats",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [["1E215", "1E215+1", "1E215+3"], ["-1E-785", "-1E-785-1E-1000", "-1E-785-3E-1000"]]
+          }
+        },
+        {
+          "actual": {"$ref": "stats.populationStandardDeviationA"},
+          "expected": "1.247219128924647128527916244105516433918673269259575648767915155773345052102313009325603298398126524"
+        },
+        {
+          "actual": {"$ref": "stats.populationStandardDeviationB"},
+          "expected": "1.247219128924647128527916244105516433918673269259575648767915155773345052102313009325603298398126524E-1000"
+        },
+        {
+          "actual": {"$ref": "stats.sampleStandardDeviationB"},
+          "expected": "1.527525231651946668862682397909336162994818858922657300869080707968956141849256962201453853164481678E-1000"
+        },
+        {
+          "actual": {"$ref": "stats.totalCovariance"},
+          "expected": "-1.555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555556E-1000"
+        },
+        {"actual": {"$ref": "stats.r"}, "expected": "-1"},
+        {"actual": {"$ref": "stats.linear.R2"}, "expected": "1"}
+      ]
+    },
+    {
+      "description": [
+        "[statistics:translation] Keep undefined statistics for a constant column and a single pair"
+      ],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "steps": [
+        {
+          "let": "constant",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [[0, 1, 3], ["-4E35", "-4E35", "-4E35"]]
+          }
+        },
+        {"actual": {"$ref": "constant.populationStandardDeviationB"}, "expected": "0"},
+        {"actual": {"$ref": "constant.sampleStandardDeviationB"}, "expected": "0"},
+        {"actual": {"$ref": "constant.totalCovariance"}, "expected": "0"},
+        {"actual": {"$ref": "constant.sampleCovariance"}, "expected": "0"},
+        {"actual": {"$ref": "constant.r"}, "expected": "error"},
+        {"actual": {"$ref": "constant.linear.R2"}, "expected": "error"},
+        {
+          "let": "single",
+          "value": {"$call": "StatisticsTools.statisticsCalc", "args": [["4E35"], ["-4E35"]]}
+        },
+        {"actual": {"$ref": "single.populationStandardDeviationA"}, "expected": "0"},
+        {"actual": {"$ref": "single.sampleStandardDeviationA"}, "expected": "error"},
+        {"actual": {"$ref": "single.totalCovariance"}, "expected": "0"},
+        {"actual": {"$ref": "single.sampleCovariance"}, "expected": "error"},
+        {"actual": {"$ref": "single.r"}, "expected": "error"}
+      ]
+    },
+    {
+      "description": [
+        "[statistics:translation] Retain the small terms of a zero-mean column spanning both signs"
+      ],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 12},
+      "steps": [
+        {
+          "let": "stats",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [["1E50", "-1E50", 1, -1], [0, 0, 1, -1]]
+          }
+        },
+        {"actual": {"$ref": "stats.totalCovariance"}, "expected": "0.5"},
+        {"actual": {"$ref": "stats.sampleCovariance"}, "expected": "0.666666666667"},
+        {"actual": {"$ref": "stats.r"}, "expected": "1E-50"}
+      ]
+    },
+    {
+      "description": [
+        "[statistics:translation] Keep perfect correlation within bounds at full output precision"
+      ],
+      "calcConfig": {"globalCalcAccuracy": 36, "outputAccuracy": 36},
+      "steps": [
+        {
+          "let": "stats",
+          "value": {
+            "$call": "StatisticsTools.statisticsCalc",
+            "args": [
+              ["1E31", "1E31+2", "1E31+5", "1E31+7", "1E31+1", "1E31+2"],
+              [0, 58, 145, 203, 29, 58]
+            ]
+          }
+        },
+        {"actual": {"$ref": "stats.r"}, "expected": "1"}
+      ]
     }
   ]
 }
