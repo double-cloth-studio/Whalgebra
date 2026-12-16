@@ -22,7 +22,26 @@ console.log(normalized); // "2[cdot](3+4)"
 
 非法词元、分隔符错位等解析器识别的语法错误使用 `ExpressionSyntaxError` 作为错误名称。通过 `WorkerTools.exec` 调用时，仍可用 `error.name` 识别该错误。
 
-绝对值内部的隐式乘法分母在闭合竖线前补齐括号。例如，`|1/2[x]|+1` 规范化为 `|1/(2[cdot][x])|+1`。
+### 容易混淆的写法
+
+隐式乘法的[优先级](./configuration_and_utilities.md#tokenconfig-与-publicgettokeninfo)高于科学记数 `E` 和显式乘除。可以查看返回的 `expr` 来确认分组。下表使用普通档和代数形式。
+
+| 输入 | 规范化表达式 | 结果 |
+| --- | --- | --- |
+| `1/2(2+3)` | `1/(2[cdot](2+3))` | `0.1` |
+| `1/2*(2+3)` | `1/2*(2+3)` | `2.5` |
+| `1E-300[i]` | `1E(-300[cdot][i])` | 指数为 `-300i`，结果为复数 |
+| `1E-300*[i]` | `1E-300*[i]` | 虚部系数为 `1E-300` 的纯虚数 |
+
+若要给科学记数法写出的系数乘上变量或虚数单位，请显式写 `*`。例如 `im(1+1E-300*[i])` 得到 `1E-300`。绝对值内部的隐式乘法分母在闭合竖线前补齐括号，例如 `|1/2[x]|+1` 规范化为 `|1/(2[cdot][x])|+1`。
+
+用 `calcMode: "syntaxCheck"` 可以单独检查接口如何解析输入。下例省略了末尾的右括号。
+
+```javascript
+const parsed = await WorkerTools.exec("2(3+4", { calcMode: "syntaxCheck" });
+console.log(parsed.expr); // "2[cdot](3+4)"
+console.log((await WorkerTools.exec(parsed.expr)).result); // "14"
+```
 
 ## 编译与复用
 
@@ -104,9 +123,19 @@ console.log(MathPlus.abs(z).toString()); // "5"
 
 内置近似常量、乘方快路径和级数截断都会记录噪声。零分量统一使用 `-Infinity`。只从 `valueOf()` 的元组重建会丢失这些信息，尤其会影响近似 π 的整数倍角度归约。需要跨 Worker 传递数值时，`CalcTools.exec(..., { outputMode: 'mid' })` 和对应的 `WorkerTools.exec` 会同时返回 `result` 元组和 `noiseMag` 数组，可用 `new ComplexNumber(result, { noiseMag })` 恢复。跨 Worker 传递已有类实例会丢失原型，应使用该元组协议。字符串只保留文本表示，提高 `acc` 无法恢复已经丢失的信息。
 
-若去噪可能改变零点、支割线或整数极点的判断，`MathPlus._verifyOperand` 以 `min(2 × acc, MAX_GLOBAL_CALC_ACCURACY)` 复算对应的子表达式。36 位升至 72 位，111 至 219 位升至 220 位，已经达到或超过上限时不再复算。复核范围包括除数，以及对数、幂、根、辐角、`arcsin`、`arccos`、`arth`、阶乘和 Γ 函数的参数。多项式系数、数表范围与统计样本的可疑零值也共用这一上限。
+## 操作数复核与精度上限
 
-在 220 位下，若相消残差与精确小量相加减后仍可能被去噪，普通表达式会暂存该精确项。它可经加减乘传递到复数分量，仅在操作数复核时用于判断可能被清零的分量，原始运算结果保持不变。例如 `5E-219mod(log(2,8)-3+3E-219)` 采用 `3E-219` 作除数，得到 `2E-219`。没有足够依据时仍按当前噪声判定。[220 位统计样本](./advanced_analysis_tools.md#统计statisticstools)沿用原有规则，整条样本及其内部操作数均跳过复核。
+若去噪可能改变零点、支割线或整数极点的判断，`MathPlus._verifyOperand` 以 `min(2 × acc, MAX_GLOBAL_CALC_ACCURACY)` 复算对应的子表达式，复算过程中不再递归升精。36 位升至 72 位，110 至 219 位升至 220 位，已经达到或超过上限时不再复算。复核范围包括 `/` 和 `mod` 的除数，以及对数、幂、根、辐角、`arcsin`、`arccos`、`arth`、阶乘和 Γ 函数的参数。多项式系数、数表范围与统计样本的可疑零值也共用这一上限。
+
+在 220 位下，若相消残差与精确小量相加减后仍可能被去噪，普通表达式会暂存该精确项。它可经加减乘传递到复数分量，仅在操作数复核时用于判断可能被清零的分量，原始运算结果保持不变。没有足够依据时仍按当前噪声判定。[220 位统计样本](./advanced_analysis_tools.md#统计statisticstools)的整条表达式及其内部操作数均跳过复核。
+
+```javascript
+// 在精度上限处，除数保留相消后加入的精确小量。
+const remainder = await WorkerTools.exec("5E-219mod(log(2,8)-3+3E-219)", {
+    calcAcc: 220, outputAcc: 12
+});
+console.log(remainder.result); // "2E-219"
+```
 
 复核沿用本次变量和函数定义，结果回到请求精度。例如在 36 位下，`1/(1/3*3-1)` 报除零错误，而 `1/(1/3*3-1+1E-33)` 保留相消后的非零量，得到 `1E+33`。直接传入已计算的数值时无法复算原表达式。
 

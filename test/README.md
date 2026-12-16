@@ -4,25 +4,40 @@
 
 ## 运行与覆盖
 
-```powershell
-npm test
-npm run test:dist     # 只读比对单文件与 Pages
-npm run benchmark     # 服务启动和字体传输
-# 只运行某个 Node 测试文件
-node --test test/node/browser_suites.test.js
-```
+| 要验证的内容 | 在项目根目录执行 |
+| --- | --- |
+| 全部 Node 回归、计算用例与发行版比对 | `npm test` |
+| 单文件和 Pages 源码一致性 | `npm run test:dist` |
+| 文档链接、标题锚点、工作台资源与表单端点 | `node --test test/node/project_files.test.js` |
+| 清单中的全量计算用例、方法别名下的候选值规则 | `node --test test/node/browser_suites.test.js` |
+| 用例格式、配置恢复和执行器行为 | `node --test test/node/test_runner.test.js` |
+| Worker 接收计算请求与更新配置的顺序 | `node --test test/node/worker_exec.test.js` |
+| 解析、角度、求根和统计的专项检查 | `node --test test/node/expression_compile.test.js test/node/trigonometry.test.js test/node/power_function.test.js test/node/statistics.test.js` |
+| 服务、工具界面与文件生成 | `node --test test/node/server.test.js test/node/tool_ui.test.js test/node/reverse_build.test.js test/node/svg_compressor.test.js` |
+| 服务启动和字体传输 | `npm run benchmark` |
 
 `npm test` 会进入 `test/node/` 并运行 `node --test`，由 Node 自动发现 `*.test.js`，Windows 和 Linux 使用同一条命令。已加入全量运行的 JSON 用例由浏览器执行器在 Node 中执行。计算核心从 `dist/Whalgebra.html` 抽取，在 Node vm 中运行，`WorkerTools` 默认使用同步替身。真实 Worker、DOM 和界面交互在浏览器中验证。
 
-覆盖范围包括：
+如果 Windows 下的逆向构建、服务器和 SVG 专项同时报 `EPERM: operation not permitted, symlink`，先检查运行环境是否允许在测试临时目录创建目录联接（`junction`）。这些用例需要真实的路径别名来验证目录边界和回滚。确认权限后重新运行 `npm test`，不要跳过这些检查。
 
-- `cases/test_mathplus_functions.json`：数值构造、除法舍入、指数边界、噪声传播、`mid` 响应恢复、有理幂、复数整数幂与倒数、取模、大角度三角函数、双曲及反双曲函数、编译复用、函数体缓存和极端量级复数模长。
-- `cases/test_power_function.json`：近重根、近似对称四次多项式、量级悬殊的三四次方程、回代与韦达乘积、实例精度以及只读配置下的自适应重算。
-- `cases/test_statistics.json`：全零因变量时的回归定义域、样本数量、参数唯一性、大偏移样本、七种模型的[导出方程](../docs/advanced_analysis_tools.md#导出回归方程)回代及系数尾差。
+### 各专项检查的范围
+
+| 编号 | 用例文件 | 主要覆盖范围 |
+| --- | --- | --- |
+| 1–3 | 表达式的[综合](./cases/test_mathplus_calc_complex_cases.json)、[正确](./cases/test_mathplus_calc_normal_cases.json)和[错误](./cases/test_mathplus_calc_error_cases.json)分支 | 解析、规范化回显、数值结果、`mid` 恢复和错误消息 |
+| 4 | [MathPlus](./cases/test_mathplus_functions.json) | 数值构造、精确分数、舍入噪声、复数半整数幂、取模除数、反函数选支、编译复用及精度上限处的候选值 |
+| 5 | [多项式](./cases/test_power_function.json) | 近重根、近似对称四次多项式、系数量级悬殊的三四次方程、回代与韦达乘积、只读配置下的升精重算 |
+| 6 | [复根](./cases/test_radical_function.json) | 正整数次数、精确分数、零根和展示上限 |
+| 7 | [数表](./cases/test_func_value_list.json) | 范围表达式中的自定义函数、端点复核、零步长和单点采样 |
+| 8 | [统计](./cases/test_statistics.json) | 样本复核的 220 位上限、全零因变量、参数唯一性、七种模型的[导出方程](../docs/advanced_analysis_tools.md#导出回归方程)回代、大偏移指数回归的原点和评分 |
+
+以下 [Node 专项](./node/)补充验证执行环境、算法路径和文件行为。
+
+- `browser_suites.test.js` 另在独立环境中替换二元运算的方法名，复用 `[operand:fallback]` 步骤，检查规则是否仍由词元配置决定。
 - `statistics.test.js` 检查普通档的 48 位拟合、高精度档的 220 位上限及自定义精度 208 位和 209 位的边界，确保显示与导出共用一次线性拟合和一次二次拟合。
-- `expression_compile.test.js`：只检查规范化文本、逆波兰指令、语法错误以及深层嵌套；数值求值断言由 JSON 用例执行。
+- `expression_compile.test.js` 检查冻结的词元配置、复核与候选值规则注册、规范化文本、逆波兰指令、语法错误以及深层嵌套。数值求值断言由 JSON 用例执行。
 - `trigonometry.test.js` 捕获大角度归约的精度警告，检查不同目标精度、输入噪声和超限异常。正弦与余弦的数值期望保留在 MathPlus 用例中。
-- `power_function.test.js`：捕获求根校验的警告，检查逐根残差或整组系数校验失败时的升精路径、上限警告及全局配置不变性。
+- `power_function.test.js` 捕获求根校验的警告，检查逐根残差或整组系数校验失败时的升精路径、上限警告及全局配置不变性。
 - `reverse_build.test.js` 和 `svg_compressor.test.js` 直接运行 CLI 并检查路径、冲突、发布、失败回滚及生成内容。
 - `server.test.js` 启动独立 HTTP 服务，检查本机与局域网、同源及路径限制、字体验证缓存、工具并发和 SVG 发布预览。
 - `distribution.test.js` 在系统临时目录重新生成部署文件并逐一比对。 `project_files.test.js` 验证外围页面引用、表单 API 与文档相对链接和标题锚点。
@@ -32,18 +47,37 @@ node --test test/node/browser_suites.test.js
 
 实时预览的请求作废、子屏幕提交的重复执行与取消、浮层关闭顺序等界面行为仍需浏览器人工检查，详见[界面与交互](../docs/ui_and_interaction.md#修改后的人工检查)。
 
-运行 `npm start`，从工作台进入测试控制台，按清单中的测试集名称选择运行，或点击“运行全部测试集”。控制台通过 iframe 加载单文件计算器，使用真实 Worker。性能基准单独运行。清单或用例读取超时为 15 秒。清单失败后可点击“重新加载测试清单”。同一页面首次成功后缓存清单，修改清单需刷新页面。查看较大的日志对象时，可逐层展开，聚焦展开按钮后按 `Enter` 或空格也可操作。
+## 浏览器测试控制台
+
+运行 `npm start`，从工作台进入 `/test/web/`，等待“计算核心已连接”。点击“运行全部测试集”会按[清单](./cases/test_suites.json)运行第 1–8 组。第 9 组性能基准和[独立浏览器回归](#独立浏览器回归)需分别运行。
+
+控制台通过 iframe 加载 `dist/Whalgebra.html`。表达式与分析接口通过真实 Worker 调用，MathPlus 静态方法和 `steps` 用例直接在 iframe 的计算核心上同步执行。要检查 Pages 的资源加载，请再单独打开 `/src/`。
+
+清单或用例读取超时为 15 秒。清单失败后可点击“重新加载测试清单”。同一页面首次成功后缓存清单，修改清单需刷新页面。查看较大的日志对象时，可逐层展开，聚焦展开按钮后按 `Enter` 或空格也可操作。
 
 测试控制台逐条检查取消，按约 8 ms 的时间预算在用例之间让出事件循环。取消会等待正在执行的 Worker 任务完成取消与必要的恢复，之后才允许重跑。单次运行日志完整保留，开始新一轮时若已有超过 4,000 个日志节点，只清理上一轮之前的记录，并显示提示。
 
-工作台交互回归建议使用桌面与手机宽度各一次，重点检查以下操作。
+### 定位失败用例
+
+1. 记录测试集编号、`Case` 序号和 `description[0]`。按清单找到对应的 JSON 文件。序号从 1 开始，在文件的数组或 `cases` 数组中定位。
+2. 在控制台单独运行该组，展开 `[Failed]` 日志，对照 `Input`、`Expected` 和 `Actual`。步骤用例查看 `Actual.checks` 中第一项 `pass: false` 的断言。
+3. 第 1、2 组的 `MidResultCheck` 失败时，检查 `mid` 返回的元组、`noiseMag` 和显示配置。提供 `referenceExpr` 时，`ReferenceCheck` 还核对独立表达式、回显再计算以及语法检查的占位值和规范化文本。
+4. 同一输入在 Node 通过、浏览器失败时，先核对页面加载的版本与精度选项，再根据问题运行下方的 Worker 或输入脚本。新增数值断言仍放在 `test/cases/`。
+
+### 工作台交互检查
+
+建议使用桌面与手机宽度各检查一次。
 
 1. 运行全部、取消后重跑单集、展开一个结果对象、关闭自动滚动再清空日志。观察状态、焦点和按钮是否恢复。用同一浏览器和地址重新打开，确认自动滚动仍关闭，新日志不会拉回末尾。此设置保存在 `localStorage`，日志不会跨页面保存。
 2. 模拟清单或工具探活请求失败，恢复后用页面按钮重试。使用 `--lan` 时应保留测试控制台，两个写入工具入口禁用。
 3. 逆向构建指向临时专用子目录，取消默认勾选的「直接覆盖已有目录」。重新打开确认路径和选项保留，先生成再取消覆盖，确认原文件仍在。仅对该子目录确认重试。SVG 使用独立输入、CSS 与 SVG 目录，检查重开后路径与逆向构建互不影响，再分别检查空输入、混合成功和全部失败。
 4. 性能比较见[基准条件](../docs/toolchain_and_testing.md#性能记录)。浏览器的第 9 组独立测量 Pow 与 Fact，各执行 111 次，不纳入全量通过率。
 
-检查 Worker 生命周期或虚拟列表时，从工作台打开单文件计算器，在新加载的计算器页面开发者控制台执行以下命令。检查返回表格中的每项结果；注入重测失败时，开发者控制台会出现预期的错误日志。
+## 独立浏览器回归
+
+通过 `npm start` 提供的地址打开 `/dist/Whalgebra.html` 或 `/src/`，在**计算器页面**的开发者控制台逐段执行。脚本需要同一服务上的 `/test/browser/` 与 `/test/cases/`。直接双击离线文件或访问只部署了 `src/` 的 Pages 站点无法按下列路径导入。
+
+在新加载的页面上运行生命周期回归。脚本会取消任务、重启 Worker 并模拟异常，请避开正在进行的计算。表中各项应显示“通过”，注入重测失败时控制台会有预期的错误日志。
 
 ```javascript
 const { runLifecycleRegressions } = await import("../test/browser/lifecycle_regression.js");
@@ -52,7 +86,9 @@ console.table(await runLifecycleRegressions());
 
 生命周期用例覆盖数表软取消、探测超时后的任务派发、并发重启与配置同步。虚拟列表用例覆盖恢复后采用最新定位、`nearest` 保留已可见行的位置、重测失败后继续滚动及压缩滚动的负占位。
 
-在全新独立浏览器会话中从工作台打开单文件计算器，检查函数定义、数表范围、多项式和复根四处的提示态点击与方向键导航。以下脚本会拒绝已有输入或已保存模式的页面，四项均应返回 `passed`。
+[Worker 并发用例](./cases/test_worker_exec.json)由本脚本和 [Node 专项](./node/worker_exec.test.js)共用，独立于编号清单。每项先用 `initial` 初始化，连续派发 `exec(expr, options)` 与 `initEnv(next)`。当前结果应为 `expected`，随后省略选项再算一次应为 `expectedNext`。脚本在结束时恢复原 Worker 配置，具体时序见[配置生效时机](../docs/architecture_and_worker.md#配置生效时机)。
+
+在全新独立浏览器会话中打开计算器，检查函数定义、数表范围、多项式和复根四处的提示态点击与方向键导航。以下脚本会拒绝已有输入或已保存模式的页面，四项均应返回 `passed`。可以在新会话中使用 `npm start -- --port 0` 分配的地址，无需清除已有站点数据。
 
 ```javascript
 const { runInputRegressions } = await import("../test/browser/input_regression.js");
@@ -95,7 +131,7 @@ case 文件可直接是数组；需要统一配置时，用对象包裹。推荐
   },
   "cases": [
     {
-      "description": ["[normal] 整数乘方"],
+      "description": ["[normal] Evaluate an integer power"],
       "coeffs": ["2^3+1"],
       "expected": { "result": "9", "expr": "2^3+1" }
     }
@@ -103,13 +139,13 @@ case 文件可直接是数组；需要统一配置时，用对象包裹。推荐
 }
 ```
 
-`description[0]` 用于日志定位，应说明覆盖点。配置也兼容 `config` 以及旧字段 `calcAcc`、`outputAcc`、`printMode`。**MathPlus 函数测试的单条 case 只读取嵌套配置**，不要在顶层用旧字段覆盖精度；其他计算分支支持单条顶层配置。
+`description[0]` 用于日志定位，新增用例用非空英文字符串说明覆盖点。配置也兼容 `config` 以及旧字段 `calcAcc`、`outputAcc`、`printMode`。**MathPlus 函数测试的单条 case 只读取嵌套配置**，其他计算分支支持单条顶层配置。
 
 ## 表达式用例（1–3）
 
 `test_mathplus_calc_normal_cases.json` 覆盖不同计算精度下的表达式求值，包括微小复数分量、零与极端量级输入、双曲及反双曲函数的级数分支和边界。微小分量通过 `re(...)` 或 `im(...)` 单独取出后断言，避免被复数的显示规则省略。
 
-`coeffs` 按顺序传给 `WorkerTools.exec` 的表达式与选项：
+执行器按下表把 `coeffs` 转成 `WorkerTools.exec(expr, options)` 的参数。索引 1、2 的值优先于当前用例配置。要跳过其中一项并指定后面的选项，可用 `null` 占位。
 
 | 索引 | 含义 | 缺省值 |
 | --- | --- | --- |
@@ -122,7 +158,7 @@ case 文件可直接是数组；需要统一配置时，用对象包裹。推荐
 
 ```json
 {
-  "description": ["[normal] 自定义函数求值"],
+  "description": ["[normal] Evaluate a custom function"],
   "coeffs": ["f(3)", 60, 8, "calc", "output", "[x]^2+1"],
   "expected": { "result": "10", "expr": "f(3)" }
 }
@@ -132,7 +168,7 @@ case 文件可直接是数组；需要统一配置时，用对象包裹。推荐
 
 ```json
 {
-  "description": ["[error] 空表达式"],
+  "description": ["[error] Reject an empty expression"],
   "coeffs": [""],
   "expected": { "error": "[MathPlus] syntax error: Input is empty." }
 }
@@ -158,7 +194,7 @@ case 文件可直接是数组；需要统一配置时，用对象包裹。推荐
 
 ```json
 {
-  "description": ["[sqrt] 负实数的平方根，以极坐标显示"],
+  "description": ["[sqrt] Display the square root of a negative number in polar form"],
   "function": "sqrt",
   "args": ["-1"],
   "calcConfig": { "globalPrintMode": "polar", "outputAccuracy": 8 },
@@ -178,7 +214,7 @@ case 文件可直接是数组；需要统一配置时，用对象包裹。推荐
 
 ```json
 {
-  "description": ["[big-number] 元组构造归一化尾数"],
+  "description": ["[big-number] Normalize the mantissa of a tuple"],
   "calcConfig": { "globalCalcAccuracy": 3 },
   "steps": [
     { "let": "value", "value": { "$new": "BigNumber", "args": [[-2, 1200]] } },
@@ -216,7 +252,7 @@ case 文件可直接是数组；需要统一配置时，用对象包裹。推荐
 
 ## 维护步骤
 
-1. 在 `test/cases/` 的现有 JSON 文件中添加数值用例；新增测试集时更新唯一清单。执行器无法表达的日志或宿主行为另用 Node 专项测试覆盖。
+1. 每项计算改进都在 `test/cases/` 添加对应的输入、精度和预期结果。修复缺陷时至少有一条新增用例能在修复前复现、修复后通过。新增常规测试集时更新清单与执行器。日志或宿主行为另用 Node 专项测试覆盖。
 2. 核对 JSON 可解析、精度配置和规范化表达式，避免只为使测试通过而改期望值。
 3. 修改测试数据或执行器后直接运行 `npm test`。同时修改计算器时，另按[开发流程](../docs/toolchain_and_testing.md#日常开发)同步并验证部署源码。
 4. Worker 生命周期或界面改动另在浏览器验证；性能变化单独运行基准，不把不同机器的耗时当作固定断言。

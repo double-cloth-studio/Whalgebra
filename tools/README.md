@@ -18,7 +18,16 @@ npm start -- --port 8080 --open
 npm start -- --lan
 ```
 
-入口为 `tools/server/run_server.js`，默认仅本机监听、从 8000 查找空闲端口、不自动打开浏览器且不输出 HTTP 访问日志。实际地址以终端输出为准，按 `Ctrl+C` 停止。
+入口为 [run_server.js](./server/run_server.js)，默认仅本机监听、从 8000 查找空闲端口、不自动打开浏览器且不输出 HTTP 访问日志。实际地址以终端输出为准，按 `Ctrl+C` 停止。
+
+| 打开方式 | 可以使用的功能 |
+| --- | --- |
+| 直接打开仓库根目录的 `index.html` | 可以打开单文件计算器。工作台禁用测试控制台与两个工具入口 |
+| `npm start` | 在 `/` 进入工作台，在 `/src/` 预览拆分版本，在 `/test/web/` 运行测试。两个工具页均可调用本机 API |
+| `npm start -- --lan` | 可预览计算器并运行浏览器测试。工作台禁用两个写入工具，工具 API 返回 403 |
+| `npm start -- --dir src` | `/` 直接打开拆分版计算器。静态目录中没有工作台与测试页 |
+
+只想确认本机工具是否可用时，在同一地址访问 `/api/tools/status` 即可。不要用执行逆向构建来测试连接。
 
 | 参数 | 含义 |
 | --- | --- |
@@ -33,9 +42,7 @@ npm start -- --lan
 
 字体允许浏览器私有缓存。再次访问时，服务依据文件句柄的标识、长度与时间生成弱 ETag，匹配 `If-None-Match` 时返回 304。其他响应继续使用 `no-store`。响应限制内容类型嗅探、跨源引用来源和跨源嵌入，SVG 预览另禁用脚本。
 
-`--lan` 仅用于静态预览，工具 API 统一返回 403，即使从本机访问。运行 Web 工具须使用默认的 `--local` 模式。
-
-从项目根目录提供局域网预览时，仅开放工作台、计算器及资源目录。使用 `--dir` 指定其他目录时，请只放入可信且打算共享的文件。该选项只改变静态目录，本机模式下同源页面仍可调用项目工具。局域网模式还会屏蔽隐藏路径。
+从项目根目录提供局域网预览时，静态访问范围限于首页、`dist/Whalgebra.html`、`assets/`、`src/`、`test/web/`、`test/browser/`、`test/cases/` 与 `tools/web/`。即使从本机访问，工具 API 也会返回 403。使用 `--dir` 指定其他目录时，请只放入可信且打算共享的文件。该选项只改变静态目录，本机模式下同源页面仍可调用项目工具。局域网模式还会屏蔽隐藏路径。
 
 ### Web 工具 API
 
@@ -99,7 +106,7 @@ CLI 用法：`node tools/cli/reverse_build.js [input_file] [选项]`。
 | `-f, --force` | 跳过确认，构建成功后替换已有输出目录 |
 | `-h, --help` | 帮助 |
 
-输出包含 `index.html`、`.nojekyll`、`css/`、`js/`。目标目录已存在且未传 `--force` 时，CLI 要求确认。目标须为新路径或已有的普通目录，不能覆盖磁盘根目录、项目根目录、当前工作目录、项目的 `tmp/` 根目录或包含输入文件的目录。
+输出包含 `index.html`、`.nojekyll`、`css/`、`js/`。目标目录已存在且未传 `--force` 时，CLI 要求确认。输入 `y` 或 `Y` 才会替换，直接回车取消并正常退出。自动化脚本需要区分成功和取消时，可直接调用下文的 `reverseBuild`。目标须为新路径或已有的普通目录，不能覆盖磁盘根目录、项目根目录、当前工作目录、项目的 `tmp/` 根目录或包含输入文件的目录。
 
 工具先在目标目录旁的临时目录生成完整产物。读取或构建失败时保留旧产物，构建完成后才整体替换目标目录。如果将新产物移入目标目录时失败，工具会尝试恢复旧目录。恢复也失败时，错误消息会给出旧产物的备份路径。
 
@@ -129,7 +136,7 @@ npm run compress-svg -- --input tmp/input --output tmp/output-css --temp tmp/out
 }
 ```
 
-输入目录不存在时，工具创建该目录并退出，放入 SVG 后重新运行。两处输出目录应专供生成文件使用，不能包含输入目录、当前工作目录、项目根目录或项目的 `tmp/` 根目录，也不能彼此嵌套。
+输入目录不存在时，工具创建该目录，CLI 以状态码 `1` 退出，API 返回 `400 INPUT_CREATED`。放入 SVG 后重新运行。两处输出目录应专供生成文件使用，不能包含输入目录、当前工作目录、项目根目录或项目的 `tmp/` 根目录，也不能彼此嵌套。
 
 | 输入情况 | 结果 |
 | --- | --- |
@@ -138,6 +145,24 @@ npm run compress-svg -- --input tmp/input --output tmp/output-css --temp tmp/out
 | 至少一个 SVG 成功 | 生成完成后整体替换两处输出，只发布本次成功的文件。总字节数与节省比例仅统计成功项 |
 
 工具在日志中列出处理失败的文件。含 `text`、`tspan`、`textPath` 或 `flowRoot` 的输入会提示先将文字转为轮廓，输出仍需核对字形。
+
+## 在 Node 脚本中调用
+
+在项目根目录启动 `node`，可以直接导入工具。以下示例只优化内存中的 SVG 字符串，不读取或写入素材目录。
+
+```javascript
+const { optimizeSvg } = await import("./tools/cli/svg_compressor.js");
+const icon = optimizeSvg('<svg width="16" height="16"><circle cx="8" cy="8" r="6"/></svg>');
+console.log(icon);
+```
+
+| 模块与函数 | 调用约定 |
+| --- | --- |
+| [reverseBuild](./cli/reverse_build.js) | `await reverseBuild({ inputFile, outputDir, noDedent, force, logger })`。显式指定专用 `outputDir`。默认 `force: false`，已有目录时以 `OUTPUT_EXISTS` 拒绝，不弹出确认 |
+| [compressSvg](./cli/svg_compressor.js) | `await compressSvg({ inputDir, outputDir, tempDir, logger })`。发布时会替换两个输出目录。检查 `successCount` 和 `totalFiles` 可以区分空输入、部分成功和全部成功 |
+| [createServer](./server/run_server.js) | `await createServer(process.cwd(), 0, false)` 在回环地址使用系统分配的端口，返回 `{ server, host, port }`。测试结束后关闭 `server` |
+
+两个文件工具返回 [Web 工具 API](#web-工具-api) 成功响应中的 `result` 对象。直接调用时通过 `logger` 接收日志，通过异常的 `code` 识别失败。自定义相对路径按进程工作目录解析，默认路径来自 [tool_config.js](./shared/tool_config.js)。HTTP 入口另有项目路径限制，处理外部输入时应保留这层校验。
 
 ## 维护工具
 

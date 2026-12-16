@@ -1,24 +1,27 @@
 # 开发、测试与部署
 
-使用原生 JavaScript 与 Node.js 内置模块。推荐使用 [Node.js 26 LTS](https://nodejs.org/en/about/previous-releases)，保留 Node.js 20 兼容性。无需安装 npm 依赖。入口和数据流见[系统架构图](../README.md#系统架构)。
+计算器使用原生 JavaScript，开发工具需要 [Node.js 20 或更高版本](../package.json)。SVG 工具使用仓库内置的 SVGO，无需安装 npm 依赖。入口和数据流见[系统架构图](../README.md#系统架构)。
 
 ## 日常开发
 
-在项目根目录运行以下命令。
+在项目根目录运行 `npm start`，需要独立端口时使用 `npm start -- --port 0`。下面的检查可在另一终端独立运行。
 
 ```powershell
-npm start
-npm test
+node --test test/node/project_files.test.js
 npm run test:dist
-npm run benchmark
+npm test
+git diff --check
+git status --short --branch
 ```
 
 - `npm start` 启动工作台。选“当前发行版”打开单文件，访问 `/src/` 预览 Pages 版本。终端显示实际端口，按 `Ctrl+C` 停止服务。静态目录、日志、局域网限制和 API 参数详见[工具手册](../tools/README.md)。
-- `npm test` 包含专项回归、JSON 用例、文档相对链接、页面资源及发行版比对。可以在另一终端运行，不要求先启动服务。
+- 文档改动先运行 `node --test test/node/project_files.test.js`。它检查行内相对链接、Markdown 标题锚点、工作台资源与工具表单端点。外部链接、计算示例的实际输出和操作步骤需另行核对。
+- `npm test` 包含专项回归、JSON 用例、文档相对链接、页面资源及发行版比对。按模块选择专项命令见[测试手册](../test/README.md#运行与覆盖)。
 - `npm run test:dist` 将 `dist/Whalgebra.html` 拆到系统临时目录，检查文件清单、入口引用和逐文件 SHA-256，不会重写 `src/` 或 `dist/`。比对前统一 CRLF/LF，允许入口中本地 `script` 和 `link` 标签调整属性顺序、引号和排版，资源加载顺序和属性值仍须一致。
   - JS 比对忽略行首缩进和多余空行，允许在 `{` 后、`}` 前换行，或将逗号后的单个空格换成换行。字符串和 Worker 模板内的空白仍须一致。
   - 单行注释末尾和 `return` 与返回值之间的换行仍会影响比对。若检查失败，先根据提示核对相应文件，注意保留两侧已有改动。
-- `npm run benchmark` 测量本地服务启动和字体重复传输。测试执行器和资源工具的测量条件见[性能记录](#性能记录)。
+- 提交前用 `git diff --check` 检查差异中的空白问题，结合 `git status --short --branch` 和 `git diff --cached` 确认提交范围。计算器目录的提交限制见[项目开发规范](../AGENTS.md#git-自动提交)。
+- 测量服务启动和字体重复传输时另运行 `npm run benchmark`。测试执行器和资源工具的测量条件见[性能记录](#性能记录)。
 
 ### 维护边界
 
@@ -27,27 +30,34 @@ npm run benchmark
 | HTTP 与工具 API | [请求入口](../tools/server/run_server.js)、[静态资源](../tools/server/static_files.js)、[工具路由](../tools/server/tool_api.js)、[访问校验](../tools/server/access_policy.js) | 本机与局域网、无效输入、同源和目录限制 |
 | 逆向构建与 SVG | [CLI](../tools/cli/)、[共享配置和目录发布](../tools/shared/) | 使用独占目录核对成功、失败保留及覆盖取消 |
 | 工作台与控制台 | [共享 UI](../assets/ui/)、[测试执行器](../test/browser/) | 真实 Worker、断线重试、取消后重跑、窄屏和键盘焦点 |
-| 计算器 | 单文件发行版及拆分源码 | [计算器界面检查](./ui_and_interaction.md#修改后的人工检查)、[Worker 生命周期](../test/README.md#运行与覆盖) |
+| 计算器 | 单文件发行版及拆分源码 | [计算器界面检查](./ui_and_interaction.md#修改后的人工检查)、[Worker 生命周期](../test/README.md#独立浏览器回归) |
 
 外围改动将计算器目录作为只读输入。需要查看临时产物时，使用 `npm run reverse-build -- --out tmp/reverse-preview`，在本机服务访问 `/tmp/reverse-preview/`。请先确认该目录专供预览使用。
 
 ### 经授权同步计算器
 
-仓库只有从单文件拆出 Pages 源码的工具。仅在任务明确允许更新计算器时，先核对并保留两侧改动，再修改单文件并在专用目录预览。确认同步内容后，`npm run reverse-build` 使用默认输出 `src/`，交互确认会**整体替换**此目录。检查差异，运行全量测试并在两种入口验证真实 Worker。不要用同步命令修复未调查的比对失败。
+仓库只有从单文件拆出 Pages 源码的工具。以下步骤仅适用于任务明确允许更新计算器的情况。
+
+1. 核对 `git status --short --branch` 及两侧已有差异，先运行 `npm run test:dist` 记录基线。若比对失败，先确认是文件清单、入口引用还是文件内容不同，保留双方改动。
+2. 每项计算改进都在 [test/cases/](../test/cases/) 补充输入、精度和期望值。修复缺陷时先用新增用例复现问题。Node 计算测试从单文件中抽取计算核心，可以在同步 `src/` 前运行 `node --test test/node/browser_suites.test.js`。
+3. 修改单文件后，先用专用目录预览拆分结果。确认同步内容后，`npm run reverse-build` 使用默认输出 `src/`，交互确认会**整体替换**此目录。Web 表单默认勾选直接覆盖，详见[工具手册](../tools/README.md#web-工具-api)。
+4. 检查实际差异，运行 `npm run test:dist` 和 `npm test`。从同一工作台分别打开 `/dist/Whalgebra.html` 与 `/src/`，核对受影响的操作、显示结果和真实 Worker。两个入口在同一来源下共享已保存的设置和输入，对照默认状态时使用独立会话。
 
 ## 发布与恢复
 
-[CI](../.github/workflows/ci.yml) 在推送到 `main`、提交 PR 和手动触发时运行。Ubuntu 和 Windows 都使用 Node.js 20 与 26，Linux 额外检查外围脚本语法。相同引用的新运行会取消旧运行。工作流固定第三方 Action 的提交，更新时核对实际版本和输入参数。
+[CI](../.github/workflows/ci.yml) 在推送到 `main`、提交 PR 和手动触发时运行。Ubuntu 和 Windows 都使用 Node.js 20 与 26，Linux 额外检查外围脚本语法。每个组合在 `npm test` 后运行 `git diff --exit-code -- src dist`，检查测试是否改动了两个目录中的已跟踪文件。相同引用的新运行会取消旧运行。工作流固定第三方 Action 的提交，更新时核对实际版本和输入参数。
 
-[Pages](../.github/workflows/deploy.yml) 在 `main` 的 `src/**` 或部署工作流变化时触发，也可手动运行。先验证入口并运行回归，通过后仅上传 `src/`。部署任务单独获得 Pages 与身份令牌写权限。首次使用需在仓库 Pages 设置中选择 GitHub Actions。部署后打开[线上计算器](https://double-cloth-studio.github.io/Whalgebra/)验证计算与资源加载。仓库未提供桌面和 Android 安装包构建流程。
+[Pages](../.github/workflows/deploy.yml) 在 `main` 的 `src/**` 或部署工作流变化时触发，也可手动运行。构建任务使用 Node.js 26，检查 `src/index.html` 非空，运行全量回归并确认计算器目录未被测试改写。通过后仅上传 `src/`。仅修改文档或 `dist/` 不会触发自动部署。部署任务单独获得 Pages 与身份令牌写权限。首次使用需在仓库 Pages 设置中选择 GitHub Actions。部署后打开[线上计算器](https://double-cloth-studio.github.io/Whalgebra/)验证计算与资源加载。
+
+网页版本可对照 [package.json](../package.json)、[工作台](../index.html)及两个计算器 HTML 的版本注释。[现有安装包](../dist/)使用 Git LFS 跟踪，版本以文件名为准。仓库未提供 Windows 和 Android 安装包构建流程，Pages 部署也不会更新安装包。
 
 线上异常时先核对部署提交、上传目录与两份实现的一致性。经维护者确认后，用正常的回退提交恢复已验证的单文件和 Pages 源码，再通过同一流程发布。静态站点更新不要求迁移数据库。浏览器状态保存在相应来源的 `localStorage`，清理站点数据前请先保留需要的输入。
 
 ## 性能记录
 
-对比基线为 `9ccf200`。同一台 Windows x64 主机，Node.js 26.13.0、Chrome 158，未修改计算器、测试数据或结果期望。耗时受机器负载影响，不设固定 CI 阈值。
+以下是以 `9ccf200` 为基线的历史对比。两组数据来自同一台 Windows x64 主机，Node.js 26.13.0、Chrome 158，测量时未修改计算器、测试数据或结果期望。用例数以当时的数据集为准，当前各组数量可从 `npm test` 的分组日志查看。耗时受机器负载影响，不设固定 CI 阈值。
 
-| 场景 | 基线 | 本次实测 |
+| 场景 | 基线 | 优化后 |
 | --- | ---: | ---: |
 | 服务模块导入至开始监听，11 个进程中位数 | 103.19 ms | 60.92 ms |
 | 监听时 V8 堆使用量中位数 | 18,272,848 B | 8,900,816 B |

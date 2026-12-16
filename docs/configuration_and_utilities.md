@@ -10,21 +10,26 @@
 | `outputAccuracy` | `0.9` | 输出精度策略 |
 | `globalPrintMode` | `'algebra'` | `'algebra'` 或 `'polar'` |
 
-`outputAccuracy` 大于或等于 1 时须为整数，且不能超过全局计算精度。介于 0 和 1 之间时按数值对象精度的比例输出，小于或等于 0 时沿用该对象的精度。页面初始化时会应用保存的精度档位。
+`outputAccuracy` 大于或等于 1 时须为整数，且不能超过全局计算精度。介于 0 和 1 之间时按数值对象精度的比例输出，小于或等于 0 时沿用该对象的精度。
+
+### 精度设置的作用范围
+
+| 位置 | 计算与输出精度 | 何时生效 |
+| --- | --- | --- |
+| 计算器设置面板 | 普通档 `36 / 12`、高精度档 `220 / 100` | 页面加载时应用保存的档位。表达式实时预览始终用普通档 |
+| `CalcConfig.setAccuracy(calcAcc, outputAcc)` | 同时校验两项，省略第二项时输出位数等于计算位数 | 修改当前主线程的默认值，异步同步到 Worker，不改写页面保存的档位 |
+| `WorkerTools.exec`、`CalcTools.exec` | `calcAcc` 和 `outputAcc` 可独立指定，缺省项沿用对应执行环境的默认值 | 仅本次调用。绝对输出位数若超过计算位数，按计算位数输出 |
+| `MathPlus.calc`、`MathPlus.evalRPN` | 用 `acc` 指定计算位数，返回的数值对象可另用 `toString({ acc })` 设置显示位数 | 仅本次求值或格式化 |
+| [测试执行器](../test/README.md#配置与文件格式) | 起始配置为 `220 / 0.9 / algebra`，再应用清单、文件及单条用例配置 | 运行结束恢复原配置 |
+
+例如把 `1/7` 的计算精度固定为 6 位，输出比例 `0.5` 取 3 位。显式指定 `0` 则保留这次计算的全部 6 位。
 
 ```javascript
-// 单次调用覆盖配置，便于得到可复现结果
-const r = CalcTools.exec("1/3", { calcAcc: 60, outputAcc: 8 });
-console.log(r.result); // "0.33333333"
-
-// 应用级设置：同时设置计算与输出精度
-CalcConfig.setAccuracy(120, 30);
-CalcConfig.globalPrintMode = 'algebra';
+console.log(CalcTools.exec("1/7", { calcAcc: 6, outputAcc: 0.5 }).result); // "0.143"
+console.log(CalcTools.exec("1/7", { calcAcc: 6, outputAcc: 0 }).result);   // "0.142857"
 ```
 
-`CalcConfig.setAccuracy(calcAcc, outputAcc)` 先验证两项参数，再一起生效。任一参数无效时，原配置保持不变。省略 `outputAcc` 会设为本次计算位数。单独调低 `globalCalcAccuracy` 则会将现有的绝对输出位数收紧至新上限。
-
-主线程 setter 在 Worker 就绪时异步同步配置。首次初始化或重启期间，`_restoreState()` 按最新快照恢复。界面精度档位由 `PageConfig` 管理。见 [Worker 架构](./architecture_and_worker.md)。
+`CalcConfig.setAccuracy` 任一参数无效时，原配置保持不变。单独调低 `globalCalcAccuracy` 会将现有的绝对输出位数收紧至新上限。并发请求与重启时的配置选择见 [Worker 配置生效时机](./architecture_and_worker.md#配置生效时机)。
 
 ### 当前边界
 
@@ -96,7 +101,7 @@ console.log(info.needKh);        // true
 | `divisor` | 复核并清理表达式中 `/` 和 `mod` 的除数，直接调用 `MathPlus.divide` 或 `MathPlus.mod` 时不受影响 |
 | `exponent` | 仅在指数为非实数或复核后的底数按噪声判零时复核指数 |
 
-达到计算精度上限且启用复核时，二元词元通过 `fallback` 选择 `MathPlus._operandFallbacks` 中的规则。加法用 `sum`，减法用 `difference`。若相消残差与精确小量合并后仍会被去噪，两者都保留精确项，减法的右项取反。显式乘法和隐式乘法共用 `propagate`，只传递已有候选值。省略 `fallback` 的运算不生成或传递候选值。详见[噪声状态与对象传递](./math_engine_and_constructors.md#噪声状态与对象传递)。
+达到计算精度上限且启用复核时，二元词元通过 `fallback` 选择 `MathPlus._operandFallbacks` 中的规则。加法用 `sum`，减法用 `difference`。若相消残差与精确小量合并后仍会被去噪，两者都保留精确项，减法的右项取反。显式乘法和隐式乘法共用 `propagate`，只传递已有候选值。省略 `fallback` 的运算不生成或传递候选值。规则随词元配置生效，给方法换别名不会改变结果。详见[操作数复核与精度上限](./math_engine_and_constructors.md#操作数复核与精度上限)。
 
 ## 常用 Public 方法
 
@@ -104,9 +109,10 @@ console.log(info.needKh);        // true
 | --- | --- |
 | `typeOf(value)` | 返回小写类型名，如 `array`、`bignumber`、`complexnumber` |
 | `tokenizer(str, options)` | 分词；默认 `baseNumberMode: 'separate'`、`strictMode: true` |
+| `cleanNoise(value)` | 传入 `BigNumber` 或 `ComplexNumber`，只按分量自身噪声清理残差，保留输入类型 |
 | `zeroCorrect(x, ...refs)` | 按噪声、分量和可选参考尺度归零，返回复数对象 |
 | `realInputCorrect(x)` | 实数输入校验前只清理虚部自身噪声，不按实部尺度省略虚部 |
-| `integerCorrect(x)` | 在原始噪声足以解释偏差时，将近似实整数修正为整数 |
+| `integerCorrect(x)` | 偏差可由舍入噪声解释时将近似实整数修正为整数。带有原分数时保留原值 |
 | `idealizationToString(x, options)` | 按输出精度归整并格式化，分析工具和显示层使用 |
 | `funcToString(list, mode, asX)` | 按模型及系数顺序生成表达式；`abxFunc` 用 `*` 连接科学记数系数与幂项，例如 `-1.5E-12*2^[x]`。非法模式抛错 |
 
@@ -122,6 +128,14 @@ console.log(Public.zeroCorrect(tiny).toString());    // "1E-100"
 console.log(Public.zeroCorrect(tiny, 1).toString()); // "1E-100"
 ```
 
-统计样本、多项式系数、根指数和数表范围等要求实数的入口使用 `realInputCorrect`：仅清理虚部自身噪声所能解释的残差。精确的非零虚部即使远小于实部，也会被识别为复数，不能通过显示归整绕过输入类型校验。
+统计样本、多项式系数和数表端点用 `cleanNoise` 分别清理实部与虚部。复根次数和数表步长先用 `realInputCorrect` 清理虚部，再分别检查正整数或正步长。精确的非零虚部即使远小于实部，也会被识别为复数。
+
+显示时可以省略微小分量。判断输入是否真的为实数时，应检查数值对象或单独提取虚部。
+
+```javascript
+const options = { calcAcc: 36, outputAcc: 12, printMode: "algebra" };
+console.log(CalcTools.exec("1+1E-300*[i]", options).result);     // "1"
+console.log(CalcTools.exec("im(1+1E-300*[i])", options).result); // "1E-300"
+```
 
 `idealizationToString` 接受单值或数组，数组逐项格式化并保留 `"error"`。其比例输出精度以每个数值对象的 `acc` 为基数，向下取整且至少为 1 位，绝对输出位数也不超过对象精度。精确小量、累计噪声与元组转换的区别见[数值构造器](./math_engine_and_constructors.md)。

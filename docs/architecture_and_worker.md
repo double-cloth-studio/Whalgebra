@@ -1,6 +1,6 @@
 # Worker 架构与任务生命周期
 
-以下行为以 `dist/Whalgebra.html` 的发行版为准。界面通过 `WorkerTools` 将计算交给 Web Worker，避免同步大数运算长期占用主线程。
+单文件版与 Pages 版共用同一套[异步调度逻辑](../src/js/asynchronous_logic.js)。界面通过 `WorkerTools` 将计算交给 Web Worker，避免同步大数运算长期占用主线程。
 
 ## 调用路径
 
@@ -43,9 +43,20 @@ console.log(r.result); // "1.4142136[toPolar]0.78539816"
 
 前三个方法的最后一个参数可省略，传入 `{f, g}` 时仅供本次任务的输入表达式使用。统计接口还可在同一对象中传入 `includeExportEquation: true`，获取供计算使用的[导出回归方程](./advanced_analysis_tools.md#导出回归方程)。数表的范围表达式使用本次传入的 `f`、`g`。
 
-配置接口包括 `setCalcAccuracy` / `getCalcAccuracy`、`setOutputAccuracy` / `getOutputAccuracy`、`setPrintMode` / `getPrintMode`，均返回 Promise。直接调用 setter 或 `initEnv` 只修改当前 Worker，重启后仍以主线程 `CalcConfig` 为准。
+## 配置生效时机
 
-Worker 收到 `exec` 请求时，按当时的默认配置补齐省略的 `calcAcc`、`outputAcc` 和 `printMode`，显式传入的选项优先。即使任务正在让出事件循环等待取消消息，之后收到的配置更新也只影响后续任务。
+配置接口包括 `setCalcAccuracy` / `getCalcAccuracy`、`setOutputAccuracy` / `getOutputAccuracy`、`setPrintMode` / `getPrintMode`，均返回 Promise。直接调用 setter 或 `initEnv({ calcAcc, outputAcc, printMode })` 只修改当前 Worker，重启后仍以主线程 [`CalcConfig`](./configuration_and_utilities.md#精度设置的作用范围) 为准。
+
+Worker **收到** `exec` 请求时，按当时的默认配置补齐省略的 `calcAcc`、`outputAcc` 和 `printMode`，显式传入的选项优先，包括 `outputAcc: 0`。随后 Worker 让出一次事件循环以接收取消消息。即使此时更新配置，已接收的请求也沿用原来的参数。仍在等待初始化或重启的请求尚未派发，需要固定结果时请直接传入三项选项。
+
+例如 Worker 当前使用 `36 / 12 / algebra`，先收到 `exec("1/7")`，再收到把输出精度改为 3 的请求。两次计算应分别得到以下结果。
+
+| 请求 | `result` |
+| --- | --- |
+| 配置更新前已收到的 `exec("1/7")` | `"0.142857142857"` |
+| 配置更新完成后新发的 `exec("1/7")` | `"0.143"` |
+
+该顺序由 [Worker 并发用例](../test/cases/test_worker_exec.json)验证。四个分析方法使用 Worker 的默认精度，不接受 `exec` 的单次精度选项。验证并发与取消流程见[独立浏览器回归](../test/README.md#独立浏览器回归)。
 
 ## 超时、取消与恢复
 
