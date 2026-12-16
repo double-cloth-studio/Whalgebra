@@ -49,7 +49,7 @@ git status --short --branch
 
 [Pages](../.github/workflows/deploy.yml) 在 `main` 的 `src/**` 或部署工作流变化时触发，也可手动运行。构建任务使用 Node.js 26，检查 `src/index.html` 非空，运行全量回归并确认计算器目录未被测试改写。通过后仅上传 `src/`。仅修改文档或 `dist/` 不会触发自动部署。部署任务单独获得 Pages 与身份令牌写权限。首次使用需在仓库 Pages 设置中选择 GitHub Actions。部署后打开[线上计算器](https://double-cloth-studio.github.io/Whalgebra/)验证计算与资源加载。
 
-网页版本可对照 [package.json](../package.json)、[工作台](../index.html)及两个计算器 HTML 的版本注释。[现有安装包](../dist/)使用 Git LFS 跟踪，版本以文件名为准。仓库未提供 Windows 和 Android 安装包构建流程，Pages 部署也不会更新安装包。
+[Windows 和 Android 安装包](../dist/)使用 Git LFS 跟踪。仓库未提供安装包构建流程，Pages 部署也不会更新安装包。
 
 线上异常时先核对部署提交、上传目录与两份实现的一致性。经维护者确认后，用正常的回退提交恢复已验证的单文件和 Pages 源码，再通过同一流程发布。静态站点更新不要求迁移数据库。浏览器状态保存在相应来源的 `localStorage`，清理站点数据前请先保留需要的输入。
 

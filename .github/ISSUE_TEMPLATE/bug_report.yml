@@ -98,7 +98,7 @@ body:
       label: 系统与软件环境 / System Information
       description: 请提供您的操作系统、浏览器或运行环境信息。
       value: |
-        - Whalgebra 版本 (Version): [如 Web v3.1.4 / Windows v3.1.3]
+        - Whalgebra 版本 (Version):
         - 操作系统 (OS): [如 Windows 11 / macOS 14 / Ubuntu 22.04 / Android 14 / iOS 17]
         - 浏览器 (Browser): [如 Chrome 125, Firefox 126, Safari 17, Edge 125]
         - Node.js 版本 (若涉及本地开发/测试): [如 Node.js v20.x]

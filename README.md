@@ -19,9 +19,9 @@ Whalgebra 支持实数与复数运算、函数求值、多项式分析和统计�
 | --- | --- | --- |
 | 在线 | [打开计算器](https://double-cloth-studio.github.io/Whalgebra/) | GitHub Pages 部署 [src/](./src/)，直接进入计算器 |
 | 离线 | [Whalgebra.html](./dist/Whalgebra.html) | 在 GitHub 文件页下载原始文件，用现代浏览器打开。计算引擎、字体和图标都在这个文件里 |
-| Windows x64 / Android | [下载安装包](https://github.com/double-cloth-studio/Whalgebra/releases) | 按平台和版本选择安装包 |
+| Windows x64 / Android | [下载安装包](https://github.com/double-cloth-studio/Whalgebra/releases) | 选择适合设备平台的安装包 |
 
-仓库中的单文件和拆分源码均为 **v3.1.4**，[dist/](./dist/) 中现有的安装包为 **v3.1.3**。下文的计算示例以网页版为准。在线和离线计算都无需 Node.js。
+下文的计算示例以网页版为准。在线和离线计算都无需 Node.js。
 
 ## 主要功能
 
