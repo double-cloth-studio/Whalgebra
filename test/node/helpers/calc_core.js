@@ -8,10 +8,10 @@ import {PROJECT_ROOT} from "./temp_directory.js";
 // 使 Node 端可以直接驱动真实计算核心，而不必依赖浏览器环境。
 const CORE_SCRIPT_IDS = Object.freeze(["shared_code_and_configuration", "core_computational_logic"]);
 
-function extractScript(html, id) {
+export function extractScript(html, id) {
     const match = html.match(new RegExp(`<script id="${id}"[^>]*>([\\s\\S]*?)</script>`, "u"));
     if (!match) {
-        throw new Error(`dist/Whalgebra.html 中缺少脚本片段：${id}`);
+        throw new Error(`Missing script in dist/Whalgebra.html: ${id}`);
     }
     return match[1];
 }

@@ -12,6 +12,7 @@
 | 清单中的全量计算用例、方法别名下的候选值规则 | `node --test test/node/browser_suites.test.js` |
 | 用例格式、配置恢复和执行器行为 | `node --test test/node/test_runner.test.js` |
 | Worker 接收计算请求与更新配置的顺序 | `node --test test/node/worker_exec.test.js` |
+| 数表虚拟滚动压缩、定位和高度守恒 | `node --test test/node/virtual_scroll.test.js` |
 | 解析、角度、求根和统计的专项检查 | `node --test test/node/expression_compile.test.js test/node/trigonometry.test.js test/node/power_function.test.js test/node/statistics.test.js` |
 | 服务、工具界面与文件生成 | `node --test test/node/server.test.js test/node/tool_ui.test.js test/node/reverse_build.test.js test/node/svg_compressor.test.js` |
 | 服务启动和字体传输 | `npm run benchmark` |
@@ -42,6 +43,7 @@
 - `server.test.js` 启动独立 HTTP 服务，检查本机与局域网、同源及路径限制、字体验证缓存、工具并发和 SVG 发布预览。
 - `distribution.test.js` 在系统临时目录重新生成部署文件并逐一比对。 `project_files.test.js` 验证外围页面引用、表单 API 与文档相对链接和标题锚点。
 - `tool_ui.test.js` 使用轻量 DOM 替身检查请求超时、失败重连、重复提交、覆盖确认、设置保存与恢复和批量日志滚动。
+- [虚拟滚动专项](./node/virtual_scroll.test.js)在 vm 中运行发行版的 `PrintManager.printListRenderer`。用 20 px 固定行高和 100 px 视口检查 12,000,000 px 压缩阈值、200 万行数表的跳转与三列内容、窗口大小、负边距、近底部缓冲行裁剪和平滑滚动中断。帧时钟和 DOM 由 Node 模拟，真实样式对高度的影响见[浏览器巡检](#虚拟滚动压缩巡检)。
 - `test_runner.test.js` 覆盖清单读取失败后的重试、无效用例、配置恢复、同一计算核心的并发运行限制及步骤断言。
 - `worker_exec.test.js` 在独立的 vm 中运行发行版生成的 Worker 脚本，用微任务保证配置更新先于计算计时器执行。它与浏览器生命周期回归共用 [Worker 并发用例](./cases/test_worker_exec.json)，检查当前任务、后续任务和单次显式选项的计算精度、输出精度与复数显示模式。
 
@@ -95,10 +97,25 @@ const { runInputRegressions } = await import("../test/browser/input_regression.j
 console.table(runInputRegressions());
 ```
 
+### 虚拟滚动压缩巡检
+
+在全新独立会话中打开本地服务的 `/dist/Whalgebra.html` 或 `/src/`，在计算器控制台执行。脚本会切到数表结果页，按需生成 200 万行的 `x`、`2x` 和 `3x`，与 `npm test` 共用[数据和巡检步骤](./browser/virtual_scroll_regression.js)。
+
+```javascript
+const { startVirtualScrollTest } = await import("../test/browser/virtual_scroll_regression.js");
+const vs = await startVirtualScrollTest();
+console.table(await vs.runCheck());
+```
+
+巡检依次定位到首行、中点、倒数第 50 行和末行。`mounted` 表示目标节点已挂载，`visible` 表示行框与视口相交。`heightDiff` 是实际 `scrollHeight` 减去目标物理高度，单位为 px。若末行已挂载却不可见，检查行外边距和行高取整造成的累计偏差。当前数表的奇数行有额外上边距，浏览器可能出现正偏差。
+
+可用 `vs.jump(1000000, true, "center")`、`vs.top(true)` 和 `vs.bottom(true)` 观察平滑滚动，用 `vs.metrics()` 查看指标。检查结束后执行 `vs.dispose()` 清空测试数表并返回输入页。
+
 ```text
 test/
 ├── browser/input_regression.js # 输入提示与字段导航回归
 ├── browser/lifecycle_regression.js # Worker 与虚拟列表回归
+├── browser/virtual_scroll_regression.js # 超长数表数据与压缩滚动巡检
 ├── browser/test_logic.js  # JSON 用例执行与性能基准
 ├── browser/case_steps.js  # 底层数值 JSON 步骤的共用执行器
 ├── cases/                # 测试清单和数据
