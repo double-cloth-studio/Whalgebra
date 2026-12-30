@@ -1,6 +1,6 @@
 # 配置、词元与公共工具
 
-实现位于 `src/js/shared_code_and_configuration.js`，先于计算核心加载。
+[共享配置模块](../src/js/shared_code_and_configuration.js)定义计算精度、数值边界、内置常数、词元与格式化规则。
 
 ## CalcConfig
 
@@ -31,7 +31,7 @@ console.log(CalcTools.exec("1/7", { calcAcc: 6, outputAcc: 0 }).result);   // "0
 
 `CalcConfig.setAccuracy` 任一参数无效时，原配置保持不变。单独调低 `globalCalcAccuracy` 会将现有的绝对输出位数收紧至新上限。并发请求与重启时的配置选择见 [Worker 配置生效时机](./architecture_and_worker.md#配置生效时机)。
 
-### 当前边界
+### 数值边界
 
 | 常量 | 值 | 用途 |
 | --- | --- | --- |
@@ -47,24 +47,24 @@ console.log(CalcTools.exec("1/7", { calcAcc: 6, outputAcc: 0 }).result);   // "0
 
 ### 内置常数
 
-`CalcConfig.constants` 惰性解析并缓存常数，如 `pi`、`e`、`ln_10`、`ln_1_2`。常数通常以 `[power, bigintMantissa, acc]` 元组提供，**不是十进制字符串**；没有 `ln2`、`ln10` 这两个键。
+`CalcConfig.constants` 惰性解析并缓存常数，如 `pi`、`e`、`ln_10`、`ln_1_2`。常数通常以 `[power, bigintMantissa, acc]` 元组提供，**不是十进制字符串**。没有 `ln2`、`ln10` 这两个键。
 
 ```javascript
 const pi = new BigNumber(CalcConfig.constants.pi);
 console.log(pi.toString({ acc: 10 })); // "3.141592654"
 ```
 
-常数表也含算法辅助数据；完整键名和数据结构以源码为准。缓存属性在首次解析后不可重新赋值，但内部元组和对象未深度冻结，业务代码应按只读约定使用。
+常数表也含算法辅助数据。完整键名和数据结构以源码为准。缓存属性在首次解析后不可重新赋值，但内部元组和对象未深度冻结，业务代码应按只读约定使用。
 
-`pi`、`e`、`ln_10`、`ln_1_2` 和周期归约用的 `invTwoPi` 均保存 440 位有效数字，为保护位运算和嵌套调用提供余量。这不改变全局计算精度上限 220 位。`_rawConstants` 中的尾数是十六进制字符串，读取 `constants` 时才转换为 `bigint`；Lanczos 系数集则使用含 `acc`、`g`、`p` 的对象，详见[阶乘实现](./mathplus_functions.md#阶乘伽马与取整)。
+`pi`、`e`、`ln_10`、`ln_1_2` 和周期归约用的 `invTwoPi` 均保存 440 位有效数字，为保护位运算和嵌套调用提供余量。这不改变全局计算精度上限 220 位。`_rawConstants` 中的尾数是十六进制字符串，读取 `constants` 时才转换为 `bigint`。Lanczos 系数集则使用含 `acc`、`g`、`p` 的对象，详见[阶乘实现](./mathplus_functions.md#阶乘伽马与取整)。
 
 ## TokenConfig 与 Public.getTokenInfo
 
-`TokenConfig` 维护词元集合、参数个数、前/中/后缀位置和结合性。常数为 `[pi]`、`[e]`、`[i]`、`[x]`；伽马函数的表达式词元为 `[gamma]`。`A`、`N`、`&` 是解析器内部词元，不能直接作为用户输入。
+`TokenConfig` 维护词元集合、参数个数、前/中/后缀位置和结合性。常数为 `[pi]`、`[e]`、`[i]`、`[x]`。伽马函数的表达式词元为 `[gamma]`。`A`、`N`、`&` 是解析器内部词元，不能直接作为用户输入。
 
 键盘分发根据物理字母键构造 `[字母]`，再从 `TokenConfig.codeNumbers` 检查是否为有效词元。当前的单字母快捷键对应 `[e]`、`[i]`、`[x]`，详见[键盘行为](./ui_and_interaction.md#键盘行为)。
 
-优先级数字越小越高，按当前实现排列：
+下表的优先级数字越小，结合越紧。
 
 | priority | 词元 |
 | --- | --- |
@@ -77,7 +77,7 @@ console.log(pi.toString({ acc: 10 })); // "3.141592654"
 | 6 | `*`、`/`、`mod` |
 | 7 | `+`、`-` |
 
-一元前缀运算与 `^` 为右结合。不要用普通乘法优先级推断隐式乘法行为。
+一元前缀运算与 `^` 为右结合。隐式乘法的优先级高于显式乘法。
 
 ```javascript
 const info = Public.getTokenInfo("sin");
@@ -92,7 +92,7 @@ console.log(info.needKh);        // true
 
 运算词元按位置和参数个数分组，在 `TokenConfig` 的 `_binaryPrefix`、`_infix`、`_unaryPrefix` 或 `_postfix` 中声明。默认用去掉方括号的词元名调用 `MathPlus`，可用 `method` 指定其他方法名。`custom` 表示调用时需要传入自定义函数的上下文。编译后的运算指令仍只包含 `token`、`method` 和 `parameters`。
 
-求值时，`checkLeft: true` 先复核二元运算的左参数，`check` 指定一元参数或二元右参数的复核规则。省略相应配置时保留原始操作数。新增运算可直接复用 `MathPlus._operandChecks` 中的规则。
+`checkLeft: true` 表示二元运算的左参数需要复核，`check` 指定一元参数或二元右参数的复核规则。规则来自 `MathPlus._operandChecks`。省略相应配置时保留原始操作数。
 
 | `check` | 处理方式 |
 | --- | --- |
@@ -108,19 +108,19 @@ console.log(info.needKh);        // true
 | 方法 | 用途 |
 | --- | --- |
 | `typeOf(value)` | 返回小写类型名，如 `array`、`bignumber`、`complexnumber` |
-| `tokenizer(str, options)` | 分词；默认 `baseNumberMode: 'separate'`、`strictMode: true` |
+| `tokenizer(str, options)` | 分词。默认 `baseNumberMode: 'separate'`、`strictMode: true` |
 | `cleanNoise(value)` | 传入 `BigNumber` 或 `ComplexNumber`，只按分量自身噪声清理残差，保留输入类型 |
 | `zeroCorrect(x, ...refs)` | 按噪声、分量和可选参考尺度归零，返回复数对象 |
 | `realInputCorrect(x)` | 实数输入校验前只清理虚部自身噪声，不按实部尺度省略虚部 |
 | `integerCorrect(x)` | 偏差可由舍入噪声解释时将近似实整数修正为整数。带有原分数时保留原值 |
 | `idealizationToString(x, options)` | 按输出精度归整并格式化，分析工具和显示层使用 |
-| `funcToString(list, mode, asX)` | 按模型及系数顺序生成表达式；`abxFunc` 用 `*` 连接科学记数系数与幂项，例如 `-1.5E-12*2^[x]`。非法模式抛错 |
+| `funcToString(list, mode, asX)` | 按模型及系数顺序生成表达式。`abxFunc` 用 `*` 连接科学记数系数与幂项，例如 `-1.5E-12*2^[x]`。非法模式抛错 |
 
-误差归整用于处理有限精度残差，不代表任意小数都应归零。调用时保留数值对象的精度与噪声信息，避免先转原生 Number 再转换回来。
+误差归整取决于数值对象的精度和噪声。转换成原生 `Number` 会丢失这些信息。
 
 ### 判零与输出归整
 
-`zeroCorrect` 不传参考值时，先按各分量的 `noiseMag` 清理底噪，再省略相对另一分量不可见的小量；精确的纯实小量仍会保留。传入参考值时，只有分量相对参考尺度足够小，且自身噪声足以解释时才归零，参考值的数量级本身不构成舍入误差证据。
+`zeroCorrect` 不传参考值时，按各分量的 `noiseMag` 清理底噪，并省略相对另一分量不可见的小量。精确的纯实小量仍会保留。传入参考值时，只有分量相对参考尺度足够小，且自身噪声足以解释时才归零，参考值的数量级本身不构成舍入误差证据。
 
 ```javascript
 const tiny = new BigNumber("1E-100", { acc: 36 });
@@ -128,7 +128,7 @@ console.log(Public.zeroCorrect(tiny).toString());    // "1E-100"
 console.log(Public.zeroCorrect(tiny, 1).toString()); // "1E-100"
 ```
 
-统计样本、多项式系数和数表端点用 `cleanNoise` 分别清理实部与虚部。复根次数和数表步长先用 `realInputCorrect` 清理虚部，再分别检查正整数或正步长。精确的非零虚部即使远小于实部，也会被识别为复数。
+统计样本、多项式系数和数表端点用 `cleanNoise` 分别清理实部与虚部。复根次数和数表步长的有效条件分别是正整数和正实数，虚部由 `realInputCorrect` 按自身噪声清理。精确的非零虚部即使远小于实部，也会被识别为复数。
 
 显示时可以省略微小分量。判断输入是否真的为实数时，应检查数值对象或单独提取虚部。
 

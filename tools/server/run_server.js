@@ -31,9 +31,9 @@ function setCommonHeaders(response) {
     response.setHeader("X-Frame-Options", "SAMEORIGIN");
 }
 
-export function createRequestHandler(directory, logger = console.log, {lanPreview = false} = {}) {
+export function createRequestHandler(directory, logger = console.log, {lanPreview = false, releaseOnly = false} = {}) {
     const rootDirectory = resolvePhysicalPath(directory);
-    const handleToolApi = createToolHandler({lanPreview});
+    const handleToolApi = releaseOnly ? null : createToolHandler({lanPreview});
     return async (request, response) => {
         setCommonHeaders(response);
         try {
@@ -44,11 +44,14 @@ export function createRequestHandler(directory, logger = console.log, {lanPrevie
 
             const localHost = !lanPreview && isLocalHost(request);
             if (requestUrl.pathname.startsWith("/api/tools/")) {
+                if (!handleToolApi) {
+                    return sendText(response, 404, "404 - File not found");
+                }
                 await handleToolApi(request, response, requestUrl.pathname, localHost);
             } else if (!lanPreview && !localHost) {
                 sendText(response, 403, "403 - Forbidden");
             } else {
-                await serveStatic(request, response, rootDirectory, requestUrl, lanPreview);
+                await serveStatic(request, response, rootDirectory, requestUrl, lanPreview, releaseOnly);
             }
         } catch (error) {
             if (!response.headersSent && !response.destroyed) {
@@ -87,7 +90,7 @@ function validatePort(port) {
     }
 }
 
-export async function createServer(targetDirectory, startPort, bindAll, logger = console.log) {
+export async function createServer(targetDirectory, startPort, bindAll, logger = console.log, {releaseOnly = false} = {}) {
     validatePort(startPort);
     const rootDirectory = await realpath(targetDirectory);
     if (!(await stat(rootDirectory)).isDirectory()) {
@@ -95,7 +98,7 @@ export async function createServer(targetDirectory, startPort, bindAll, logger =
     }
     const host = bindAll ? "0.0.0.0" : "127.0.0.1";
     const lastPort = startPort === 0 ? 0 : Math.min(65535, startPort + SERVER_CONFIG.MAX_PORT_RETRIES - 1);
-    const handler = createRequestHandler(rootDirectory, logger, {lanPreview: bindAll});
+    const handler = createRequestHandler(rootDirectory, logger, {lanPreview: bindAll, releaseOnly});
     for (let port = startPort; port <= lastPort; port += 1) {
         const server = http.createServer({
             headersTimeout: SERVER_CONFIG.HEADERS_TIMEOUT_MS,
@@ -151,6 +154,7 @@ function printHelp() {
 选项:
   --dir <PATH>   指定服务目录（默认：项目根目录）
   --port <PORT>  指定起始端口（默认：8000）
+  --release      Serve only the release page, web app and downloads
   --lan          监听 0.0.0.0，仅提供静态预览，禁用工具 API
   --local        仅监听 127.0.0.1（默认）
   --open         启动后自动打开浏览器
@@ -165,6 +169,7 @@ export function parseArguments(argv) {
         directory: SERVER_CONFIG.DEFAULT_DIR,
         port: SERVER_CONFIG.DEFAULT_PORT,
         lan: false,
+        releaseOnly: false,
         open: SERVER_CONFIG.DEFAULT_OPEN,
         log: SERVER_CONFIG.DEFAULT_LOG
     };
@@ -176,6 +181,8 @@ export function parseArguments(argv) {
             options.lan = true;
         } else if (argument === "--local") {
             options.lan = false;
+        } else if (argument === "--release") {
+            options.releaseOnly = true;
         } else if (argument === "--open") {
             options.open = true;
         } else if (argument === "--no-open") {
@@ -210,10 +217,15 @@ async function runCli() {
         return;
     }
     const logger = options.log ? console.log : NOOP_LOGGER;
-    const {server, port} = await createServer(options.directory, options.port, options.lan, logger);
+    const {server, port} = await createServer(options.directory, options.port, options.lan, logger, {
+        releaseOnly: options.releaseOnly
+    });
     const localhostUrl = `http://localhost:${port}`;
     console.log("=".repeat(60));
     console.log("服务器已启动");
+    if (options.releaseOnly) {
+        console.log("Release mode only. Development tools are disabled.");
+    }
     console.log(`根目录: ${options.directory}`);
     console.log("-".repeat(60));
     console.log(`本机访问: ${localhostUrl}`);

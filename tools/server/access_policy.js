@@ -1,9 +1,19 @@
 import path from "node:path";
 import {isSameOrAncestor, PROJECT_ROOT, resolvePhysicalPath, resolveProjectPath} from "../shared/filesystem.js";
+import {matchInstaller} from "./releases.js";
 
 const PROJECT = resolvePhysicalPath(PROJECT_ROOT);
 const LAN_DIRECTORIES = ["assets", "src", "test/web", "test/browser", "test/cases", "tools/web"];
 const LAN_FILES = new Set(["", "index.html", "dist/Whalgebra.html"]);
+const RELEASE_FILES = new Set([
+    "", "index.html", "assets/images/icons/logo.png",
+    "assets/ui/scripts/shared.js", "assets/ui/scripts/portal.js",
+    "assets/ui/styles/shared.css", "assets/ui/styles/portal.css"
+]);
+
+export function isProjectRoot(root) {
+    return path.relative(PROJECT, root) === "";
+}
 
 export function isLocalHost(request) {
     const host = request.headers.host?.toLowerCase();
@@ -31,19 +41,23 @@ function isPrivateSegment(segment) {
         || /^\.(?:git|svn|hg|idea|vscode|codex|ssh|aws|npmrc|venv|env\..*|whalgebra-build-.*)$/iu.test(segment);
 }
 
-export function canServe(root, target, lanPreview) {
+export function canServe(root, target, lanPreview, releaseOnly = false) {
     if (!isSameOrAncestor(root, target)) {
         return false;
     }
     const segments = path.relative(root, target).split(path.sep);
-    if (segments.some((segment) => isPrivateSegment(segment) || (lanPreview && segment.startsWith(".")))) {
+    if (segments.some((segment) => isPrivateSegment(segment) || ((lanPreview || releaseOnly) && segment.startsWith(".")))) {
         return false;
     }
-    if (!lanPreview || path.relative(PROJECT, root) !== "") {
+    const relative = segments.join("/");
+    if (releaseOnly) {
+        return RELEASE_FILES.has(relative) || !!matchInstaller(relative)
+            || relative === "src" || relative.startsWith("src/") || relative.startsWith("assets/ui/fonts/");
+    }
+    if (!lanPreview || !isProjectRoot(root)) {
         return true;
     }
-    const relative = segments.join("/");
-    return LAN_FILES.has(relative) || LAN_DIRECTORIES.some((directory) =>
+    return LAN_FILES.has(relative) || !!matchInstaller(relative) || LAN_DIRECTORIES.some((directory) =>
         relative === directory || relative.startsWith(`${directory}/`));
 }
 

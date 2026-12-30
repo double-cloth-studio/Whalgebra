@@ -1,45 +1,80 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1" name="viewport">
-    <meta content="Whalgebra 本地开发与工具入口" name="description">
-    <title>控制面板 | Whalgebra</title>
+    <meta content="Whalgebra high-precision web calculator and downloads for Windows and Android" name="description">
+    <title>Release | Whalgebra</title>
     <link href="./assets/images/icons/logo.png" rel="icon">
     <link href="./assets/ui/styles/shared.css" rel="stylesheet">
     <link href="./assets/ui/styles/portal.css" rel="stylesheet">
     <script defer src="./assets/ui/scripts/shared.js"></script>
+    <script defer src="./assets/ui/scripts/portal.js"></script>
 </head>
 <body class="portal-page">
 <div aria-hidden="true" class="ambient-background"></div>
 
 <main class="portal-shell">
     <header class="portal-topbar">
-        <a aria-label="启动 Whalgebra" class="portal-brand" href="./dist/Whalgebra.html">
+        <a aria-label="Open Whalgebra" class="portal-brand" href="./src/index.html">
             <img alt="" class="portal-logo" height="1024" src="./assets/images/icons/logo.png" width="1024">
             <span>
                 <strong>Whalgebra</strong>
-                <small>v3.1.4 Workspace</small>
+                <small data-panel="development" hidden><span data-version="standalone"></span>Workspace</small>
+                <small data-panel="release">Algebra calculator</small>
             </span>
         </a>
-        <div class="status-pill portal-status" data-service-status data-state="loading" role="status">
+        <div class="status-pill portal-status" data-panel="development" data-service-status data-state="loading" hidden role="status">
             <span aria-hidden="true" class="status-dot"></span>
-            <span data-status-text>正在检查本地服务……</span>
+            <span data-status-text>Checking local service…</span>
         </div>
+        <nav aria-label="Home mode" class="portal-modes" hidden>
+            <a href="#development">Development</a>
+            <a aria-current="page" href="#release">Release</a>
+        </nav>
+        <nav aria-label="Project links" class="release-links">
+            <a aria-label="GitHub repository" href="https://github.com/double-cloth-studio/Whalgebra"
+               rel="noopener noreferrer" target="_blank" title="GitHub repository">
+                <svg aria-hidden="true" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
+                        0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13
+                        -.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66
+                        .07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15
+                        -.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86
+                        c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12
+                        .51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48
+                        0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8
+                        c0-4.42-3.58-8-8-8Z"></path>
+                </svg>
+                <span>GitHub</span>
+            </a>
+            <a aria-label="All releases" href="https://github.com/double-cloth-studio/Whalgebra/releases"
+               rel="noopener noreferrer" target="_blank" title="All releases">
+                <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path d="M3 5a2 2 0 0 1 2-2h7l9 9a1.5 1.5 0 0 1 0 2l-7 7a1.5 1.5 0 0 1-2 0l-9-9Z"
+                          stroke-linejoin="round"></path>
+                    <circle cx="8" cy="8" r="1.4"></circle>
+                </svg>
+                <span>All releases ↗</span>
+            </a>
+        </nav>
     </header>
 
     <section aria-labelledby="portal-title" class="portal-hero">
         <div class="portal-copy">
-            <p class="brand-kicker">Local Algebra Engine</p>
-            <h1 class="page-title" id="portal-title">WHALGEBRA<br/>控制面板</h1>
-            <p class="page-subtitle">
+            <p class="brand-kicker" data-panel="development" hidden>Local Algebra Engine</p>
+            <p class="brand-kicker" data-panel="release">High-precision calculator</p>
+            <h1 class="page-title" id="portal-title">WHALGEBRA<span data-panel="development" hidden lang="zh-CN"><br/>控制面板</span></h1>
+            <p class="page-subtitle" data-panel="development" hidden lang="zh-CN">
                 页面集成了当前发行版、测试控制台与资源处理工具，为离线计算、本地验证和发布提供统一的工作入口</p>
-            <div class="portal-cta-row">
+            <p class="page-subtitle" data-panel="release">Find polynomial roots, calculate with complex
+                numbers and fit curves to your data. All on your device.</p>
+            <div class="portal-cta-row" data-panel="development" hidden>
                 <span class="portal-caption">Vanilla JS · Offline Ready · Precision Control</span>
             </div>
         </div>
 
-        <aside aria-label="Whalgebra 预览" class="portal-preview glass-panel">
+        <aside aria-label="Whalgebra preview" class="portal-preview glass-panel">
             <div class="preview-toolbar">
                 <span></span>
                 <span></span>
@@ -48,7 +83,7 @@
             </div>
             <div class="preview-screen">
                 <div class="formula-line formula-line--active">sin([pi] / 4 + [i])</div>
-                <div class="formula-line">= 1.09112... + 0.83099...[i]</div>
+                <div class="formula-line">= 1.09112… + 0.83099…[i]</div>
                 <div aria-hidden="true" class="preview-grid">
                     <span>re</span>
                     <span>im</span>
@@ -57,14 +92,14 @@
                 </div>
             </div>
             <div class="preview-meta">
-                <span>复数域支持</span>
-                <span>任意精度</span>
-                <span>单文件分发</span>
+                <span>Complex</span>
+                <span>220 digits</span>
+                <span>Offline</span>
             </div>
         </aside>
     </section>
 
-    <section aria-labelledby="tools-title" class="portal-tools">
+    <section aria-labelledby="tools-title" class="portal-tools" data-panel="development" hidden lang="zh-CN">
         <div class="portal-section-head">
             <p class="brand-kicker">Workspace tools</p>
             <h2 id="tools-title">项目入口</h2>
@@ -104,6 +139,36 @@
                           stroke-width="2"></path>
                 </svg>
                 <span><strong>SVG 压缩</strong><small>优化资源并生成 CSS</small></span>
+            </a>
+        </nav>
+    </section>
+
+    <section aria-labelledby="platforms-title" class="portal-tools" data-panel="release">
+        <div class="portal-section-head">
+            <p class="brand-kicker">Web &amp; apps</p>
+            <h2 id="platforms-title">Choose your platform</h2>
+        </div>
+        <nav aria-labelledby="platforms-title" class="portal-actions portal-platforms">
+            <a class="portal-action portal-action--primary" href="./src/index.html">
+                <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <ellipse cx="12" cy="12" rx="4" ry="9"></ellipse>
+                    <path d="M3 12h18"></path>
+                </svg>
+                <span><strong>Open web app</strong><small><span data-version="web"></span>In browser</small></span>
+            </a>
+            <a class="portal-action" data-download="windows" href="https://github.com/double-cloth-studio/Whalgebra/releases">
+                <svg aria-hidden="true" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M2 4.7 10.3 3.5v7.7H2zm9.8-1.4L22 1.8v9.4H11.8zM2 12.7h8.3v7.8L2 19.3zm9.8 0H22v9.5l-10.2-1.5z"></path>
+                </svg>
+                <span><strong>Download for Windows</strong><small><span data-version="windows"></span>x64 · EXE<span class="release-source"> · GitHub</span></small></span>
+            </a>
+            <a class="portal-action" data-download="android" href="https://github.com/double-cloth-studio/Whalgebra/releases">
+                <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <rect height="20" rx="2.5" width="12" x="6" y="2"></rect>
+                    <path d="M11 18.5h2" stroke-linecap="round"></path>
+                </svg>
+                <span><strong>Download for Android</strong><small><span data-version="android"></span>APK<span class="release-source"> · GitHub</span></small></span>
             </a>
         </nav>
     </section>

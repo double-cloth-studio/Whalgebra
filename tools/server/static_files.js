@@ -1,7 +1,8 @@
 import {open, realpath, stat} from "node:fs/promises";
 import path from "node:path";
 import {pipeline} from "node:stream/promises";
-import {canServe} from "./access_policy.js";
+import {canServe, isProjectRoot} from "./access_policy.js";
+import {readReleases} from "./releases.js";
 
 const MIME_TYPES = new Map([
     [".html", "text/html; charset=utf-8"],
@@ -40,8 +41,8 @@ function validateFont(request, response, info) {
         condition.split(",").some((candidate) => candidate.trim().replace(/^W\//u, "") === tag));
 }
 
-async function sendFile(request, response, rootDirectory, {pathname, search}, lanPreview) {
-    const allowed = (target) => canServe(rootDirectory, target, lanPreview);
+async function sendFile(request, response, rootDirectory, {pathname, search}, lanPreview, releaseOnly) {
+    const allowed = (target) => canServe(rootDirectory, target, lanPreview, releaseOnly);
     const relativePath = decodeURIComponent(pathname).replace(/^[/\\]+/u, "");
     let filePath = path.resolve(rootDirectory, relativePath);
     if (!allowed(filePath)) {
@@ -110,14 +111,18 @@ async function sendFile(request, response, rootDirectory, {pathname, search}, la
     }
 }
 
-export async function serveStatic(request, response, rootDirectory, url, lanPreview) {
+export async function serveStatic(request, response, rootDirectory, url, lanPreview, releaseOnly = false) {
     if (request.method === "OPTIONS") {
         response.setHeader("Allow", "GET, HEAD, OPTIONS");
         response.writeHead(204).end();
     } else if (request.method !== "GET" && request.method !== "HEAD") {
         response.setHeader("Allow", "GET, HEAD, OPTIONS");
         sendText(response, 405, "405 - Method not allowed");
+    } else if (url.pathname === "/api/releases" && isProjectRoot(rootDirectory)) {
+        const releases = await readReleases(rootDirectory, {releaseOnly});
+        response.setHeader("Content-Type", "application/json; charset=utf-8");
+        response.end(JSON.stringify({ok: true, ...releases}));
     } else {
-        await sendFile(request, response, rootDirectory, url, lanPreview);
+        await sendFile(request, response, rootDirectory, url, lanPreview, releaseOnly);
     }
 }

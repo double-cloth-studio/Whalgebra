@@ -5,12 +5,14 @@ import http from "node:http";
 import path from "node:path";
 import test from "node:test";
 import {createRequestHandler, createServer, parseArguments} from "../../tools/server/run_server.js";
+import {canServe} from "../../tools/server/access_policy.js";
+import {readReleases} from "../../tools/server/releases.js";
 import {withStagedDirectories} from "../../tools/shared/filesystem.js";
 import {PROJECT_ROOT, temporaryDirectory} from "./helpers/temp_directory.js";
 
-async function startServer(t, directory, lan = false) {
+async function startServer(t, directory, lan = false, options) {
     const {server, port} = await createServer(directory, 0, lan, () => {
-    });
+    }, options);
     t.after(() => new Promise((resolve) => server.close(resolve)));
     return {server, port, url: `http://127.0.0.1:${port}`};
 }
@@ -73,6 +75,84 @@ test("工具状态接口不暴露项目绝对路径", async (t) => {
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {ok: true});
     assert.equal(response.headers.get("access-control-allow-origin"), null);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/api/releases`)).status, 404);
+});
+
+test("Release versions come from HTML headers and the newest available installer for each platform", async (t) => {
+    const root = await temporaryDirectory(t);
+    const dist = path.join(root, "dist");
+    assert.deepEqual(await readReleases(root), {development: true, standalone: null, web: null, installers: {}});
+    await mkdir(dist);
+    await mkdir(path.join(root, "src"));
+    await writeFile(path.join(root, "src/index.html"), "<!-- Whalgebra Version: v7.0.0 | Updated: today -->");
+    await writeFile(path.join(dist, "Whalgebra.html"), "<!-- Whalgebra Version: v6.1.2 -->");
+    for (const name of ["whalgebra-v1.9.0.apk", "whalgebra-v1.10.0.apk", "whalgebra-win-x64.exe", "test-v9.0.0.apk"]) {
+        await writeFile(path.join(dist, name), "installer");
+    }
+    await writeFile(path.join(dist, "whalgebra-v2.0.0.apk"), "version https://git-lfs.github.com/spec/v1\n");
+    await mkdir(path.join(dist, "whalgebra-v3.0.0.apk"));
+    assert.deepEqual(await readReleases(root), {
+        development: true, standalone: "v6.1.2", web: "v7.0.0", installers: {
+            windows: {name: "whalgebra-win-x64.exe", version: null},
+            android: {name: "whalgebra-v1.10.0.apk", version: "v1.10.0"}
+        }
+    });
+    await writeFile(path.join(root, "src/index.html"), "<!-- Whalgebra Version: unknown -->");
+    assert.equal((await readReleases(root)).web, null);
+});
+
+test("Release discovery ignores redirected directories and unrelated files stay private on LAN", async (t) => {
+    const root = await temporaryDirectory(t);
+    const outside = await temporaryDirectory(t);
+    await writeFile(path.join(outside, "Whalgebra.html"), "<!-- Whalgebra Version: v1.0.0 -->");
+    await writeFile(path.join(outside, "whalgebra-v1.0.0.apk"), "installer");
+    await symlink(outside, path.join(root, "dist"), "junction");
+    assert.deepEqual(await readReleases(root), {development: true, standalone: null, web: null, installers: {}});
+    for (const name of ["other.exe", "whalgebra-v1.0.0.exe", "nested/whalgebra-v1.0.0.apk", "test.apk"]) {
+        assert.equal(canServe(PROJECT_ROOT, path.join(PROJECT_ROOT, "dist", name), true), false);
+    }
+});
+
+test("Release metadata is read-only and its downloads resolve on both local and LAN servers", async (t) => {
+    for (const lan of [false, true]) {
+        const {url} = await startServer(t, PROJECT_ROOT, lan);
+        const endpoint = url + "/api/releases";
+        const response = await fetch(endpoint);
+        assert.equal(response.status, 200);
+        const data = await response.json();
+        assert.deepEqual(data, {ok: true, ...await readReleases(PROJECT_ROOT)});
+        assert.equal((await fetch(endpoint, {method: "POST"})).status, 405);
+        for (const [platform, {name}] of Object.entries(data.installers)) {
+            const file = await fetch(url + "/dist/" + name, {method: "HEAD"});
+            assert.equal(file.status, 200, name);
+            assert.equal(file.headers.get("content-type"), platform === "windows"
+                ? "application/vnd.microsoft.portable-executable" : "application/vnd.android.package-archive");
+        }
+    }
+});
+
+test("Release-only startup exposes the web app and downloads without development pages or APIs", async (t) => {
+    assert.equal(parseArguments([]).releaseOnly, false);
+    for (const args of [["--release"], ["--release", "--lan"]]) {
+        const options = parseArguments(args);
+        assert.equal(options.releaseOnly, true);
+        const {url} = await startServer(t, PROJECT_ROOT, options.lan, options);
+        const info = await (await fetch(url + "/api/releases")).json();
+        assert.equal(info.development, false);
+        assert.equal(info.standalone, null);
+        const downloads = Object.values(info.installers).map(file => "/dist/" + file.name);
+        for (const route of ["/", "/index.html", "/src/", "/assets/ui/scripts/portal.js", ...downloads]) {
+            assert.equal((await fetch(url + route, {method: "HEAD"})).status, 200, route);
+        }
+        for (const route of ["/test/web/", "/tools/web/reverse_build.html", "/test/cases/test_suites.json",
+            "/dist/Whalgebra.html", "/assets/ui/scripts/tool_form.js", "/package.json", "/api/tools/status"]) {
+            assert.equal((await fetch(url + route + "?mode=development")).status, 404, route);
+        }
+        for (const tool of ["reverse-build", "svg-compressor"]) {
+            assert.equal((await fetch(url + "/api/tools/" + tool, {method: "OPTIONS"})).status, 404);
+            assert.equal((await postJson(url + "/api/tools/" + tool, {invalid: true})).status, 404);
+        }
+    }
 });
 
 test("局域网模式只开放工作台、计算器和预览资源，禁用工具 API", async (t) => {

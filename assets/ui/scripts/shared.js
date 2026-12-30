@@ -36,14 +36,6 @@
         }
     }
 
-    function disableLinks(links) {
-        links.forEach((element) => {
-            element.removeAttribute("href");
-            element.setAttribute("aria-disabled", "true");
-            element.setAttribute("tabindex", "-1");
-        });
-    }
-
     function setStatus(element, state, message) {
         if (!element) {
             return;
@@ -90,30 +82,5 @@
         return body;
     }
 
-    async function updateServiceStatus(root = document) {
-        const status = root.querySelector("[data-service-status]");
-        if (!status) {
-            return;
-        }
-        if (window.location.protocol === "file:") {
-            root.body.classList.add("environment-file");
-            disableLinks(root.querySelectorAll("[data-server-only]"));
-            setStatus(status, "warning", "当前为文件预览模式");
-            return;
-        }
-        try {
-            await requestJson("/api/tools/status");
-            setStatus(status, "ready", "本地服务与工具 API 已连接");
-        } catch (error) {
-            if (error.code === "TOOLS_DISABLED_IN_LAN") {
-                disableLinks(root.querySelectorAll("[data-server-only=tool]"));
-                setStatus(status, "warning", "局域网预览模式，构建和压缩工具已禁用");
-                return;
-            }
-            setStatus(status, "warning", "页面可用，但工具 API 未连接");
-        }
-    }
-
     window.WhalgebraUI = {ready, setStatus, requestJson, createSpan, readSetting, saveSetting};
-    ready(() => updateServiceStatus());
 })();

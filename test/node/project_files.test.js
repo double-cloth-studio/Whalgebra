@@ -5,6 +5,25 @@ import test from "node:test";
 import {createServer} from "../../tools/server/run_server.js";
 import {PROJECT_ROOT} from "./helpers/temp_directory.js";
 
+test("The portal starts with public links only and never embeds build versions", async () => {
+    const html = await readFile(path.join(PROJECT_ROOT, "index.html"), "utf8");
+    const script = await readFile(path.join(PROJECT_ROOT, "assets/ui/scripts/portal.js"), "utf8");
+    // SVG 路径中相邻的小数坐标也可能形似三段式版本号。
+    const content = html.replace(/<svg\b[\s\S]*?<\/svg>/gu, "");
+    assert.doesNotMatch(content + script, /\bv?\d+\.\d+\.\d+\b/u);
+    assert.match(html, /<nav\b[^>]*class="portal-modes"[^>]*\bhidden\b/u);
+    const development = [...html.matchAll(/<[^>]+\bdata-panel="development"[^>]*>/gu)];
+    assert.ok(development.length > 0);
+    for (const [element] of development) {
+        assert.match(element, /\bhidden\b/u);
+    }
+    const links = html.match(/<nav\b[^>]*class="release-links"[^>]*>([\s\S]*?)<\/nav>/u)?.[1];
+    assert.ok(links);
+    const project = "https://github.com/double-cloth-studio/Whalgebra";
+    assert.deepEqual(Array.from(links.matchAll(/href="([^"]+)"/gu), m => m[1]), [project, project + "/releases"]);
+    assert.deepEqual(Array.from(html.matchAll(/data-download="([^"]+)"/gu), m => m[1]), ["windows", "android"]);
+});
+
 test("工作台、测试页和工具页的本地资源及表单端点可用", async (t) => {
     const {server, port} = await createServer(PROJECT_ROOT, 0, false, () => {
     });

@@ -3,6 +3,10 @@
     padding: clamp(18px, 3vw, 34px);
 }
 
+.portal-page [hidden] {
+    display: none;
+}
+
 .portal-shell {
     display: grid;
     width: min(1180px, 100%);
@@ -36,14 +40,81 @@ body.environment-file .portal-shell {
 .portal-topbar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    flex-wrap: wrap;
     gap: 16px;
+}
+
+.portal-modes,
+.release-links {
+    display: flex;
+    padding: 4px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-control);
+    gap: 4px;
+}
+
+.portal-modes:not([hidden]) + .release-links {
+    display: none;
+}
+
+.portal-modes a,
+.release-links a {
+    font-size: 0.875rem;
+    font-weight: 700;
+    display: grid;
+    min-height: 38px;
+    padding: 8px 16px;
+    transition: color 160ms ease, background 160ms ease;
+    text-decoration: none;
+    color: var(--color-text-muted);
+    border-radius: 5px;
+    place-items: center;
+}
+
+.release-links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 12px;
+    color: var(--color-text);
+    gap: 9px;
+}
+
+.release-links a:last-child {
+    color: var(--color-primary);
+    background: rgba(23, 107, 104, 0.09);
+}
+
+.release-links svg {
+    width: 18px;
+    height: 18px;
+}
+
+.portal-modes a:hover,
+.release-links a:hover {
+    color: var(--color-primary);
+    background: rgba(23, 107, 104, 0.08);
+}
+
+.portal-modes a[aria-current="page"],
+.release-links a:last-child:hover {
+    color: #FFFFFF;
+    background: var(--color-primary);
+}
+
+.portal-modes a:focus-visible,
+.release-links a:focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 2px;
 }
 
 .portal-brand {
     display: inline-flex;
     align-items: center;
     min-width: 0;
+    margin-right: auto;
     padding: 7px 9px 7px 7px;
     transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
     text-decoration: none;
@@ -70,7 +141,7 @@ body.environment-file .portal-shell {
     outline-offset: 2px;
 }
 
-.portal-brand span {
+.portal-brand > span {
     display: grid;
     gap: 1px;
 }
@@ -113,13 +184,8 @@ body.environment-file .portal-shell {
 .portal-hero {
     display: grid;
     align-items: center;
-    min-height: min(560px, 56svh);
     grid-template-columns: minmax(0, 1.08fr) minmax(340px, 0.72fr);
     gap: clamp(28px, 6vw, 72px);
-}
-
-body.environment-file .portal-hero {
-    min-height: min(500px, 50svh);
 }
 
 .portal-copy {
@@ -136,6 +202,7 @@ body.environment-file .portal-hero {
     font-size: clamp(1rem, 1.6vw, 1.12rem);
     max-width: 54ch;
     margin-top: 22px;
+    text-wrap: pretty;
 }
 
 .portal-cta-row {
@@ -376,6 +443,14 @@ body.environment-file .portal-hero {
     gap: 12px;
 }
 
+.portal-platforms {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.portal-platforms [download] .release-source {
+    display: none;
+}
+
 .portal-action {
     position: relative;
     display: grid;
@@ -574,14 +649,33 @@ body.environment-file .portal-hero {
     grid-column: 2;
 }
 
+@media (min-width: 941px) and (max-width: 1060px) {
+    .portal-tools {
+        grid-template-columns: 166px minmax(0, 1fr);
+        column-gap: 18px;
+    }
+
+    .portal-action {
+        padding: 14px;
+    }
+}
+
 @media (max-width: 940px) {
     body.environment-file .portal-shell {
         gap: clamp(20px, 3vw, 28px);
     }
 
+    .portal-shell {
+        grid-template-rows: auto auto auto 1fr;
+    }
+
+    .portal-status {
+        order: 1;
+        width: 100%;
+    }
+
     .portal-hero {
-        min-height: auto;
-        grid-template-columns: 1fr;
+        display: contents;
     }
 
     .portal-copy .page-title {
@@ -589,7 +683,9 @@ body.environment-file .portal-hero {
     }
 
     .portal-preview {
+        align-self: start;
         min-height: 300px;
+        grid-row: 4;
     }
 
     .portal-tools {
@@ -602,8 +698,20 @@ body.environment-file .portal-hero {
         grid-row: auto;
     }
 
-    .portal-actions {
+    .portal-actions:not(.portal-platforms) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .portal-platforms {
+        grid-template-columns: 1fr;
+    }
+
+    .portal-platforms .portal-action {
+        align-items: center;
+        min-height: 86px;
+        grid-template-columns: auto minmax(0, 1fr);
     }
 }
 
@@ -618,12 +726,25 @@ body.environment-file .portal-hero {
     }
 
     .portal-topbar {
-        align-items: flex-start;
-        flex-direction: column;
+        gap: 10px;
     }
 
-    .portal-status {
+    .portal-modes {
         width: 100%;
+    }
+
+    .portal-modes a {
+        flex: 1;
+    }
+
+    .release-links a {
+        width: 44px;
+        min-height: 44px;
+        padding: 0;
+    }
+
+    .release-links span {
+        display: none;
     }
 
     .portal-copy .page-title {
@@ -645,12 +766,23 @@ body.environment-file .portal-hero {
         padding: 14px;
     }
 
-    .preview-meta,
-    .portal-actions {
+    .portal-actions:not(.portal-platforms) {
         grid-template-columns: 1fr;
     }
 
     .portal-action {
-        min-height: 118px;
+        align-items: center;
+        min-height: 86px;
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .preview-meta span {
+        padding: 10px 3px;
+    }
+}
+
+@media (max-width: 355px) {
+    .portal-brand small[data-panel="release"] {
+        display: none;
     }
 }

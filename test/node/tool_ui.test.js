@@ -6,6 +6,7 @@ import vm from "node:vm";
 
 const readScript = (name) => readFile(new URL(`../../assets/ui/scripts/${name}.js`, import.meta.url), "utf8");
 const [sharedScript, toolScript, logScript] = await Promise.all(["shared", "tool_form", "log_console"].map(readScript));
+const portalScript = await readScript("portal");
 
 function createPage(globals) {
     const page = vm.createContext({
@@ -76,37 +77,117 @@ test("请求和响应体读取均受超时约束，主动中止保留原始原�
     await assert.rejects(requestJson("/api/tools/status", {signal: AbortSignal.abort(reason)}), (error) => error === reason);
 });
 
+function createPortal({protocol = "http:", hash = "", fetch}) {
+    const link = () => ({
+        enabled: true,
+        removeAttribute() {
+            this.enabled = false;
+        },
+        setAttribute(name, value) {
+            this[name] = value;
+        }
+    });
+    const status = {dataset: {panel: "development"}, querySelector: () => null};
+    const consoleLink = link();
+    const toolLink = link();
+    const brand = {href: "web"};
+    const switcher = {hidden: true};
+    const panels = [status, {dataset: {panel: "release"}}];
+    const modes = ["#development", "#release"].map((hash) => ({...link(), hash}));
+    const downloads = ["windows", "android"].map((download) => ({dataset: {download}, href: "fallback"}));
+    const versions = ["standalone", "web", "windows", "android"].map((version) => ({dataset: {version}, textContent: ""}));
+    const selectors = {
+        ".portal-modes a": modes, "[data-panel]": panels, "[data-version]": versions, "[data-download]": downloads,
+        "[data-server-only=tool]": [toolLink], "[data-server-only]": [consoleLink, toolLink]
+    };
+    const document = {
+        readyState: "complete",
+        body: {classList: {add() {}}},
+        querySelector(selector) {
+            if (selector === ".portal-brand") return brand;
+            if (selector === ".portal-modes") return switcher;
+            if (selector === "[data-service-status]") return status;
+            return {href: selector.includes("release") ? "web" : "standalone"};
+        },
+        querySelectorAll: (selector) => selectors[selector]
+    };
+    const page = createPage({document, location: {protocol, hash}, fetch, addEventListener(event, callback) {
+        this[event] = callback;
+    }});
+    vm.runInContext(portalScript, page);
+    return {page, status, consoleLink, toolLink, panels, modes, brand, switcher, downloads, versions};
+}
+
 test("文件模式禁用全部服务入口，局域网预览仍允许进入测试控制台", async () => {
     for (const isFile of [true, false]) {
-        const status = {dataset: {}, querySelector: () => null};
-        const link = () => ({
-            enabled: true, removeAttribute() {
-                this.enabled = false;
-            }, setAttribute() {
-            }
-        });
-        const consoleLink = link();
-        const toolLink = link();
-        const document = {
-            readyState: "complete",
-            body: {
-                classList: {
-                    add() {
-                    }
-                }
-            },
-            querySelector: () => status,
-            querySelectorAll: (selector) => selector === "[data-server-only=tool]" ? [toolLink] : [consoleLink, toolLink]
-        };
-        createPage({
-            document,
-            location: {protocol: isFile ? "file:" : "http:"},
-            fetch: async () => Response.json({ok: false, code: "TOOLS_DISABLED_IN_LAN"}, {status: 403})
+        const {status, consoleLink, toolLink} = createPortal({
+            protocol: isFile ? "file:" : "http:",
+            fetch: async (url) => url === "/api/releases" ? Response.json({ok: true, development: true})
+                : Response.json({ok: false, code: "TOOLS_DISABLED_IN_LAN"}, {status: 403})
         });
         await setImmediate();
         assert.equal(status.dataset.state, "warning");
         assert.equal(consoleLink.enabled, !isFile);
         assert.equal(toolLink.enabled, false);
+    }
+});
+
+test("Release mode reads each version independently and checks tools only on entry to development", async () => {
+    const requests = [];
+    const {page, panels, modes, brand, downloads, versions} = createPortal({
+        hash: "#release",
+        fetch: async (url) => {
+            requests.push(url);
+            return Response.json({ok: true, development: true, standalone: null, web: "v5.2.1", installers: {
+                windows: {name: "whalgebra-v4.0.0-win-x64.exe", version: "v4.0.0"},
+                android: {name: "whalgebra.apk", version: null}
+            }});
+        }
+    });
+    await setImmediate();
+    assert.deepEqual(requests, ["/api/releases"]);
+    assert.deepEqual(panels.map(panel => panel.hidden), [true, false]);
+    assert.equal(modes[1]["aria-current"], "page");
+    assert.equal(brand.href, "web");
+    assert.deepEqual(versions.map(label => label.textContent), ["", "v5.2.1 · ", "v4.0.0 · ", ""]);
+    assert.equal(downloads[0].href, "./dist/whalgebra-v4.0.0-win-x64.exe");
+    assert.equal(downloads[1].download, "whalgebra.apk");
+    for (const hash of ["#development", "#release", "#unknown"]) {
+        page.location.hash = hash;
+        page.hashchange();
+    }
+    assert.deepEqual(panels.map(panel => panel.hidden), [false, true]);
+    assert.equal(modes[0]["aria-current"], "page");
+    assert.equal(brand.href, "standalone");
+    assert.deepEqual(requests, ["/api/releases", "/api/tools/status"]);
+});
+
+test("Release-only mode ignores development fragments without contacting the tools API", async () => {
+    const requests = [];
+    const {page, switcher, brand, versions} = createPortal({
+        hash: "#development",
+        fetch: async (url) => {
+            requests.push(url);
+            return Response.json({ok: true, development: false, web: "v2.1.0"});
+        }
+    });
+    await setImmediate();
+    assert.deepEqual(requests, ["/api/releases"]);
+    assert.equal(switcher.hidden, true);
+    assert.equal(page.hashchange, undefined);
+    assert.equal(brand.href, "web");
+    assert.equal(versions[1].textContent, "v2.1.0 · ");
+});
+
+test("Unavailable release data keeps the web app and fallback links without version labels", async () => {
+    for (const protocol of ["file:", "http:"]) {
+        const {versions, downloads, brand} = createPortal({
+            protocol, hash: "#release", fetch: async () => new Response("unavailable", {status: 404})
+        });
+        await setImmediate();
+        assert.ok(versions.every(label => !label.textContent));
+        assert.ok(downloads.every(link => link.href === "fallback" && !link.download));
+        assert.equal(brand.href, "web");
     }
 });
 
