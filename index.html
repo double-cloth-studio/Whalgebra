@@ -8,8 +8,10 @@
     <link href="./assets/images/icons/logo.png" rel="icon">
     <link href="./assets/ui/styles/shared.css" rel="stylesheet">
     <link href="./assets/ui/styles/portal.css" rel="stylesheet">
+    <!--#local-->
     <script defer src="./assets/ui/scripts/shared.js"></script>
     <script defer src="./assets/ui/scripts/portal.js"></script>
+    <!--/local-->
 </head>
 <body class="portal-page">
 <div aria-hidden="true" class="ambient-background"></div>
@@ -20,10 +22,13 @@
             <img alt="" class="portal-logo" height="1024" src="./assets/images/icons/logo.png" width="1024">
             <span>
                 <strong>Whalgebra</strong>
+                <!--#local-->
                 <small data-panel="development" hidden><span data-version="standalone"></span>Workspace</small>
+                <!--/local-->
                 <small data-panel="release">Algebra calculator</small>
             </span>
         </a>
+        <!--#local-->
         <div class="status-pill portal-status" data-panel="development" data-service-status data-state="loading" hidden role="status">
             <span aria-hidden="true" class="status-dot"></span>
             <span data-status-text>Checking local service…</span>
@@ -32,6 +37,7 @@
             <a href="#development">Development</a>
             <a aria-current="page" href="#release">Release</a>
         </nav>
+        <!--/local-->
         <nav aria-label="Project links" class="release-links">
             <a aria-label="GitHub repository" href="https://github.com/double-cloth-studio/Whalgebra"
                rel="noopener noreferrer" target="_blank" title="GitHub repository">
@@ -62,16 +68,20 @@
 
     <section aria-labelledby="portal-title" class="portal-hero">
         <div class="portal-copy">
+            <!--#local-->
             <p class="brand-kicker" data-panel="development" hidden>Local Algebra Engine</p>
+            <!--/local-->
             <p class="brand-kicker" data-panel="release">High-precision calculator</p>
-            <h1 class="page-title" id="portal-title">WHALGEBRA<span data-panel="development" hidden lang="zh-CN"><br/>控制面板</span></h1>
+            <h1 class="page-title" id="portal-title">WHALGEBRA<!--#local--><span data-panel="development" hidden lang="zh-CN"><br/>控制面板</span><!--/local--></h1>
+            <!--#local-->
             <p class="page-subtitle" data-panel="development" hidden lang="zh-CN">
                 页面集成了当前发行版、测试控制台与资源处理工具，为离线计算、本地验证和发布提供统一的工作入口</p>
-            <p class="page-subtitle" data-panel="release">Find polynomial roots, calculate with complex
-                numbers and fit curves to your data. All on your device.</p>
             <div class="portal-cta-row" data-panel="development" hidden>
                 <span class="portal-caption">Vanilla JS · Offline Ready · Precision Control</span>
             </div>
+            <!--/local-->
+            <p class="page-subtitle" data-panel="release">Find polynomial roots, calculate with complex
+                numbers and fit curves to your data. All on your device.</p>
         </div>
 
         <aside aria-label="Whalgebra preview" class="portal-preview glass-panel">
@@ -99,6 +109,7 @@
         </aside>
     </section>
 
+    <!--#local-->
     <section aria-labelledby="tools-title" class="portal-tools" data-panel="development" hidden lang="zh-CN">
         <div class="portal-section-head">
             <p class="brand-kicker">Workspace tools</p>
@@ -143,6 +154,7 @@
         </nav>
     </section>
 
+    <!--/local-->
     <section aria-labelledby="platforms-title" class="portal-tools" data-panel="release">
         <div class="portal-section-head">
             <p class="brand-kicker">Web &amp; apps</p>

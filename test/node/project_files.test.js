@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import {access, readdir, readFile} from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
+import {buildPages} from "../../tools/cli/build_pages.js";
+import {readReleases} from "../../tools/server/releases.js";
 import {createServer} from "../../tools/server/run_server.js";
-import {PROJECT_ROOT} from "./helpers/temp_directory.js";
+import {PROJECT_ROOT, temporaryDirectory} from "./helpers/temp_directory.js";
 
 test("The portal starts with public links only and never embeds build versions", async () => {
     const html = await readFile(path.join(PROJECT_ROOT, "index.html"), "utf8");
@@ -22,6 +24,42 @@ test("The portal starts with public links only and never embeds build versions",
     const project = "https://github.com/double-cloth-studio/Whalgebra";
     assert.deepEqual(Array.from(links.matchAll(/href="([^"]+)"/gu), m => m[1]), [project, project + "/releases"]);
     assert.deepEqual(Array.from(html.matchAll(/data-download="([^"]+)"/gu), m => m[1]), ["windows", "android"]);
+});
+
+test("Pages serves the release portal and calculator under the repository prefix without local tools", async (t) => {
+    const root = await temporaryDirectory(t);
+    const outputDir = path.join(root, "Whalgebra");
+    await buildPages({outputDir});
+    assert.deepEqual((await readdir(outputDir)).sort(), ["assets", "index.html", "src"]);
+    const {server, port} = await createServer(root, 0, false, () => {});
+    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const base = `http://127.0.0.1:${port}/Whalgebra/`;
+    const html = await (await fetch(base + "#development")).text();
+    assert.match(html, /<title>Release \| Whalgebra<\/title>/u);
+    assert.doesNotMatch(html, /<script\b|development|portal-modes|data-service-status|\.\/(?:dist|test|tools)\//iu);
+    const {web} = await readReleases(PROJECT_ROOT, {releaseOnly: true});
+    if (web) assert.ok(html.includes(web + " · In browser"));
+    for (const platform of ["windows", "android"]) {
+        assert.ok(html.includes(`data-download="${platform}" href="https://github.com/double-cloth-studio/Whalgebra/releases"`));
+    }
+    assert.ok(html.includes('href="./src/index.html"'));
+    const app = new URL("./src/index.html", base);
+    const calculator = await (await fetch(app)).text();
+    assert.equal(calculator, await readFile(path.join(PROJECT_ROOT, "src/index.html"), "utf8"));
+    for (const [page, url] of [[html, base], [calculator, app]]) {
+        for (const [, ref] of page.matchAll(/\b(?:src|href)="(?!https:|data:)([^"]+)"/gu)) {
+            const resource = new URL(ref, url);
+            assert.ok(resource.href.startsWith(base), ref);
+            assert.equal((await fetch(resource, {method: "HEAD"})).status, 200, ref);
+        }
+    }
+    const css = new URL("assets/ui/styles/shared.css", base);
+    for (const [, ref] of (await (await fetch(css)).text()).matchAll(/url\("([^"]+)"\)/gu)) {
+        assert.equal((await fetch(new URL(ref, css), {method: "HEAD"})).status, 200, ref);
+    }
+    for (const name of ["assets/ui/scripts/portal.js", "api/releases", "test/web/", "tools/", "dist/Whalgebra.html"]) {
+        assert.equal((await fetch(base + name)).status, 404, name);
+    }
 });
 
 test("工作台、测试页和工具页的本地资源及表单端点可用", async (t) => {

@@ -21,7 +21,7 @@ Whalgebra 使用原生 HTML、CSS 和 JavaScript。浏览器负责计算。开�
 | --- | --- | --- |
 | 主页 | [index.html](../index.html)、[portal.js](../assets/ui/scripts/portal.js)、[portal.css](../assets/ui/styles/portal.css) | 入口、模式切换、版本显示、下载与服务状态 |
 | HTTP 服务 | [请求入口](../tools/server/run_server.js)、[静态文件](../tools/server/static_files.js)、[发布信息](../tools/server/releases.js)、[工具路由](../tools/server/tool_api.js)、[访问规则](../tools/server/access_policy.js) | 请求方法、主机、同源、服务目录及实际路径校验 |
-| 工具 | [CLI](../tools/cli/)、[共享模块](../tools/shared/)、[工具页面](../tools/web/) | 单文件拆分、SVG 压缩、暂存与目录发布 |
+| 工具 | [CLI](../tools/cli/)、[共享模块](../tools/shared/)、[工具页面](../tools/web/) | 单文件拆分、SVG 压缩、Pages 站点生成与目录发布 |
 | 测试 | [执行器](../test/browser/)、[计算用例](../test/cases/)、[Node 专项](../test/node/) | 共享数值断言、浏览器行为、文件和 HTTP 回归 |
 | 计算器 | [单文件](../dist/Whalgebra.html)、[拆分源码](../src/) | [界面交互](./ui_and_interaction.md)、[Worker](./architecture_and_worker.md) 和计算引擎 |
 
@@ -44,7 +44,7 @@ Whalgebra 使用原生 HTML、CSS 和 JavaScript。浏览器负责计算。开�
 
 | 命令或入口 | 覆盖内容 |
 | --- | --- |
-| `node --test test/node/project_files.test.js` | 文档相对链接、标题锚点、外围页面资源和表单端点 |
+| `node --test test/node/project_files.test.js` | 文档相对链接、标题锚点、外围页面资源、表单端点和 Pages 子路径下的发布入口 |
 | `node --test test/node/server.test.js test/node/tool_ui.test.js` | 主页切换、下载与版本缺失、访问范围、工具请求和界面状态 |
 | `npm test` | 全部 Node 专项、清单中的计算用例和发行版一致性 |
 | [浏览器回归](../test/README.md#独立浏览器回归) | 真实 Worker、任务取消、字段导航、虚拟列表 |
@@ -56,16 +56,18 @@ Node 使用同步计算替身和独立的 Worker 脚本环境。浏览器中的�
 
 **仅发布服务**使用 `npm start -- --release`，根地址提供发布页。`npm start -- --release --lan` 将相同的内容开放到所有 IPv4 网络接口。允许访问的内容限于主页及其样式、脚本、字体和图标、`src/`、平台安装包与只读发布信息。测试页、工具页、工具 API、单文件版和项目内部文件不在开放范围内。
 
-**GitHub Pages** 是独立的静态站点，不运行 Node 启动命令。
+**GitHub Pages** 的[站点根地址](https://double-cloth-studio.github.io/Whalgebra/)只显示 Release 主页。`Open web app` 和左上角的品牌链接打开[网页版计算器](https://double-cloth-studio.github.io/Whalgebra/src/)。Windows 和 Android 入口指向 [GitHub Releases](https://github.com/double-cloth-studio/Whalgebra/releases)。
+
+用 [`npm run build:pages`](../tools/README.md#生成-pages-站点) 在本地生成相同的静态文件。生成器从根目录的 `index.html` 中移除 `<!--#local-->` 与 `<!--/local-->` 之间的工作台内容，按 `src/index.html` 的版本标记填写网页版版本。保留相对链接，让整个目录可以挂载在 `/Whalgebra/` 下。
+
+站点只包含发布主页、所需的样式、字体、图标和 `src/`。主页不加载本地脚本，不请求 `/api/releases` 或工具 API。即使访问 `#development` 也没有模式切换、测试页或开发工具。
 
 | 工作流 | 触发条件 | 产物与检查 |
 | --- | --- | --- |
 | [CI](../.github/workflows/ci.yml) | 推送到 `main`、拉取请求、手动触发 | Ubuntu 和 Windows 上的 Node.js 20、26 均运行 `npm test` 及 `git diff --exit-code -- src dist`。Linux 另有外围脚本语法检查 |
-| [GitHub Pages](../.github/workflows/deploy.yml) | `main` 的 `src/**` 或部署工作流变化、手动触发 | Node.js 26 环境下要求 `src/index.html` 非空、全量回归通过、计算器目录无测试产生的差异。站点仅包含 `src/` |
+| [GitHub Pages](../.github/workflows/deploy.yml) | `main` 上的主页、所需资源、`src/**`、构建脚本及配置或部署工作流变化，或手动触发 | Node.js 26 检查两个入口，运行全量测试和站点构建，确认 `src/`、`dist/` 无改动后仅上传 `tmp/pages/`。部署任务等待上传完成 |
 
-[线上计算器](https://double-cloth-studio.github.io/Whalgebra/)直接打开网页版。仓库主页、工具服务、测试控制台与平台安装包均在 Pages 范围之外。主页的发布模式仅提供访问和下载，不产生构建或部署任务。
-
-[Windows 与 Android 安装包](../dist/)使用 Git LFS 跟踪，独立于网页构建。仓库不包含平台安装包构建命令。GitHub Releases 是独立的[公开下载入口](https://github.com/double-cloth-studio/Whalgebra/releases)。
+[Windows 与 Android 安装包](../dist/)使用 Git LFS 跟踪，独立于网页构建。仓库不包含平台安装包构建命令。
 
 ## 性能指标
 

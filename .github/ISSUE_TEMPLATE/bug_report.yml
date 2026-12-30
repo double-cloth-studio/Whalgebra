@@ -15,7 +15,7 @@ body:
       options:
         - label: 我已经搜索过现有的 [Issues](https://github.com/double-cloth-studio/Whalgebra/issues)，确认该问题未被提出或未得到解决。
           required: true
-        - label: 我已确认所用版本，并会在下方注明。网页版可用 [在线部署版本](https://double-cloth-studio.github.io/Whalgebra/)复查。
+        - label: 我已确认所用版本，并会在下方注明。网页版可用 [在线计算器](https://double-cloth-studio.github.io/Whalgebra/src/)复查。
           required: true
 
   - type: dropdown

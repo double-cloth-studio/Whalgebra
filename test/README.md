@@ -8,7 +8,7 @@
 | --- | --- |
 | 全部 Node 回归、计算用例与发行版比对 | `npm test` |
 | 单文件和 Pages 源码一致性 | `npm run test:dist` |
-| 文档链接、标题锚点、工作台资源与表单端点 | `node --test test/node/project_files.test.js` |
+| 文档链接、标题锚点、工作台资源、表单端点与 Pages 站点 | `node --test test/node/project_files.test.js` |
 | 清单中的全量计算用例、方法别名下的候选值规则 | `node --test test/node/browser_suites.test.js` |
 | 用例格式、配置恢复和执行器行为 | `node --test test/node/test_runner.test.js` |
 | Worker 接收计算请求与更新配置的顺序 | `node --test test/node/worker_exec.test.js` |
@@ -56,6 +56,7 @@ Windows 下的目录边界与回滚测试依赖临时目录中的目录联接（
 | --- | --- |
 | 双模式的 `/`、`/#development` 或未知片段 | 四个开发入口和服务状态可见，品牌链接指向单文件 |
 | `--release`，含与 `--lan` 组合 | 根地址仅显示发布页，`#development` 无效。右上角显示仓库和发行列表入口。工具 API、测试页、工具页及单文件版均返回 404 |
+| [Pages 静态站点](../tools/README.md#生成-pages-站点) | 在 `/Whalgebra/` 下打开首页及 `#development` 都只显示 Release。无本地脚本和 API 请求，网页版、字体和样式均从站点子目录加载，平台入口指向 GitHub Releases |
 | `/#release` | 仅显示网页版、Windows x64 和 Android 三个发布入口，品牌链接指向网页版，不发起工具探活 |
 | 键盘切换、刷新、浏览器前进与后退 | 活动链接的 `aria-current` 与地址一致。隐藏内容不能获得焦点。手机布局的入口位于预览上方 |
 | 版本标记缺失、无版本安装包 | 对应版本与分隔符省略，其他版本和链接不受影响 |

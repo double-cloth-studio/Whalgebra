@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node tools/server/run_server.js --dir .",
+    "build:pages": "node tools/cli/build_pages.js",
     "reverse-build": "node tools/cli/reverse_build.js",
     "compress-svg": "node tools/cli/svg_compressor.js",
     "benchmark": "node tools/cli/benchmark.js",

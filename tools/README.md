@@ -1,6 +1,6 @@
 # 本地工具手册
 
-本地服务提供[开发与发布主页](../README.md#主页模式)、静态资源、安装包下载和工具 API。命令行工具支持源码拆分与 SVG 处理。运行环境为 Node.js 20+，工作目录为项目根目录，无需安装 npm 依赖。
+本地服务提供[开发与发布主页](../README.md#主页模式)、静态资源、安装包下载和工具 API。命令行工具支持 Pages 站点生成、源码拆分与 SVG 处理。运行环境为 Node.js 20+，工作目录为项目根目录，无需安装 npm 依赖。
 
 ```text
 tools/
@@ -114,6 +114,17 @@ POST 成功响应包含 `ok: true`、`result` 和字符串数组 `logs`。逆向
 
 服务接收请求头与整个请求的超时分别设置为 15 和 30 秒。页面探活最多等 5 秒，工具 POST 最多等 120 秒。探活失败可手动重新连接。仅在逆向构建收到 `409 OUTPUT_EXISTS` 且用户确认后，页面才会以 `force: true` 重试一次。断线或超时不会触发自动重试，服务端任务可能仍在执行，实际结果以输出目录为准。
 
+## 生成 Pages 站点
+
+在项目根目录运行以下命令，打开终端显示的地址即可预览仅发布主页。
+
+```sh
+npm run build:pages
+npm start -- --release --dir tmp/pages
+```
+
+[生成脚本](./cli/build_pages.js)在专用暂存目录组装静态主页、样式、图标、字体和网页版，完成后发布到 `tmp/pages/`。已有目录默认保留并返回 `OUTPUT_EXISTS`。确认目录仅含旧产物后，可用 `npm run build:pages -- --force` 整体替换。该命令只生成本地文件，线上发布由 [Pages 工作流](../docs/toolchain_and_testing.md#部署范围)完成。
+
 ## 逆向构建
 
 从 `dist/Whalgebra.html` 提取非空的内联 CSS 和 JavaScript，保留代码注释并改写引用，默认输出到 `src/`。带 `src` 属性的脚本（含 `src=""`）、数据脚本和非 CSS 的 `style` 标签保留原样。工具优先按可用的标签 `id` 命名，否则使用内容摘要，重名时追加序号。
@@ -184,11 +195,12 @@ console.log(icon);
 
 | 模块与函数 | 调用约定 |
 | --- | --- |
+| [buildPages](./cli/build_pages.js) | `await buildPages({outputDir, force})` 返回站点目录，默认值为 `tmp/pages` 和 `false` |
 | [reverseBuild](./cli/reverse_build.js) | `await reverseBuild({ inputFile, outputDir, noDedent, force, logger })`。显式指定专用 `outputDir`。默认 `force: false`，已有目录时以 `OUTPUT_EXISTS` 拒绝，不弹出确认 |
 | [compressSvg](./cli/svg_compressor.js) | `await compressSvg({ inputDir, outputDir, tempDir, logger })`。发布时会替换两个输出目录。检查 `successCount` 和 `totalFiles` 可以区分空输入、部分成功和全部成功 |
 | [createServer](./server/run_server.js) | `await createServer(process.cwd(), 0, false)` 在回环地址使用系统分配的端口。第四个参数是日志函数，第五个参数可传 `{releaseOnly: true}`。返回 `{server, host, port}`，调用方负责关闭 `server` |
 
-两个文件工具返回 [Web 工具 API](#web-工具-api) 成功响应中的 `result` 对象。直接调用时通过 `logger` 接收日志，通过异常的 `code` 识别失败。自定义相对路径按进程工作目录解析，默认路径来自 [tool_config.js](./shared/tool_config.js)。HTTP 入口另有项目路径限制，处理外部输入时应保留这层校验。
+`reverseBuild` 和 `compressSvg` 返回 [Web 工具 API](#web-工具-api) 成功响应中的 `result` 对象。直接调用时通过 `logger` 接收日志，通过异常的 `code` 识别失败。自定义相对路径按进程工作目录解析，默认路径来自 [tool_config.js](./shared/tool_config.js)。HTTP 入口另有项目路径限制，处理外部输入时应保留这层校验。
 
 ## 目录发布与并发
 
