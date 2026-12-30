@@ -14,7 +14,7 @@
 | 查询常数和运算顺序 | [内置常数](./configuration_and_utilities.md#内置常数) · [词元与优先级](./configuration_and_utilities.md#tokenconfig-与-publicgettokeninfo) |
 | 选择计算精度、解释微小分量和零值 | [精度设置](./configuration_and_utilities.md#精度设置的作用范围) · [判零与输出归整](./configuration_and_utilities.md#判零与输出归整) · [复核与精度上限](./math_engine_and_constructors.md#操作数复核与精度上限) |
 | 页面模式、输入提交、取消和虚拟列表 | [界面与交互](./ui_and_interaction.md) |
-| 项目模块、交付内容与站点范围 | [系统架构图](../README.md#系统架构) · [工具链与验证](./toolchain_and_testing.md) · [部署范围](./toolchain_and_testing.md#部署范围) |
+| 本地运维、HTTP 接口与静态站点 | [常用命令](../README.md#常用命令) · [本地 HTTP 接口](../README.md#本地-http-接口) · [生成 Pages 站点](../tools/README.md#生成-pages-站点) · [部署范围](./toolchain_and_testing.md#部署范围) |
 | 启动时间、内存、传输量与计算基准 | [性能指标](./toolchain_and_testing.md#性能指标) |
 | 代码与提交规范 | [项目开发规范](../AGENTS.md) |
 | CLI 参数、路径限制与脚本集成 | [工具手册](../tools/README.md) · [在 Node 脚本中调用](../tools/README.md#在-node-脚本中调用) |

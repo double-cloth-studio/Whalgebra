@@ -1,90 +1,89 @@
-<div align="center">
-  <img src="./assets/images/icons/logo.png" alt="Whalgebra Logo" width="128" height="128" />
-  <h1>Whalgebra</h1>
-  <p>在浏览器中运行的高精度代数计算器</p>
-  <p>
-    <a href="https://double-cloth-studio.github.io/Whalgebra/"><strong>在线使用</strong></a> ·
-    <a href="https://github.com/double-cloth-studio/Whalgebra/releases">下载安装包</a> ·
-    <a href="#主页模式">主页模式</a> ·
-    <a href="#计算示例">计算示例</a> ·
-    <a href="#常用命令">常用命令</a> ·
-    <a href="./docs/README.md">开发文档</a>
-  </p>
-</div>
+# Whalgebra
 
-Whalgebra 支持实数与复数运算、函数求值、多项式分析和统计回归。所有计算都在浏览器本地完成，表达式和样本数据无需上传。
+[**在线计算**](https://double-cloth-studio.github.io/Whalgebra/src/) · [发布主页](https://double-cloth-studio.github.io/Whalgebra/) · [下载安装包](https://github.com/double-cloth-studio/Whalgebra/releases) · [计算接口](#javascript-计算接口) · [运维命令](#本地开发与运维) · [HTTP 接口](#本地-http-接口) · [开发文档](./docs/README.md)
+
+Whalgebra 是一款可离线使用的高精度代数计算器，支持实数与复数运算、函数数表、四次及以下实系数多项式分析和七种回归模型。计算由浏览器本地的 Web Worker 完成，表达式和样本数据无需上传。
+
+![Whalgebra 表达式计算界面，屏幕键盘上方显示 sin(30°) + sqrt(−4) 的实时结果 0.5 + 2i](./docs/whalgebra.png)
 
 ## 使用方式
 
-| 平台 | 入口 | 运行条件 |
+- **网页**　从[发布主页](https://double-cloth-studio.github.io/Whalgebra/)选择 **Open web app**，也可以直接收藏[计算器](https://double-cloth-studio.github.io/Whalgebra/src/)。
+- **离线**　下载 [Whalgebra.html](./dist/Whalgebra.html) 的原始文件，用浏览器打开。计算引擎、字体和图标都在这个文件里。
+- **安装应用**　从 [GitHub Releases](https://github.com/double-cloth-studio/Whalgebra/releases) 选择 Windows x64 的 `.exe` 或 Android 的 `.apk`。其他平台可使用网页版。
+
+### 计算示例
+
+要算出截图中的 **0.5 + 2i**，可以按以下步骤操作。
+
+1. 在左上角菜单选择「表达式计算」，将非实数输出形式设为「代数式」。
+2. 输入 `sin(30`，点屏幕键盘的 `°`，再输入 `)+sqrt(-4)`。省略度数符号时，三角函数按弧度计算。
+3. 按 `Enter` 或点 `EXE` 查看正式结果，按 `Escape` 返回输入区。
+
+在分栏模式下，每填完一个字段就按 `Enter` 或 `EXE` 提交。所有字段填好后，在输入提示下再按一次，进入下一屏或查看结果。
+
+| 左上角菜单 | 试一试 | 可以看到 |
 | --- | --- | --- |
-| 网页版 | [在线计算器](https://double-cloth-studio.github.io/Whalgebra/) | GitHub Pages 直接提供 [src/](./src/) 中的计算器 |
-| 离线版 | [Whalgebra.html](./dist/Whalgebra.html) | 原始 HTML 文件包含计算引擎、字体和图标，可在现代浏览器中独立运行 |
-| Windows x64 | [GitHub Releases](https://github.com/double-cloth-studio/Whalgebra/releases) | EXE 安装包 |
-| Android 手机 | [GitHub Releases](https://github.com/double-cloth-studio/Whalgebra/releases) | APK 安装包，其他手机可使用网页版 |
+| 表达式计算 | 普通精度下输入 `1/7` | `0.142857142857` |
+| 复变根式函数 | 被开方数填 `-4`，次数填 `2` | 两个平方根 `2i` 和 `-2i` |
+| 多项式函数 | 从四次项到常数项依次填 `0, 0, 1, 0, -1` | x² − 1 的根为 `-1`、`1`，最低点为 `(0, -1)` |
+| 自定义函数与数表 | 定义 f(x) = x² + 1，g 留空。起点 `-1`、终点 `1`、步长 `1` | 三个函数值依次为 `2, 1, 2` |
+| 统计计算 | X 列填 `1, 2, 3`，Y 列填 `2, 4, 6` | 线性回归方程为 y = 2x，R² = 1 |
 
-网页版和离线版均无需 Node.js。下文的计算示例与 API 适用于这两种入口。
+**精度按有效数字计算。** 普通模式计算 36 位，最多显示 12 位。打开菜单中的「高精度计算模式」后，计算 220 位，最多显示 100 位。实时预览始终用普通精度，按 `EXE` 或 `Enter` 才会按所选精度计算。
 
-## 主页模式
+实体键盘用 `Alt+x` 输入变量 x，`Alt+i` 输入虚数单位，`Escape` 可关闭浮层或取消计算。浏览器保存设置、已提交的数据和当前输入。刷新前请先提交其他字段的草稿。详见[键盘操作](./docs/ui_and_interaction.md#键盘行为)和[输入恢复](./docs/ui_and_interaction.md#主输入区缓存)。
 
-[仓库主页](./index.html)支持双模式和仅发布两种启动方式。**`npm start` 默认进入开发模式，`npm start -- --release` 只提供发布模式。**
+## JavaScript 计算接口
 
-| 模式 | 双模式下的地址 | 可用功能 |
-| --- | --- | --- |
-| 开发模式（Development） | `/` 或 `/#development` | 单文件计算器、[测试控制台](./test/README.md#浏览器测试控制台)、[逆向构建](./tools/README.md#逆向构建)、[SVG 压缩](./tools/README.md#svg-压缩) |
-| 发布模式（Release） | `/#release` | 打开[网页版](./src/index.html)、下载 Windows x64 和 Android 安装包 |
+在**网页版或离线计算器**的浏览器开发者控制台运行以下示例，无需启动 Node.js 服务。发布主页和开发主页都不加载计算引擎。
 
-仅发布时，`/` 直接显示发布页，右上角提供 GitHub 仓库和全部发行版本的链接。模式切换、测试页和工具 API 均不可用，`#development` 无法开启开发模式。[部署范围](./docs/toolchain_and_testing.md#部署范围)说明了本地服务和 GitHub Pages 的区别。
-
-各入口独立显示实际版本。计算器版本来自对应 HTML 的版本标记，安装包版本来自文件名。无法读取的版本不显示。缺少本地安装包时，对应链接标注 GitHub 并指向项目发布页。详情见[版本与下载](./tools/README.md#版本与下载)。
-
-手机可通过 `npm start -- --release --lan` 提供的局域网地址访问发布页。直接打开根目录的 `index.html` 时，安装包入口指向 GitHub，测试和写入工具不可用。
-
-## 主要功能
-
-| 功能 | 说明 |
-| --- | --- |
-| 科学计算 | 支持高精度十进制运算、三角函数、对数、阶乘等 |
-| 复数运算 | 在代数式和极坐标之间转换，求复数的 n 次方根 |
-| 函数与数表 | 定义函数 `f` 和 `g`，按指定区间和步长生成数表，逐行比较函数值 |
-| 多项式分析 | 分析四次及以下的实系数多项式，求实根和复根，查看极值点、单调区间和值域 |
-| 统计与回归 | 计算均值、标准差和相关系数，按决定系数 R² 比较线性、二次、指数等七种回归模型 |
-
-设置面板可以切换计算模式、复数显示形式和精度。精度以**有效数字**计。普通档计算 36 位，最多显示 12 位。高精度档计算 220 位，最多显示 100 位。输入时的实时预览始终使用普通档，按 `Enter` 或屏幕上的 `EXE` 查看所选精度的正式结果。
-
-## 计算示例
-
-| 场景 | 输入与设置 | 结果 |
-| --- | --- | --- |
-| 表达式 | 普通档，`1/7` | `0.142857142857` |
-| 复数 | 代数形式，`sqrt(-4)` | `2i` |
-| 函数数表 | f(x) = x² + 1，g 留空，起点 `-1`、终点 `1`、步长 `1` | x 为 `-1, 0, 1`，f(x) 为 `2, 1, 2` |
-| 多项式 | 降幂系数 `0, 0, 1, 0, -1` | 实根 `-1` 和 `1`，最低点 `(0, -1)` |
-
-`Enter` 或 `EXE` 提交当前字段，输入提示下执行计算或进入范围设置。`Escape` 关闭浮层、返回输入或取消计算。详见[分栏输入与计算](./docs/ui_and_interaction.md#分栏输入与计算)和[键盘操作](./docs/ui_and_interaction.md#键盘行为)。
-
-浏览器本地保存已提交的数据、设置和当前输入。刷新后，其他位置未提交的草稿不会恢复。详见[输入与恢复](./docs/ui_and_interaction.md#主输入区缓存)。
-
-### JavaScript 调用
-
-以下示例适用于**计算器页面**的浏览器开发者控制台。主页的两种模式均不加载 `WorkerTools`。
+### 表达式求值
 
 ```javascript
-const sine = await WorkerTools.exec("sin(30[degree])");
-console.log(sine.result); // "0.5"
+const answer = await WorkerTools.exec("sin(30[degree])+sqrt(-4)", {
+    printMode: "algebra"
+});
+console.log(answer.result); // "0.5+2[i]"
+console.log(answer.expr);   // "sin(30[degree])+sqrt(-4)"
 
-const root = await WorkerTools.exec("sqrt(-1)", { printMode: "algebra" });
-console.log(root.result); // "[i]"
-
-const value = await WorkerTools.exec("f(3)", { f: "[x]^2+1" });
-console.log(value.result); // "10"
+const fraction = await WorkerTools.exec("1/7", { calcAcc: 60, outputAcc: 8 });
+console.log(fraction.result); // "0.14285714"
 ```
 
-三角函数默认使用弧度。第一个示例中的 `30[degree]` 表示 30°。方括号是接口的词元写法。使用实体键盘时，可用 `Alt+e`、`Alt+i` 和 `Alt+x` 分别输入 `[e]`、`[i]` 和 `[x]`。更多例子见[表达式写法](./docs/math_engine_and_constructors.md#容易混淆的写法)。
+`WorkerTools.exec` 返回 Promise。默认的 `result` 是显示字符串，`expr` 是规范化表达式。接口用 `[degree]`、`[i]`、`[x]` 分别表示度数符号、虚数单位和变量。`calcAcc`、`outputAcc`、`printMode` 只影响本次调用。
 
-## 本地开发
+### 用回归方程生成数表
 
-本地服务与测试需要 **Node.js 20 或更高版本**，无需安装 npm 依赖。本地安装包由 Git LFS 管理。
+对上表的三组样本做线性回归，再用导出的方程求 x = 4 时的值。
+
+```javascript
+const fit = await WorkerTools.statisticsCalc(
+    [1, 2, 3], [2, 4, 6], { includeExportEquation: true }
+);
+console.log(fit.linear.R2); // "1"
+
+const table = await WorkerTools.valueList(fit.linear.exportEquation, "", 1, 1, 4);
+console.log(table.varList); // ["1", "2", "3", "4"]
+console.log(table.f);       // ["2", "4", "6", "8"]
+```
+
+`valueList(f, g, start, step, end)` 的顺序是**起点、步长、终点**，界面把步长放在最后。继续计算时用 [`exportEquation`](./docs/advanced_analysis_tools.md#导出回归方程)，它通常比界面显示的方程保留更多有效数字。
+
+### 其他常用调用
+
+| 任务 | 调用 | 读取结果 |
+| --- | --- | --- |
+| 代入自定义函数 | `await WorkerTools.exec("f(3)", { f: "[x]^2+1" })` | `result` 为 `"10"` |
+| 求多项式的根 | `await WorkerTools.powerFunctionAnalysis([0, 0, 1, 0, -1])` | `roots` 为 `["-1", "1"]` |
+| 求两个平方根 | `await WorkerTools.radicalFunctionAnalysis(-4, 2)` | 代数式下 `numericalResults` 为 `["2[i]", "-2[i]"]` |
+| 同步代入变量 | `MathPlus.calc("2[x]+1", { unknown: 3 })[0].toString()` | `"7"` |
+
+更多用法见[选择计算入口](./docs/README.md#选择计算入口)、[表达式语法](./docs/math_engine_and_constructors.md#常用语法与静态方法)、[分析结果字段](./docs/advanced_analysis_tools.md)和[取消与异常处理](./docs/architecture_and_worker.md#超时取消与恢复)。
+
+## 本地开发与运维
+
+本地服务、测试和资源工具需要 **Node.js 20+**，无需安装 npm 依赖。
 
 ```sh
 git clone https://github.com/double-cloth-studio/Whalgebra.git
@@ -92,56 +91,65 @@ cd Whalgebra
 npm start
 ```
 
-服务默认监听 `127.0.0.1`，起始端口为 `8000`，实际地址见终端输出。`Ctrl+C` 停止服务。
+服务默认监听 `127.0.0.1`，从端口 `8000` 开始查找可用端口。打开终端显示的地址，按 `Ctrl+C` 停止服务。
 
-| 本地路径 | 用途 |
+### 主页模式
+
+`npm start` 默认提供开发和发布两种模式。访问 `/#release` 只切换当前页面。要限制整个服务的访问范围，启动时加 `--release`。
+
+| 启动命令 | 开放范围 |
 | --- | --- |
-| `/` | [开发与发布主页](#主页模式) |
-| `/api/releases` | 只读版本信息与可下载的本地安装包文件名 |
-| `/dist/Whalgebra.html` | 「当前发行版」，运行单文件计算器 |
-| `/src/` | 预览要部署到 GitHub Pages 的拆分版本 |
-| `/test/web/` | 在浏览器中运行[计算测试集](./test/README.md#浏览器测试控制台) |
+| `npm start` | 本机双模式。`/` 或 `/#development` 提供单文件计算器、[测试控制台](./test/README.md#浏览器测试控制台)和资源工具，`/#release` 提供网页版和下载 |
+| `npm start -- --release` | 本机仅发布。根地址显示 Release，`#development` 无效，测试、工具和单文件版不可访问 |
+| `npm start -- --release --lan` | 在所有 IPv4 网络接口提供仅发布主页，手机可使用终端显示的局域网地址 |
+| `npm start -- --lan` | 局域网双模式，保留浏览器测试，禁用工具 API |
 
 ### 常用命令
 
-命令的工作目录为仓库根目录。测试和基准测量可独立运行。
+在仓库根目录执行。双模式服务下可直接访问 `/dist/Whalgebra.html` 测试单文件、`/src/` 测试网页版，或在 `/test/web/` 运行真实 Worker 测试。
 
-| 命令 | 用途 |
-| --- | --- |
-| `npm start` | 本机双模式，默认开发模式 |
-| `npm start -- --release` | 本机仅发布，提供网页版与安装包下载 |
-| `npm start -- --release --lan` | 监听所有 IPv4 网络接口，仅提供发布内容 |
-| `npm start -- --open` | 启动服务并自动打开浏览器 |
-| `npm start -- --port 8080` | 从端口 `8080` 开始查找可用端口 |
-| `npm start -- --log` | 启动服务并记录 HTTP 访问日志 |
-| `npm start -- --lan` | 局域网双模式，保留浏览器测试，禁用工具 API |
-| `npm test` | 运行 Node 回归测试、计算用例和发行版一致性检查 |
-| `npm run test:dist` | 在系统临时目录拆分单文件，与 `src/` 逐文件比对 |
-| `npm run benchmark` | 测量服务启动耗时、堆内存占用和字体重复请求的传输量 |
-| `npm run reverse-build -- --out tmp/reverse-preview` | 将单文件拆分到独立的预览目录 |
-| `npm run compress-svg` | 压缩 `tmp/input/` 下的 SVG，生成优化后的 SVG 和图标样式表 |
+| 任务 | 命令 | 说明 |
+| --- | --- | --- |
+| 调试服务 | `npm start -- --port 8080 --open --log` | 从 8080 开始查找端口，打开浏览器并记录请求。用 `--port 0` 让系统分配端口 |
+| 预览计算器 | `npm start -- --dir src` | 根地址直接打开网页版 |
+| 运行回归 | `npm test` | 运行 Node 专项、计算用例和发行版一致性检查 |
+| 核对发行版 | `npm run test:dist` | 在系统临时目录拆分单文件，逐文件比对 `src/` |
+| 测量性能 | `npm run benchmark` | 查看服务启动耗时、堆内存和字体重复请求的传输量 |
+| 拆分单文件 | `npm run reverse-build -- --out tmp/reverse-preview` | 将 HTML、CSS 和 JavaScript 写入独立预览目录 |
+| 压缩图标 | `npm run compress-svg` | 读取 `tmp/input/` 下的 SVG，生成 `tmp/output-svg/` 和 `tmp/output-css/icons.css` |
+| 生成 Pages 站点 | `npm run build:pages` | 在 `tmp/pages/` 生成仅发布主页与网页版，已有目录默认保留 |
+| 预览 Pages | `npm start -- --release --dir tmp/pages` | 检查静态首页、网页版入口与 GitHub 下载链接 |
 
-> 逆向构建默认输出到 `src/`，覆盖会**替换整个目录**。`npm run test:dist` 仅做一致性检查。各工具的路径和覆盖规则见[工具手册](./tools/README.md)。
+> **写入前请检查输出目录。** 逆向构建省略 `--out` 时默认写入 `src/`，确认覆盖会替换整个目录。SVG 压缩成功后也会整体替换两处输出目录。详见[工具手册](./tools/README.md)。
 
-## 系统架构
+[GitHub Pages](./docs/toolchain_and_testing.md#部署范围) 只发布静态文件。站点根地址是 Release 主页，计算器位于 `/Whalgebra/src/`。推送相关改动到 `main` 或手动运行[部署工作流](./.github/workflows/deploy.yml)会触发验证、构建和部署。
 
-计算器使用原生 HTML、CSS 和 JavaScript。离线版可以直接打开，在线版由同一份 HTML 拆分到 `src/` 后部署到 GitHub Pages。
+## 本地 HTTP 接口
 
-![单文件版和 GitHub Pages 版共用浏览器界面。主线程读写 localStorage，通过 WorkerTools 向 Web Worker 发送任务并接收结果。](./docs/architecture.svg)
+以下示例假设在项目根目录执行了 `npm start`，端口为 `8000`。如果终端显示其他端口，请替换示例中的端口。GitHub Pages 不提供这些接口。
 
-主线程负责输入和结果展示，并将界面状态保存在 `localStorage`。计算任务由 [`WorkerTools`](./docs/architecture_and_worker.md) 异步交给 Web Worker 执行，计算期间界面仍能响应操作。
+| 请求 | 用途 | 参数或响应 |
+| --- | --- | --- |
+| `GET /api/releases` | 查询版本和安装包 | `development`、`web`、`standalone` 和 `installers`。仅发布服务也支持 |
+| `GET /api/tools/status` | 检查本机工具服务 | 成功返回 `{"ok":true}` |
+| `POST /api/tools/reverse-build` | 拆分单文件 | `inputFile`、`outputDir`、`noDedent`、`force` |
+| `POST /api/tools/svg-compressor` | 压缩 SVG | `inputDir`、`outputDir`、`tempDir` 都须位于项目 `tmp/` 内 |
 
-Node.js 仅用于本地开发、资源处理和测试。`index.html` 是开发与发布主页，`tools/` 提供本地服务和命令行工具，`assets/` 存放共享界面资源。浏览器和 Node 测试共用 `test/cases/` 下的计算用例。
+```sh
+curl http://127.0.0.1:8000/api/releases
+curl http://127.0.0.1:8000/api/tools/status
+curl -H 'Content-Type: application/json' -d '{"outputDir":"tmp/api-preview","force":false}' \
+  http://127.0.0.1:8000/api/tools/reverse-build
+```
+
+- **下载文件**　读取 `installers.windows.name` 或 `installers.android.name`，再请求 `/dist/<name>`。本地安装包由 Git LFS 管理。缺失文件或只有 LFS 指针时，响应会省略该平台，主页引导用户去 GitHub Releases。
+- **调用工具**　`/api/tools/*` 仅在本机双模式下可用。局域网双模式返回 `403`，仅发布服务返回 `404`。浏览器请求须同源，POST 使用不超过 1 MiB 的 JSON 对象。
+- **处理响应**　POST 成功时读取 `result` 和 `logs`，失败时检查 `code` 与 `error`。收到 `409 OUTPUT_EXISTS` 时请检查已有目录或换用新路径。超时后先检查输出，避免重复写入。
+
+完整参数见[版本与下载](./tools/README.md#版本与下载)、[工具 API 与错误码](./tools/README.md#web-工具-api)和[在 Node 脚本中调用](./tools/README.md#在-node-脚本中调用)。
 
 ## 项目文档
 
-| 主题 | 文档 |
-| --- | --- |
-| 计算接口 | [选择计算入口](./docs/README.md#选择计算入口) · [表达式与数值类型](./docs/math_engine_and_constructors.md) · [MathPlus 函数](./docs/mathplus_functions.md) · [数学分析工具](./docs/advanced_analysis_tools.md) |
-| 精度与结果 | [配置与公共工具](./docs/configuration_and_utilities.md) · [导出回归方程](./docs/advanced_analysis_tools.md#导出回归方程) |
-| 浏览器运行机制 | [Worker 与任务管理](./docs/architecture_and_worker.md) · [界面与交互](./docs/ui_and_interaction.md) |
-| 开发与维护 | [开发、测试与部署](./docs/toolchain_and_testing.md) · [工具手册](./tools/README.md) · [测试手册](./test/README.md) · [项目开发规范](./AGENTS.md) |
+[开发文档索引](./docs/README.md) · [MathPlus 函数](./docs/mathplus_functions.md) · [精度设置](./docs/configuration_and_utilities.md#精度设置的作用范围) · [测试手册](./test/README.md) · [项目开发规范](./AGENTS.md)
 
-## 许可证与维护
-
-Whalgebra采用 [MIT 许可证](./LICENSE)，由 [Double-Cloth](mailto:Double-Cloth@outlook.com) 维护。
+Whalgebra 采用 [MIT 许可证](./LICENSE)，由 [Double-Cloth](mailto:Double-Cloth@outlook.com) 维护。
