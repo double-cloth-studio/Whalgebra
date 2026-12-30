@@ -80,8 +80,9 @@ test("请求和响应体读取均受超时约束，主动中止保留原始原�
 function createPortal({protocol = "http:", hash = "", fetch}) {
     const link = () => ({
         enabled: true,
-        removeAttribute() {
-            this.enabled = false;
+        removeAttribute(name) {
+            if (name === "href") this.enabled = false;
+            delete this[name];
         },
         setAttribute(name, value) {
             this[name] = value;
@@ -94,8 +95,11 @@ function createPortal({protocol = "http:", hash = "", fetch}) {
     const switcher = {hidden: true};
     const panels = [status, {dataset: {panel: "release"}}];
     const modes = ["#development", "#release"].map((hash) => ({...link(), hash}));
-    const downloads = ["windows", "android"].map((download) => ({dataset: {download}, href: "fallback"}));
-    const versions = ["standalone", "web", "windows", "android"].map((version) => ({dataset: {version}, textContent: ""}));
+    const platforms = ["windows", "android"];
+    const downloads = platforms.map((download) => ({...link(), dataset: {download}, "aria-disabled": "true"}));
+    const versions = ["standalone", "web", ...platforms].map((version) => ({
+        dataset: {version}, textContent: platforms.includes(version) ? "Unavailable · " : ""
+    }));
     const selectors = {
         ".portal-modes a": modes, "[data-panel]": panels, "[data-version]": versions, "[data-download]": downloads,
         "[data-server-only=tool]": [toolLink], "[data-server-only]": [consoleLink, toolLink]
@@ -151,7 +155,10 @@ test("Release mode reads each version independently and checks tools only on ent
     assert.equal(brand.href, "web");
     assert.deepEqual(versions.map(label => label.textContent), ["", "v5.2.1 · ", "v4.0.0 · ", ""]);
     assert.equal(downloads[0].href, "./dist/whalgebra-v4.0.0-win-x64.exe");
+    assert.equal(downloads[0].download, "whalgebra-v4.0.0-win-x64.exe");
+    assert.equal(downloads[1].href, "./dist/whalgebra.apk");
     assert.equal(downloads[1].download, "whalgebra.apk");
+    assert.ok(downloads.every(link => !link["aria-disabled"]));
     for (const hash of ["#development", "#release", "#unknown"]) {
         page.location.hash = hash;
         page.hashchange();
@@ -164,11 +171,13 @@ test("Release mode reads each version independently and checks tools only on ent
 
 test("Release-only mode ignores development fragments without contacting the tools API", async () => {
     const requests = [];
-    const {page, switcher, brand, versions} = createPortal({
+    const {page, switcher, brand, versions, downloads} = createPortal({
         hash: "#development",
         fetch: async (url) => {
             requests.push(url);
-            return Response.json({ok: true, development: false, web: "v2.1.0"});
+            return Response.json({ok: true, development: false, web: "v2.1.0", installers: {
+                android: {name: "whalgebra-v2.0.1.apk", version: "v2.0.1"}
+            }});
         }
     });
     await setImmediate();
@@ -177,16 +186,23 @@ test("Release-only mode ignores development fragments without contacting the too
     assert.equal(page.hashchange, undefined);
     assert.equal(brand.href, "web");
     assert.equal(versions[1].textContent, "v2.1.0 · ");
+    assert.equal(versions[2].textContent, "Unavailable · ");
+    assert.equal(downloads[0]["aria-disabled"], "true");
+    assert.equal(downloads[0].href, undefined);
+    assert.equal(versions[3].textContent, "v2.0.1 · ");
+    assert.equal(downloads[1].href, "./dist/whalgebra-v2.0.1.apk");
+    assert.equal(downloads[1].download, "whalgebra-v2.0.1.apk");
+    assert.equal(downloads[1]["aria-disabled"], undefined);
 });
 
-test("Unavailable release data keeps the web app and fallback links without version labels", async () => {
+test("Unavailable release data keeps the web app and disables downloads without redirects", async () => {
     for (const protocol of ["file:", "http:"]) {
         const {versions, downloads, brand} = createPortal({
             protocol, hash: "#release", fetch: async () => new Response("unavailable", {status: 404})
         });
         await setImmediate();
-        assert.ok(versions.every(label => !label.textContent));
-        assert.ok(downloads.every(link => link.href === "fallback" && !link.download));
+        assert.deepEqual(versions.map(label => label.textContent), ["", "", "Unavailable · ", "Unavailable · "]);
+        assert.ok(downloads.every(link => link["aria-disabled"] === "true" && !link.href && !link.download));
         assert.equal(brand.href, "web");
     }
 });

@@ -39,7 +39,7 @@
         try {
             return await requestJson("/api/releases");
         } catch {
-            // 普通静态托管没有发布信息接口，保留网页版和 GitHub Releases 入口。
+            // 无法确认安装包时保留网页版，下载入口维持禁用状态。
             return {};
         }
     }
@@ -50,13 +50,15 @@
             if (installer?.name) {
                 link.href = "./dist/" + encodeURIComponent(installer.name);
                 link.download = installer.name;
+                link.removeAttribute("aria-disabled");
             }
         }
         for (const label of document.querySelectorAll("[data-version]")) {
             const key = label.dataset.version;
-            const version = releases.installers?.[key]?.version ?? releases[key];
-            if (typeof version === "string" && version) {
-                label.textContent = version + " · ";
+            const installer = releases.installers?.[key];
+            const version = installer ? installer.version : releases[key];
+            if (installer?.name || typeof version === "string") {
+                label.textContent = version ? version + " · " : "";
             }
         }
     }

@@ -4,7 +4,7 @@ import {readReleases} from "../server/releases.js";
 import {isEntryPoint, PROJECT_ROOT, withStagedDirectories} from "../shared/filesystem.js";
 import {PAGES_CONFIG} from "../shared/tool_config.js";
 
-// 静态主页沿用本地的发布界面。仅复制网页运行所需的文件，不打包工作台脚本和安装包。
+// 固定资源不包含工作台脚本。安装包单独按发布信息选择，避免复制整个 dist 目录。
 const publicFiles = [
     "assets/images/icons/logo.png",
     "assets/ui/styles/shared.css",
@@ -18,14 +18,25 @@ const publicFiles = [
 
 export async function buildPages({outputDir = PAGES_CONFIG.outputDir, force = false} = {}) {
     const template = await readFile(path.join(PROJECT_ROOT, "index.html"), "utf8");
-    const {web} = await readReleases(PROJECT_ROOT, {releaseOnly: true});
-    const html = template.replaceAll(/<!--#local-->[\s\S]*?<!--\/local-->/gu, "")
-        .replace('<span data-version="web"></span>', web ? `${web} · ` : "");
+    const {web, installers} = await readReleases(PROJECT_ROOT, {releaseOnly: true});
+    const files = [...publicFiles];
+    let html = template.replaceAll(/<!--#local-->[\s\S]*?<!--\/local-->/gu, "")
+        .replaceAll(/<span data-version="(\w+)">[^<]*<\/span>/gu, (label, key) => {
+            if (key !== "web" && !installers[key]) return label;
+            const version = key === "web" ? web : installers[key].version;
+            return version ? `${version} · ` : "";
+        });
+    for (const [platform, {name}] of Object.entries(installers)) {
+        const file = `dist/${name}`;
+        const marker = `data-download="${platform}"`;
+        files.push(file);
+        html = html.replace(`${marker} aria-disabled="true"`, `${marker} href="./${file}" download="${name}"`);
+    }
     if (/<!--[#/]local-->|<script\b|#development|data-panel="development"/u.test(html)) {
         throw new Error("The static release page contains local content.");
     }
     await withStagedDirectories([outputDir], {force, inputPath: path.join(PROJECT_ROOT, "src")}, async ([stage]) => {
-        for (const file of publicFiles) {
+        for (const file of files) {
             await cp(path.join(PROJECT_ROOT, file), path.join(stage, file), {recursive: true});
         }
         await writeFile(path.join(stage, "index.html"), html, "utf8");

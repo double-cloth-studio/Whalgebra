@@ -9,7 +9,7 @@ Whalgebra 使用原生 HTML、CSS 和 JavaScript。浏览器负责计算。开�
 | 本地地址 | 内容 | 可用范围 |
 | --- | --- | --- |
 | `/`、`/#development` | 开发模式，包含单文件计算器、测试控制台和两个资源工具 | 写入工具仅限本机服务 |
-| `/#release` | 发布模式，包含网页版、Windows x64 和 Android 下载 | 本机与局域网，安装包缺失时提供 GitHub Releases 入口 |
+| `/#release` | 发布模式，包含网页版、Windows x64 和 Android 下载 | 本机与局域网，安装包缺失时禁用对应按钮 |
 | `/api/releases` | 各 HTML 版本和可用的安装包文件名 | [只读发布信息](../tools/README.md#版本与下载)，仅项目根目录服务 |
 | `/dist/Whalgebra.html` | 可独立运行的单文件 | 支持离线打开 |
 | `/src/` | GitHub Pages 对应的计算器页面 | 与同源单文件共享保存的设置和输入 |
@@ -56,18 +56,18 @@ Node 使用同步计算替身和独立的 Worker 脚本环境。浏览器中的�
 
 **仅发布服务**使用 `npm start -- --release`，根地址提供发布页。`npm start -- --release --lan` 将相同的内容开放到所有 IPv4 网络接口。允许访问的内容限于主页及其样式、脚本、字体和图标、`src/`、平台安装包与只读发布信息。测试页、工具页、工具 API、单文件版和项目内部文件不在开放范围内。
 
-**GitHub Pages** 的[站点根地址](https://double-cloth-studio.github.io/Whalgebra/)只显示 Release 主页。`Open web app` 和左上角的品牌链接打开[网页版计算器](https://double-cloth-studio.github.io/Whalgebra/src/)。Windows 和 Android 入口指向 [GitHub Releases](https://github.com/double-cloth-studio/Whalgebra/releases)。
+**GitHub Pages** 的[站点根地址](https://double-cloth-studio.github.io/Whalgebra/)只显示 Release 主页。`Open web app` 和左上角的品牌链接打开[网页版计算器](https://double-cloth-studio.github.io/Whalgebra/src/)。Windows 和 Android 按钮直接下载站内 `./dist/` 下的 EXE 和 APK，文件名与仓库中的安装包一致。
 
 用 [`npm run build:pages`](../tools/README.md#生成-pages-站点) 在本地生成相同的静态文件。生成器从根目录的 `index.html` 中移除 `<!--#local-->` 与 `<!--/local-->` 之间的工作台内容，按 `src/index.html` 的版本标记填写网页版版本。保留相对链接，让整个目录可以挂载在 `/Whalgebra/` 下。
 
-站点只包含发布主页、所需的样式、字体、图标和 `src/`。主页不加载本地脚本，不请求 `/api/releases` 或工具 API。即使访问 `#development` 也没有模式切换、测试页或开发工具。
+站点包含发布主页、所需的样式、字体、图标、`src/` 和每个平台最新可用的安装包。构建时按[发布信息](../tools/README.md#版本与下载)选取安装包并填写版本，排除单文件版与其他发行文件。主页不加载本地脚本，不请求 `/api/releases` 或工具 API。即使访问 `#development` 也没有模式切换、测试页或开发工具。
 
 | 工作流 | 触发条件 | 产物与检查 |
 | --- | --- | --- |
 | [CI](../.github/workflows/ci.yml) | 推送到 `main`、拉取请求、手动触发 | Ubuntu 和 Windows 上的 Node.js 20、26 均运行 `npm test` 及 `git diff --exit-code -- src dist`。Linux 另有外围脚本语法检查 |
-| [GitHub Pages](../.github/workflows/deploy.yml) | `main` 上的主页、所需资源、`src/**`、构建脚本及配置或部署工作流变化，或手动触发 | Node.js 26 检查两个入口，运行全量测试和站点构建，确认 `src/`、`dist/` 无改动后仅上传 `tmp/pages/`。部署任务等待上传完成 |
+| [GitHub Pages](../.github/workflows/deploy.yml) | `main` 上的主页、所需资源、`src/**`、`dist/*.exe`、`dist/*.apk`、构建脚本、配置或部署工作流变化，或手动触发 | 检出 Git LFS 实体文件，用 Node.js 26 运行全量测试和站点构建。确认 EXE 和 APK 均已打包且 `src/`、`dist/` 无改动后，仅上传 `tmp/pages/` |
 
-[Windows 与 Android 安装包](../dist/)使用 Git LFS 跟踪，独立于网页构建。仓库不包含平台安装包构建命令。
+[Windows 与 Android 安装包](../dist/)使用 Git LFS 跟踪。站点构建只复制现有文件，仓库不包含平台安装包构建命令。
 
 ## 性能指标
 

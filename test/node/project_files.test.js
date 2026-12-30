@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {access, readdir, readFile} from "node:fs/promises";
+import {access, readdir, readFile, stat} from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import {buildPages} from "../../tools/cli/build_pages.js";
@@ -24,23 +24,49 @@ test("The portal starts with public links only and never embeds build versions",
     const project = "https://github.com/double-cloth-studio/Whalgebra";
     assert.deepEqual(Array.from(links.matchAll(/href="([^"]+)"/gu), m => m[1]), [project, project + "/releases"]);
     assert.deepEqual(Array.from(html.matchAll(/data-download="([^"]+)"/gu), m => m[1]), ["windows", "android"]);
+    for (const [link] of html.matchAll(/<a\b[^>]*data-download="[^"]+"[^>]*>/gu)) {
+        assert.match(link, /aria-disabled="true"/u);
+        assert.doesNotMatch(link, /\bhref=/u);
+    }
 });
 
 test("Pages serves the release portal and calculator under the repository prefix without local tools", async (t) => {
     const root = await temporaryDirectory(t);
     const outputDir = path.join(root, "Whalgebra");
     await buildPages({outputDir});
-    assert.deepEqual((await readdir(outputDir)).sort(), ["assets", "index.html", "src"]);
+    const {web, installers} = await readReleases(PROJECT_ROOT, {releaseOnly: true});
+    const names = Object.values(installers).map(({name}) => name).sort();
+    const files = ["assets", "index.html", "src"];
+    if (names.length) {
+        files.push("dist");
+        assert.deepEqual((await readdir(path.join(outputDir, "dist"))).sort(), names);
+    }
+    assert.deepEqual((await readdir(outputDir)).sort(), files.sort());
     const {server, port} = await createServer(root, 0, false, () => {});
     t.after(() => new Promise((resolve) => server.close(resolve)));
     const base = `http://127.0.0.1:${port}/Whalgebra/`;
     const html = await (await fetch(base + "#development")).text();
     assert.match(html, /<title>Release \| Whalgebra<\/title>/u);
-    assert.doesNotMatch(html, /<script\b|development|portal-modes|data-service-status|\.\/(?:dist|test|tools)\//iu);
-    const {web} = await readReleases(PROJECT_ROOT, {releaseOnly: true});
+    assert.doesNotMatch(html, /<script\b|development|portal-modes|data-service-status|\.\/(?:test|tools)\//iu);
     if (web) assert.ok(html.includes(web + " · In browser"));
-    for (const platform of ["windows", "android"]) {
-        assert.ok(html.includes(`data-download="${platform}" href="https://github.com/double-cloth-studio/Whalgebra/releases"`));
+    for (const [platform, format] of [["windows", "x64 · EXE"], ["android", "APK"]]) {
+        const link = html.match(new RegExp(`<a [^>]*data-download="${platform}"[^>]*>[\\s\\S]*?</a>`, "u"))?.[0];
+        assert.ok(link);
+        const installer = installers[platform];
+        if (!installer) {
+            assert.match(link, /aria-disabled="true"/u);
+            assert.match(link, /Unavailable/u);
+            assert.doesNotMatch(link, /\s(?:href|download)="/u);
+            continue;
+        }
+        const {name, version} = installer;
+        assert.ok(link.includes(`href="./dist/${name}"`));
+        assert.ok(link.includes(`download="${name}"`));
+        assert.ok(link.includes((version ? version + " · " : "") + format));
+        assert.doesNotMatch(link, /aria-disabled|Unavailable|github\.com/u);
+        const response = await fetch(base + "dist/" + name, {method: "HEAD", redirect: "error"});
+        assert.equal(response.status, 200);
+        assert.equal(Number(response.headers.get("content-length")), (await stat(path.join(PROJECT_ROOT, "dist", name))).size);
     }
     assert.ok(html.includes('href="./src/index.html"'));
     const app = new URL("./src/index.html", base);

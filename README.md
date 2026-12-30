@@ -1,6 +1,6 @@
 # Whalgebra
 
-[**在线计算**](https://double-cloth-studio.github.io/Whalgebra/src/) · [发布主页](https://double-cloth-studio.github.io/Whalgebra/) · [下载安装包](https://github.com/double-cloth-studio/Whalgebra/releases) · [计算接口](#javascript-计算接口) · [运维命令](#本地开发与运维) · [HTTP 接口](#本地-http-接口) · [开发文档](./docs/README.md)
+[**在线计算**](https://double-cloth-studio.github.io/Whalgebra/src/) · [发布与下载](https://double-cloth-studio.github.io/Whalgebra/) · [计算接口](#javascript-计算接口) · [运维命令](#本地开发与运维) · [HTTP 接口](#本地-http-接口) · [开发文档](./docs/README.md)
 
 Whalgebra 是一款可离线使用的高精度代数计算器，支持实数与复数运算、函数数表、四次及以下实系数多项式分析和七种回归模型。计算由浏览器本地的 Web Worker 完成，表达式和样本数据无需上传。
 
@@ -12,7 +12,7 @@ Whalgebra 是一款可离线使用的高精度代数计算器，支持实数与�
 
 - **网页**　从[发布主页](https://double-cloth-studio.github.io/Whalgebra/)选择 **Open web app**，也可以直接收藏[计算器](https://double-cloth-studio.github.io/Whalgebra/src/)。
 - **离线**　下载 [Whalgebra.html](./dist/Whalgebra.html) 的原始文件，用浏览器打开。计算引擎、字体和图标都在这个文件里。
-- **安装应用**　从 [GitHub Releases](https://github.com/double-cloth-studio/Whalgebra/releases) 选择 Windows x64 的 `.exe` 或 Android 的 `.apk`。其他平台可使用网页版。
+- **安装应用**　在[发布主页](https://double-cloth-studio.github.io/Whalgebra/#platforms-title)点击 **Download for Windows** 下载 x64 安装包（`.exe`），或点击 **Download for Android** 下载 `.apk`。按钮下方显示各自的版本。
 
 ### 计算示例
 
@@ -119,8 +119,8 @@ npm start
 | 测量性能 | `npm run benchmark` | 查看服务启动耗时、堆内存和字体重复请求的传输量 |
 | 拆分单文件 | `npm run reverse-build -- --out tmp/reverse-preview` | 将 HTML、CSS 和 JavaScript 写入独立预览目录 |
 | 压缩图标 | `npm run compress-svg` | 读取 `tmp/input/` 下的 SVG，生成 `tmp/output-svg/` 和 `tmp/output-css/icons.css` |
-| 生成 Pages 站点 | `npm run build:pages` | 在 `tmp/pages/` 生成仅发布主页与网页版，已有目录默认保留 |
-| 预览 Pages | `npm start -- --release --dir tmp/pages` | 检查静态首页、网页版入口与 GitHub 下载链接 |
+| 生成 Pages 站点 | `npm run build:pages` | 将 Release 主页、网页版和各平台最新可用的安装包写入 `tmp/pages/`，已有目录默认保留 |
+| 预览 Pages | `npm start -- --release --dir tmp/pages` | 检查静态首页、网页版入口和两个平台的直接下载 |
 
 > **写入前请检查输出目录。** 逆向构建省略 `--out` 时默认写入 `src/`，确认覆盖会替换整个目录。SVG 压缩成功后也会整体替换两处输出目录。详见[工具手册](./tools/README.md)。
 
@@ -144,7 +144,7 @@ curl -H 'Content-Type: application/json' -d '{"outputDir":"tmp/api-preview","for
   http://127.0.0.1:8000/api/tools/reverse-build
 ```
 
-- **下载文件**　读取 `installers.windows.name` 或 `installers.android.name`，再请求 `/dist/<name>`。本地安装包由 Git LFS 管理。缺失文件或只有 LFS 指针时，响应会省略该平台，主页引导用户去 GitHub Releases。
+- **下载文件**　读取 `installers.windows.name` 或 `installers.android.name`，再请求 `/dist/<name>`。安装包由 Git LFS 管理。缺少实体文件时，响应会省略该平台，主页禁用对应的下载按钮。
 - **调用工具**　`/api/tools/*` 仅在本机双模式下可用。局域网双模式返回 `403`，仅发布服务返回 `404`。浏览器请求须同源，POST 使用不超过 1 MiB 的 JSON 对象。
 - **处理响应**　POST 成功时读取 `result` 和 `logs`，失败时检查 `code` 与 `error`。收到 `409 OUTPUT_EXISTS` 时请检查已有目录或换用新路径。超时后先检查输出，避免重复写入。
 

@@ -28,7 +28,7 @@ npm start -- --lan
 | `npm start -- --release` | 不提供 | 根地址直接显示发布页，右上角为仓库和发行列表 |
 | `npm start -- --release --lan` | 不提供 | 所有 IPv4 网络接口上的仅发布服务 |
 | `npm start -- --lan` | 单文件和测试控制台。两个工具禁用，工具 API 返回 403 | 网页版、本地安装包下载 |
-| 双击根目录 `index.html` | 单文件可用，测试控制台和工具禁用 | 网页版、GitHub Releases |
+| 双击根目录 `index.html` | 单文件可用，测试控制台和工具禁用 | 网页版可用，无法读取发布信息，安装包下载禁用 |
 | `npm start -- --dir src` | 根地址直接提供计算器，无主页 | 无发布页和安装包服务 |
 
 双模式下，未指定模式或片段无法识别时显示开发模式。顶部链接支持 `Tab` 聚焦、`Enter` 切换和浏览器前进、后退。发布模式独立于工具 API，开发模式首次显示时通过 `GET /api/tools/status` 读取连接状态。
@@ -69,7 +69,7 @@ npm start -- --lan
 
 [发布信息模块](./server/releases.js)只读取文件开头的 4 KiB。`X.Y.Z` 为三段十进制数字。各平台取可用的最高版本，带版本的文件优先。安装包对象含 `name` 和 `version`，下载地址为 `/dist/<name>`。无版本文件可下载，页面只显示平台和格式。
 
-缺失、空文件、Git LFS 指针和符号链接均不作为可用安装包。对应平台缺少文件时，`installers` 省略该项。浏览器无法获取发布信息或某平台没有本地安装包时，相关入口标注 GitHub，指向 [GitHub Releases](https://github.com/double-cloth-studio/Whalgebra/releases)。HTTP 页面缺少有效的开发模式标志时仅显示发布页。
+缺失、空文件、Git LFS 指针和符号链接均不作为可用安装包。对应平台缺少文件时，`installers` 省略该项。浏览器无法获取发布信息或某平台没有本地安装包时，对应的下载按钮禁用并显示 `Unavailable`。HTTP 页面缺少有效的开发模式标志时仅显示发布页。
 
 ### Web 工具 API
 
@@ -123,7 +123,9 @@ npm run build:pages
 npm start -- --release --dir tmp/pages
 ```
 
-[生成脚本](./cli/build_pages.js)在专用暂存目录组装静态主页、样式、图标、字体和网页版，完成后发布到 `tmp/pages/`。已有目录默认保留并返回 `OUTPUT_EXISTS`。确认目录仅含旧产物后，可用 `npm run build:pages -- --force` 整体替换。该命令只生成本地文件，线上发布由 [Pages 工作流](../docs/toolchain_and_testing.md#部署范围)完成。
+[生成脚本](./cli/build_pages.js)在专用暂存目录组装静态主页、样式、图标、字体和网页版。它按[版本与下载](#版本与下载)的规则，从 `dist/` 为每个平台选取一个安装包，保留原文件名并将版本和相对下载地址写入主页。只检出 Git LFS 指针时，可先运行 `git lfs pull --include="dist/*.exe,dist/*.apk"` 获取实体文件。
+
+生成完成后发布到 `tmp/pages/`，安装包位于 `tmp/pages/dist/`。已有目录默认保留并返回 `OUTPUT_EXISTS`。确认目录仅含旧产物后，可用 `npm run build:pages -- --force` 整体替换。本地构建允许缺少平台文件，[Pages 工作流](../docs/toolchain_and_testing.md#部署范围)要求两个平台的安装包都可用才会上传。
 
 ## 逆向构建
 

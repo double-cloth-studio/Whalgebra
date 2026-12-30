@@ -447,10 +447,6 @@ body.environment-file .portal-shell {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.portal-platforms [download] .release-source {
-    display: none;
-}
-
 .portal-action {
     position: relative;
     display: grid;

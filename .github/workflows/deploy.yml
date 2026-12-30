@@ -10,6 +10,9 @@ on:
       - "assets/ui/styles/portal.css"
       - "assets/ui/fonts/**"
       - "src/**"
+      - "dist/*.exe"
+      - "dist/*.apk"
+      - ".gitattributes"
       - "tools/cli/build_pages.js"
       - "tools/server/releases.js"
       - "tools/shared/filesystem.js"
@@ -32,17 +35,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          lfs: true
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
 
-      - name: 验证并组装仅发布主页与网页版
+      - name: 验证并组装发布主页、网页版与安装包
         run: |
           test -s index.html
           test -s src/index.html
           npm test
           npm run build:pages
+          test -s tmp/pages/dist/whalgebra*-win-x64.exe
+          test -s tmp/pages/dist/whalgebra*.apk
           git diff --exit-code -- src dist
 
       - name: 上传 Pages 静态文件

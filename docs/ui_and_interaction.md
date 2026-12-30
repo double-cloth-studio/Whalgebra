@@ -11,9 +11,9 @@
 
 仅发布服务（`--release`）固定显示 Release，不响应模式片段。右上角的 GitHub 和 All releases 分别在新标签页打开项目仓库与发行列表。窄屏对应两个带无障碍名称的图标按钮。
 
-[GitHub Pages](./toolchain_and_testing.md#部署范围) 使用同一份主页模板。构建时移除本地脚本和开发入口，保留 Release 内容、网页版链接和 GitHub Releases 下载入口。
+[GitHub Pages](./toolchain_and_testing.md#部署范围) 使用同一份主页模板。构建时移除本地脚本和开发入口，写入各平台的版本和站内下载地址。点击平台按钮直接下载对应文件，当前页面保持打开。
 
-开发模式显示工作区版本和工具连接状态。文件预览禁用所有依赖服务的入口。局域网预览仅禁用两个写入工具。发布模式隐藏开发工具、服务状态和启动提示，直接访问时不请求工具 API。各平台的版本与可用下载由[发布信息](../tools/README.md#版本与下载)决定，未知版本留空。
+开发模式显示工作区版本和工具连接状态。文件预览禁用所有依赖服务的入口。局域网预览仅禁用两个写入工具。发布模式隐藏开发工具、服务状态和启动提示，直接访问时不请求工具 API。各平台的版本与可用下载由[发布信息](../tools/README.md#版本与下载)决定，未知版本留空。缺少安装包时对应按钮禁用并显示 `Unavailable`。
 
 主页模式与计算器的 `PageConfig.currentMode` 相互独立。计算器界面由 [ui_styling_control.js](../src/js/ui_styling_control.js) 和 [init.js](../src/js/init.js) 管理，样式位于 [src/css/](../src/css/)，数学字形与符号使用 SVG。
 
