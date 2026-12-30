@@ -7,8 +7,20 @@ import {readReleases} from "../../tools/server/releases.js";
 import {createServer} from "../../tools/server/run_server.js";
 import {PROJECT_ROOT, temporaryDirectory} from "./helpers/temp_directory.js";
 
+function assertPortalLinkTargets(html) {
+    for (const [link] of html.matchAll(/<a\b[^>]*>/gu)) {
+        if (/\bhref="#|\bdata-download=/u.test(link)) {
+            assert.doesNotMatch(link, /\btarget=/u);
+        } else {
+            assert.match(link, /\btarget="_blank"/u);
+            assert.match(link, /\brel="[^"]*\bnoopener\b/u);
+        }
+    }
+}
+
 test("The portal starts with public links only and never embeds build versions", async () => {
     const html = await readFile(path.join(PROJECT_ROOT, "index.html"), "utf8");
+    assertPortalLinkTargets(html);
     const script = await readFile(path.join(PROJECT_ROOT, "assets/ui/scripts/portal.js"), "utf8");
     // SVG 路径中相邻的小数坐标也可能形似三段式版本号。
     const content = html.replace(/<svg\b[\s\S]*?<\/svg>/gu, "");
@@ -46,6 +58,7 @@ test("Pages serves the release portal and calculator under the repository prefix
     t.after(() => new Promise((resolve) => server.close(resolve)));
     const base = `http://127.0.0.1:${port}/Whalgebra/`;
     const html = await (await fetch(base + "#development")).text();
+    assertPortalLinkTargets(html);
     assert.match(html, /<title>Release \| Whalgebra<\/title>/u);
     assert.doesNotMatch(html, /<script\b|development|portal-modes|data-service-status|\.\/(?:test|tools)\//iu);
     if (web) assert.ok(html.includes(web + " · In browser"));
