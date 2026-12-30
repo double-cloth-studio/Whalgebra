@@ -47,10 +47,12 @@ async function htmlVersion(target) {
 }
 
 export async function readReleases(root, {releaseOnly = false} = {}) {
-    const dist = path.join(root, "dist");
+    // 先展开根目录的 Windows 短路径等别名，根目录内的重定向仍由 readLocal 拒绝。
+    const physicalRoot = await realpath(root);
+    const dist = path.join(physicalRoot, "dist");
     const [standalone, web, files] = await Promise.all([
         releaseOnly ? null : htmlVersion(path.join(dist, "Whalgebra.html")),
-        htmlVersion(path.join(root, "src/index.html")),
+        htmlVersion(path.join(physicalRoot, "src/index.html")),
         readLocal(dist, (directory) => readdir(directory, {withFileTypes: true}))
     ]);
     const installers = {};

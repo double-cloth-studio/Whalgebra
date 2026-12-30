@@ -101,6 +101,23 @@ test("Release versions come from HTML headers and the newest available installer
     assert.equal((await readReleases(root)).web, null);
 });
 
+test("Release discovery resolves the root alias but still rejects a redirected dist directory", async (t) => {
+    const parent = await temporaryDirectory(t);
+    const root = path.join(parent, "project");
+    const alias = path.join(parent, "alias");
+    const outside = path.join(parent, "outside");
+    await mkdir(path.join(root, "src"), {recursive: true});
+    await writeFile(path.join(root, "src/index.html"), "<!-- Whalgebra Version: v2.1.0 -->");
+    await mkdir(outside);
+    await writeFile(path.join(outside, "Whalgebra.html"), "<!-- Whalgebra Version: v9.0.0 -->");
+    await writeFile(path.join(outside, "whalgebra-v9.0.0.apk"), "installer");
+    await symlink(outside, path.join(root, "dist"), "junction");
+    await symlink(root, alias, "junction");
+    assert.deepEqual(await readReleases(alias), {
+        development: true, standalone: null, web: "v2.1.0", installers: {}
+    });
+});
+
 test("Release discovery ignores redirected directories and unrelated files stay private on LAN", async (t) => {
     const root = await temporaryDirectory(t);
     const outside = await temporaryDirectory(t);
