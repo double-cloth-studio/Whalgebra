@@ -567,7 +567,12 @@ body.environment-file .portal-shell {
     filter: grayscale(0.45);
 }
 
-.portal-action svg {
+/* 安装包信息返回前的点击不能在链接启用后补显示提示。 */
+.portal-action[data-download]:not([download]) {
+    pointer-events: none;
+}
+
+.portal-action > svg {
     position: relative;
     z-index: 1;
     width: 42px;
@@ -581,13 +586,13 @@ body.environment-file .portal-shell {
     stroke-width: 2;
 }
 
-.portal-action:hover:not([aria-disabled="true"]) svg {
+.portal-action:hover:not([aria-disabled="true"]) > svg {
     transform: translateX(3px) translateY(-3px);
     border-color: var(--action-accent);
     background: rgba(255, 255, 255, 0.74);
 }
 
-.portal-action:active:not([aria-disabled="true"]) svg {
+.portal-action:active:not([aria-disabled="true"]) > svg {
     transform: translateX(1px) scale(0.96);
 }
 
@@ -608,9 +613,32 @@ body.environment-file .portal-shell {
     font-size: 0.78rem;
     font-weight: 650;
     line-height: 1.35;
+    position: relative;
     transition: color 180ms ease;
     color: var(--color-text-muted);
     overflow-wrap: anywhere;
+}
+
+.download-feedback {
+    font-size: 12.5px;
+    position: absolute;
+    bottom: -3px;
+    left: -5px;
+    width: calc(100% + 10px);
+    height: calc(100% + 6px);
+    pointer-events: none;
+    color: var(--color-success);
+    border-radius: 4px;
+    background: #DDF1E9;
+    fill: currentColor;
+}
+
+.download-feedback path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .portal-action:hover:not([aria-disabled="true"]) strong {

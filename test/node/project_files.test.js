@@ -63,6 +63,9 @@ test("Pages serves the release portal and calculator under the repository prefix
         assert.ok(link.includes(`href="./dist/${name}"`));
         assert.ok(link.includes(`download="${name}"`));
         assert.ok(link.includes((version ? version + " · " : "") + format));
+        const id = link.match(/\bid="([^"]+)"/u)?.[1];
+        assert.ok(id && link.includes(`begin="${id}.click"`));
+        assert.match(link, /role="status"[\s\S]*Starting download…/u);
         assert.doesNotMatch(link, /aria-disabled|Unavailable|github\.com/u);
         const response = await fetch(base + "dist/" + name, {method: "HEAD", redirect: "error"});
         assert.equal(response.status, 200);

@@ -13,6 +13,8 @@
 
 [GitHub Pages](./toolchain_and_testing.md#部署范围) 使用同一份主页模板。构建时移除本地脚本和开发入口，写入各平台的版本和站内下载地址。点击平台按钮直接下载对应文件，当前页面保持打开。
 
+在本地或 Pages 上发起 Windows 或 Android 下载时，对应卡片的版本信息处会显示 `Starting download…`，3 秒后恢复。下载进度和保存结果请查看浏览器的下载列表。
+
 开发模式显示工作区版本和工具连接状态。文件预览禁用所有依赖服务的入口。局域网预览仅禁用两个写入工具。发布模式隐藏开发工具、服务状态和启动提示，直接访问时不请求工具 API。各平台的版本与可用下载由[发布信息](../tools/README.md#版本与下载)决定，未知版本留空。缺少安装包时对应按钮禁用并显示 `Unavailable`。
 
 主页模式与计算器的 `PageConfig.currentMode` 相互独立。计算器界面由 [ui_styling_control.js](../src/js/ui_styling_control.js) 和 [init.js](../src/js/init.js) 管理，样式位于 [src/css/](../src/css/)，数学字形与符号使用 SVG。
