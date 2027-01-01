@@ -22,12 +22,56 @@ test("清单读取失败、格式错误或编号重复时报告来源，修正�
     const fetch = () => response;
     for (response of [new Response("", {status: 404}), new Response("bad"), Response.json([]),
         Response.json([suite, suite]), Response.json([{...suite, id: 99}]),
-        Response.json([{...suite, file: "a:b.json"}]), Response.json([{...suite, id: 9, file: null}])]) {
+        Response.json([{...suite, file: "a:b.json"}]), Response.json([{...suite, file: "a\0b.json"}]), Response.json([{...suite, id: 9, file: null}])]) {
         await assert.rejects(loadWhalgebraTestSuites({fetch}), /test_suites\.json/u);
     }
     response = Response.json([suite]);
     assert.deepEqual(await loadWhalgebraTestSuites({fetch}), [suite]);
     await assert.rejects(loadWhalgebraTestSuites({fetch, signal: AbortSignal.abort()}), {name: "AbortError"});
+});
+
+test("Concurrent manifest reads share work, release failures and isolate cancellation", async () => {
+    let requests = 0;
+    let ready = false;
+    const fetch = async () => {
+        requests += 1;
+        return ready ? Response.json([suite]) : new Response("bad");
+    };
+    const load = (signal) => loadWhalgebraTestSuites({fetch, signal});
+    const failed = await Promise.allSettled([load(), load()]);
+    assert.deepEqual(failed.map((item) => item.status), ["rejected", "rejected"]);
+    assert.equal(requests, 1);
+    ready = true;
+    const controller = new AbortController();
+    const cancellable = load(controller.signal);
+    const first = load();
+    const second = load();
+    controller.abort();
+    await assert.rejects(cancellable, {name: "AbortError"});
+    assert.equal(await first, await second);
+    assert.equal(requests, 3);
+    assert.equal(await load(), await first);
+    assert.equal(requests, 3);
+});
+
+test("Malformed callback definitions cannot satisfy throws assertions", () => {
+    for (const sequence of [null, {}, [true], [{steps: {}}], [{steps: [null]}], [{result: 1, error: "bad"}]]) {
+        const steps = [
+            {let: "callback", value: {$sequence: sequence}},
+            {actual: {$call: "callback"}, compare: "throws", expected: ""}
+        ];
+        assert.equal(runCaseSteps({}, {steps}, isDeepStrictEqual).pass, false);
+    }
+});
+
+test("Freezing a wrapper must not freeze the shared configuration", () => {
+    const CalcConfig = {...initial};
+    const steps = [
+        {let: "input", value: {$freeze: {nested: {$ref: "CalcConfig"}}}},
+        {actual: 1, expected: 1}
+    ];
+    assert.equal(runCaseSteps({CalcConfig}, {steps}, isDeepStrictEqual).pass, false);
+    assert.equal(Object.isFrozen(CalcConfig), false);
 });
 
 test("空用例、缺少期望值和未知编号不会通过，运行后恢复配置", async () => {
@@ -38,7 +82,7 @@ test("空用例、缺少期望值和未知编号不会通过，运行后恢复�
         await assert.rejects(run(3, frame, {fetch: readSuite(suite, cases)}), /errors\.json/u);
         assert.deepEqual(frame.contentWindow.CalcConfig, initial);
     }
-    await assert.rejects(run(10, frame, {fetch: readSuite(suite)}), /未知测试集编号/u);
+    await assert.rejects(run(10, frame, {fetch: readSuite(suite)}), /Unknown suite ID: 10/u);
     const fetch = readSuite({...suite, id: 4}, [{description: ["未知函数"], function: "unknown", expected: {}}]);
     await assert.rejects(run(4, frame, {fetch}), /MathPlus/u);
 });
@@ -52,11 +96,11 @@ test("全量模式必须选择测试集，同一个计算核心拒绝并发运�
         finishFetch = resolve;
     });
     const pending = run(0, frame, {fetch});
-    await assert.rejects(run(3, frame), /已有测试/u);
+    await assert.rejects(run(3, frame), /A test is already running/u);
     finishFetch(Response.json([{...suite, includeInAll: false}]));
-    await assert.rejects(pending, /没有参与/u);
+    await assert.rejects(pending, /No suites selected for the full run/u);
     assert.equal(win.CalcConfig.globalCalcAccuracy, 36);
-    await assert.rejects(run(0, frame, {fetch}), /没有参与/u);
+    await assert.rejects(run(0, frame, {fetch}), /No suites selected for the full run/u);
     assert.match(win.WorkerTools.exec("1+[i]", {printMode: "polar"}).result, /\[toPolar\]/u);
 });
 
@@ -108,7 +152,7 @@ test("清单读取超时和主动取消分别报告，失败后同一读取器�
                                            : new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
     const timeout = loadWhalgebraTestSuites({fetch});
     expire();
-    await assert.rejects(timeout, /test_suites\.json.*超时/u);
+    await assert.rejects(timeout, /test_suites\.json timed out after 15000 ms/u);
     const controller = new AbortController();
     const pending = loadWhalgebraTestSuites({fetch, signal: controller.signal});
     controller.abort();
@@ -138,7 +182,7 @@ test("取消等待中的 Worker 调用，恢复结束前保留互斥并在结束
     const pending = run(3, frame, {fetch, signal: controller.signal, logger});
     await started;
     controller.abort();
-    await assert.rejects(run(3, frame, {fetch}), /已有测试/u);
+    await assert.rejects(run(3, frame, {fetch}), /A test is already running/u);
     finishCancel();
     await assert.rejects(pending, {name: "AbortError"});
     assert.deepEqual(frame.contentWindow.CalcConfig, initial);
@@ -216,7 +260,7 @@ test("步骤只访问计算导出，不经 iframe 全局或原型链查找其他
     assert.equal(hostCalls, 0);
     assert.equal(results.length, cases.length);
     for (const result of results) {
-        assert.match(result.error, /步骤变量|步骤引用/u);
+        assert.match(result.error, /Unknown step variable|Invalid step reference/u);
     }
 });
 

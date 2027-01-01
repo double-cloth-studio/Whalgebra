@@ -18,6 +18,7 @@ const CALC_CONFIG_ALIASES = Object.freeze({
     globalPrintMode: Object.freeze(["globalPrintMode", "printMode"])
 });
 const suitesByReader = new WeakMap();
+const pendingSuites = new WeakMap();
 const runningEngines = new WeakSet();
 
 function createLogger(logger = console) {
@@ -36,19 +37,40 @@ export async function loadWhalgebraTestSuites({signal, fetch: read = globalThis.
     if (suitesByReader.has(read)) {
         return suitesByReader.get(read);
     }
+    // 有取消信号的调用独立读取，避免任一调用中止其他执行器的请求。
+    if (signal) {
+        return readSuites(read, signal);
+    }
+    if (pendingSuites.has(read)) {
+        return pendingSuites.get(read);
+    }
+    const pending = readSuites(read);
+    pendingSuites.set(read, pending);
+    try {
+        return await pending;
+    } finally {
+        pendingSuites.delete(read);
+    }
+}
+
+async function readSuites(read, signal) {
     const suites = await fetchJson(TEST_SUITES_URL, read, signal);
+    throwIfAborted(signal);
+    if (suitesByReader.has(read)) {
+        return suitesByReader.get(read);
+    }
     if (!Array.isArray(suites) || suites.length === 0) {
-        throw new Error(`${TEST_SUITES_URL} 必须包含非空测试集数组。`);
+        throw new Error(`${TEST_SUITES_URL} must contain a non-empty suite array.`);
     }
     const ids = new Set();
     for (const suite of suites) {
         if (!isPlainObject(suite) || !(caseRunners.has(suite.id) || suite.id === BENCHMARK_ID) || ids.has(suite.id)) {
-            throw new Error(`${TEST_SUITES_URL} 中的测试集编号无效或重复：${suite?.id}`);
+            throw new Error(`${TEST_SUITES_URL} has an invalid or duplicate suite ID: ${suite?.id}`);
         }
         const validFile = suite.id === BENCHMARK_ID ? suite.file === null && !suite.includeInAll
-                                                    : typeof suite.file === "string" && /^[^/\\:]+\.json$/u.test(suite.file);
+                                                    : typeof suite.file === "string" && /^[^/\\:\x00-\x1f]+\.json$/u.test(suite.file);
         if (!validFile || typeof suite.includeInAll !== "boolean" || typeof suite.title !== "string" || !suite.title.trim()) {
-            throw new Error(`${TEST_SUITES_URL} 中测试集 ${suite.id} 的标题、文件名或 includeInAll 无效。`);
+            throw new Error(`${TEST_SUITES_URL} has an invalid title, filename or includeInAll flag for suite ${suite.id}.`);
         }
         Object.freeze(suite.calcConfig);
         Object.freeze(suite.config);
@@ -63,7 +85,7 @@ export async function loadWhalgebraTestSuites({signal, fetch: read = globalThis.
 }
 
 function createAbortError() {
-    const error = new Error("测试已取消");
+    const error = new Error("Test cancelled.");
     error.name = "AbortError";
     return error;
 }
@@ -199,9 +221,9 @@ async function fetchJson(url, read, signal) {
     } catch (error) {
         throwIfAborted(signal);
         if (controller.signal.aborted) {
-            throw new Error(`读取 ${url} 超时（${FETCH_TIMEOUT_MS} ms）。`, {cause: error});
+            throw new Error(`Reading ${url} timed out after ${FETCH_TIMEOUT_MS} ms.`, {cause: error});
         }
-        throw new Error(`无法读取 ${url}：${error?.message ?? String(error)}`, {cause: error});
+        throw new Error(`Could not read ${url}: ${error?.message ?? String(error)}`, {cause: error});
     } finally {
         clearTimeout(timeout);
         signal?.removeEventListener("abort", abort);
@@ -212,33 +234,33 @@ async function loadConfiguredSuiteCases(suite, {win, fetch: read, signal}) {
     const json = await fetchJson(`../cases/${encodeURIComponent(suite.file)}`, read, signal);
     const cases = Array.isArray(json) ? json : json?.cases;
     if (!Array.isArray(cases) || cases.length === 0) {
-        throw new Error(`${suite.file} 必须包含非空用例数组。`);
+        throw new Error(`${suite.file} must contain a non-empty case array.`);
     }
     for (const [index, item] of cases.entries()) {
-        const location = `${suite.file} 第 ${index + 1} 条用例`;
+        const location = `${suite.file} case ${index + 1}`;
         if (!isPlainObject(item) || !Array.isArray(item.description) || typeof item.description[0] !== "string"
             || !item.description[0].trim()) {
-            throw new Error(`${location} 缺少有效说明。`);
+            throw new Error(`${location} needs a description.`);
         }
         if (Object.hasOwn(item, "steps")) {
             if (!Array.isArray(item.steps) || item.steps.length === 0 || Object.hasOwn(item, "expected")) {
-                throw new Error(`${location} 必须提供非空步骤，且断言应写在步骤内。`);
+                throw new Error(`${location} requires non-empty steps with assertions inside them.`);
             }
             if (Object.hasOwn(item, "readonlyConfig") && typeof item.readonlyConfig !== "boolean") {
-                throw new Error(`${location} 的 readonlyConfig 必须是布尔值。`);
+                throw new Error(`${location} requires a boolean readonlyConfig.`);
             }
             continue;
         }
         if (!Object.hasOwn(item, "expected")) {
-            throw new Error(`${location} 缺少期望值。`);
+            throw new Error(`${location} has no expected value.`);
         }
         if (suite.id === MATH_PLUS_ID) {
             if (typeof item.function !== "string" || !Object.hasOwn(win.MathPlus, item.function)
                 || typeof win.MathPlus[item.function] !== "function" || !Array.isArray(item.args ?? [])) {
-                throw new Error(`${location} 的 MathPlus 函数或参数列表无效。`);
+                throw new Error(`${location} has an invalid MathPlus function or argument list.`);
             }
         } else if (!Array.isArray(item.coeffs) || item.coeffs.length === 0) {
-            throw new Error(`${location} 缺少非空 coeffs 数组。`);
+            throw new Error(`${location} requires a non-empty coeffs array.`);
         }
     }
     return {cases, baseConfig: parseCalcConfigFromJson(suite, json)};
@@ -279,7 +301,7 @@ async function callWorker({win, signal}, method, ...args) {
     const cancel = () => {
         cancellation = Promise.resolve().then(() => tools.cancelWorker()).then(
             () => null,
-            (cause) => new Error(`取消 Worker 失败：${cause?.message ?? String(cause)}`, {cause})
+            (cause) => new Error(`Worker cancellation failed: ${cause?.message ?? String(cause)}`, {cause})
         );
     };
     signal.addEventListener("abort", cancel, {once: true});
@@ -344,7 +366,7 @@ function createPerformanceBenchmarks(win) {
 }
 
 async function runPerformanceBenchmark(win, signal, outputLogger) {
-    outputLogger.info("--- 性能基准测试 ---");
+    outputLogger.info("--- Performance benchmark ---");
 
     for (const item of createPerformanceBenchmarks(win)) {
         let totalTime = 0;
@@ -365,7 +387,7 @@ async function runPerformanceBenchmark(win, signal, outputLogger) {
             LoopCount: BENCHMARK_LOOP_COUNT,
             Input: item.args.map((arg) => arg.toString()),
             Actual: actual.toString(),
-            Time: `平均一次计算耗时：${(totalTime / BENCHMARK_LOOP_COUNT).toFixed(3)}ms`
+            Time: `Mean time per call: ${(totalTime / BENCHMARK_LOOP_COUNT).toFixed(3)}ms`
         });
         await yieldToUi(signal);
     }
@@ -474,7 +496,7 @@ async function runAllIncludedSuites(suites, context) {
     let result = true;
     const runOrder = suites.filter((suite) => suite.includeInAll);
     if (runOrder.length === 0) {
-        throw new Error("测试清单中没有参与全部运行的测试集。");
+        throw new Error("No suites selected for the full run.");
     }
     for (const suite of runOrder) {
         throwIfAborted(context.signal);
@@ -491,13 +513,13 @@ export async function test(mode = 0, engineFrame = document.getElementById("logi
 } = {}) {
     const win = engineFrame?.contentWindow;
     if (!win?.MathPlus || !win.CalcConfig) {
-        throw new Error("计算核心尚未加载");
+        throw new Error("Calculation engine is not loaded.");
     }
     throwIfAborted(signal);
 
     const outputLogger = createLogger(logger);
     if (runningEngines.has(win)) {
-        throw new Error("此计算核心已有测试正在运行。");
+        throw new Error("A test is already running on this engine.");
     }
     const target = win.CalcConfig;
     const originalCalcConfig = captureCalcConfig(win);
@@ -519,7 +541,7 @@ export async function test(mode = 0, engineFrame = document.getElementById("logi
         }
         const suite = suites.find((entry) => entry.id === mode);
         if (!suite) {
-            throw new Error(`未知测试集编号：${mode}`);
+            throw new Error(`Unknown suite ID: ${mode}`);
         }
         return await runSuite(suite, context);
     } finally {

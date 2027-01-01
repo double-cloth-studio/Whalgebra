@@ -142,7 +142,7 @@ test/
 
 浏览器按钮、单集执行和“运行全部”共用[测试集清单](./cases/test_suites.json)。清单记录 `id`、`title`、`file`、`description` 和 `includeInAll`。文件名为 `test/cases/` 直属 JSON 文件名。编号使用整数，`includeInAll` 必须为布尔值。模式 `0` 按清单顺序运行所有 `includeInAll: true` 的测试集。性能基准由执行器定义，使用 `file: null` 单独运行。
 
-常规测试集编号与[执行器](./browser/test_logic.js)的 `caseRunners` 注册项一一对应。调用 `test(mode, iframe, {signal, logger, fetch})` 或 `loadWhalgebraTestSuites({signal, fetch})` 时可注入兼容 Fetch 的读取函数。浏览器默认使用原生请求，Node 通过 [fetchCases](./node/helpers/browser_test_harness.js) 读取文件，缓存按读取函数隔离。重复或未注册的编号、空的全量选择、无法读取的清单或用例、无效 JSON、结构错误及空用例集都会报告错误。
+常规测试集编号与[执行器](./browser/test_logic.js)的 `caseRunners` 注册项一一对应。调用 `test(mode, iframe, {signal, logger, fetch})` 或 `loadWhalgebraTestSuites({signal, fetch})` 时可注入兼容 Fetch 的读取函数。浏览器默认使用原生请求，Node 通过 [fetchCases](./node/helpers/browser_test_harness.js) 读取文件，缓存按读取函数隔离。相同读取函数的并发清单请求在未指定 `signal` 时共用一次读取。可取消的请求独立运行，失败不会缓存。重复或未注册的编号、空的全量选择、无法读取的清单或用例、无效 JSON、结构错误及空用例集都会报告错误。
 
 ## 配置与文件格式
 
@@ -260,8 +260,8 @@ test/
 - `let` 与 `value` 一起保存步骤值，后续通过 `$ref` 和点路径读取。路径首项也可使用计算核心导出的类名，例如 `MathPlus`、`CalcConfig`。
 - `$new` 构造实例，`$call` 调用方法，参数统一使用 `args`，支持嵌套描述。`$get: {value, path}` 读取嵌套调用结果。
 - `$bigint` 使用整数字符串或安全整数，`$number` 支持 `"NaN"`、`"Infinity"` 和 `"-Infinity"` 等数值字符串。普通数组和对象按结构递归解析。
-- `$map: {items, as, value}` 逐项读取或计算数组。`$clone` 模拟 Worker 的结构化克隆。`$freeze` 冻结输入及其分量以检查不变性。
-- `$spy` 监听方法并记录 `args` 和返回的 `result`。`$sequence` 按次序定义回调。回调的 `result` 或 `error` 可通过 `$ref` 引用本次 `args` 和 `steps` 保存的局部变量。
+- `$map: {items, as, value}` 逐项读取或计算数组。`$clone` 模拟 Worker 的结构化克隆。`$freeze` 冻结输入及其直接分量以检查不变性。禁止冻结计算核心导出的共享对象。
+- `$spy` 监听方法并记录 `args` 和返回的 `result`。`$sequence` 按数组顺序定义回调，每项可含 `steps` 数组，`result` 与 `error` 互斥。回调的 `result` 或 `error` 可通过 `$ref` 引用本次 `args` 和 `steps` 保存的局部变量。
 - 断言使用 `actual`、`expected`，默认深度比较。`compare` 可用 `same`（引用相同）、`notEqual`、`gte`、`lte`、`throws`。`throws` 的字符串期望匹配错误消息片段，异常引用期望检查同一个错误实例。
 - `readonlyConfig: true` 在单条用例执行期间保护 `CalcConfig` 的自身可写数据属性，拒绝修改全局精度与输出配置。
 

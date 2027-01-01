@@ -36,10 +36,8 @@ function createProgressLogger() {
         }
         const total = current.pass + current.fail;
         const mark = current.fail === 0 ? "✔" : "✗";
-        reportProgress(`${mark} [${current.id}] ${current.title}：${current.pass}/${total} 通过`);
+        reportProgress(`${mark} [${current.id}] ${current.title} ${current.pass}/${total} passed`);
     };
-
-    const stripStyles = (template) => template.replace(/%c/gu, "").trim();
 
     const onInfo = (args) => {
         const [template] = args;
@@ -52,7 +50,7 @@ function createProgressLogger() {
         }
         flushCurrent();
         current = {id: match[1], title: match[2], pass: 0, fail: 0};
-        reportProgress(`▶ [${current.id}] ${current.title} 开始`);
+        reportProgress(`▶ [${current.id}] ${current.title} started`);
     };
 
     const onLog = (args) => {
@@ -69,7 +67,7 @@ function createProgressLogger() {
             current[passed ? "pass" : "fail"] += 1;
         }
         if (failed) {
-            const title = stripStyles(template).replace("[Failed]", "").trim();
+            const title = template.slice("%c[Failed]%c".length).trim();
             failures.push({title, reason: describeFailure(args.at(-1))});
             reportProgress(`  ✗ ${title}`);
         }
@@ -100,7 +98,7 @@ test("测试工作台“运行全部测试集”在真实计算核心上全部�
     assert.equal(
         allPassed,
         true,
-        `运行全部测试集存在未通过用例：\n${failures.map((item) => `- ${item.title}\n${item.reason}`).join("\n")}`
+        `Cases failed in the full run:\n${failures.map((item) => `- ${item.title}\n${item.reason}`).join("\n")}`
     );
     assert.equal(failures.length, 0);
 });

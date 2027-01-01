@@ -25,7 +25,7 @@ export function createStepScope(win) {
 function readPath(owner, key, path) {
     if (!key || key.startsWith("__") || key === "constructor" || key === "prototype"
         || owner == null || !(key in Object(owner))) {
-        throw new StepDefinitionError(`步骤引用不存在或无效：${path}`);
+        throw new StepDefinitionError(`Invalid step reference: ${path}`);
     }
     return owner[key];
 }
@@ -43,12 +43,12 @@ export function runCaseSteps(engine, c, deepEqual) {
 
     function locate(path, scope) {
         if (typeof path !== "string") {
-            throw new StepDefinitionError("步骤引用必须是字符串路径");
+            throw new StepDefinitionError("Step references require a string path.");
         }
         const parts = path.split(".");
         let owner = Object.hasOwn(scope, parts[0]) ? scope : engine;
         if (!Object.hasOwn(owner, parts[0])) {
-            throw new StepDefinitionError(`未知步骤变量：${parts[0]}`);
+            throw new StepDefinitionError(`Unknown step variable: ${parts[0]}`);
         }
         for (const part of parts.slice(0, -1)) {
             owner = readPath(owner, part, path);
@@ -66,7 +66,7 @@ export function runCaseSteps(engine, c, deepEqual) {
         }
         const directives = Object.keys(value).filter((key) => key.startsWith("$"));
         if (directives.length > 1) {
-            throw new StepDefinitionError(`同一对象不能混用步骤指令：${directives.join("、")}`);
+            throw new StepDefinitionError(`Conflicting step directives: ${directives.join(", ")}`);
         }
         if (Object.hasOwn(value, "$ref")) {
             return locate(value.$ref, scope).target;
@@ -77,21 +77,21 @@ export function runCaseSteps(engine, c, deepEqual) {
                 return BigInt(literal);
             }
             if (typeof literal !== "string" || !literal.trim()) {
-                throw new StepDefinitionError("$bigint 需要整数字符串或安全整数");
+                throw new StepDefinitionError("$bigint requires an integer string or a safe integer.");
             }
             try {
                 return BigInt(literal);
             } catch (cause) {
-                throw new StepDefinitionError(`无效整数：${literal}`, {cause});
+                throw new StepDefinitionError(`Invalid integer: ${literal}`, {cause});
             }
         }
         if (Object.hasOwn(value, "$number")) {
             if (typeof value.$number !== "number" && (typeof value.$number !== "string" || !value.$number.trim())) {
-                throw new StepDefinitionError("$number 需要数字或非空数值字符串");
+                throw new StepDefinitionError("$number requires a number or a non-empty numeric string.");
             }
             const number = Number(value.$number);
             if (Number.isNaN(number) && value.$number !== "NaN") {
-                throw new StepDefinitionError(`无效数值：${value.$number}`);
+                throw new StepDefinitionError(`Invalid number: ${value.$number}`);
             }
             return number;
         }
@@ -101,25 +101,25 @@ export function runCaseSteps(engine, c, deepEqual) {
             const {owner, target} = locate(path, scope);
             const args = resolve(value.args ?? [], scope);
             if (typeof target !== "function" || !Array.isArray(args)) {
-                throw new StepDefinitionError(`步骤方法或参数无效：${path}`);
+                throw new StepDefinitionError(`Invalid step method or arguments: ${path}`);
             }
             return construct ? new target(...args) : Reflect.apply(target, owner, args);
         }
         if (Object.hasOwn(value, "$get")) {
             const path = value.$get?.path;
             if (typeof path !== "string") {
-                throw new StepDefinitionError("$get 必须指定字符串路径");
+                throw new StepDefinitionError("$get requires a string path.");
             }
             return path.split(".").reduce((item, key) => readPath(item, key, path), resolve(value.$get.value, scope));
         }
         if (Object.hasOwn(value, "$map")) {
             const definition = value.$map;
             if (!validVariable(definition?.as) || !Object.hasOwn(definition, "value")) {
-                throw new StepDefinitionError("$map 需要有效的 as 和 value");
+                throw new StepDefinitionError("$map requires a valid binding and a value.");
             }
             const items = resolve(definition.items, scope);
             if (!Array.isArray(items)) {
-                throw new StepDefinitionError("$map 的 items 必须解析为数组");
+                throw new StepDefinitionError("$map items must resolve to an array.");
             }
             const evaluate = (item) => resolve(definition.value, {...scope, [definition.as]: item});
             return Array.from(items, evaluate);
@@ -129,22 +129,24 @@ export function runCaseSteps(engine, c, deepEqual) {
         }
         if (Object.hasOwn(value, "$freeze")) {
             const target = resolve(value.$freeze, scope);
-            if (!target || typeof target !== "object" || target === JSON || Object.values(engine).includes(target)) {
-                throw new StepDefinitionError("只能冻结用例中的输入对象");
+            if (!target || typeof target !== "object") {
+                throw new StepDefinitionError("Only case inputs can be frozen.");
             }
-            // 数值实例只含自身字段；一并冻结实部、虚部以检测输入被改写。
-            for (const item of Object.values(target)) {
-                if (item && typeof item === "object") {
-                    Object.freeze(item);
-                }
+            // 冻结不可撤销。先检查实部、虚部等直接成员，不能经包装对象冻结共享配置。
+            const objects = Object.values(target).filter((item) => item && typeof item === "object");
+            objects.push(target);
+            const shared = [JSON, ...Object.values(engine)];
+            if (objects.some((item) => shared.includes(item))) {
+                throw new StepDefinitionError("Cannot freeze a shared object.");
             }
-            return Object.freeze(target);
+            objects.forEach(Object.freeze);
+            return target;
         }
         if (Object.hasOwn(value, "$spy")) {
             const {owner, key, target: original} = locate(value.$spy, scope);
             const descriptor = Object.getOwnPropertyDescriptor(owner, key);
             if (typeof original !== "function" || [Number, objectTools, JSON, Error].includes(owner)) {
-                throw new StepDefinitionError(`无法监听方法：${value.$spy}`);
+                throw new StepDefinitionError(`Cannot observe method: ${value.$spy}`);
             }
             const calls = [];
             const spy = function (...args) {
@@ -164,11 +166,17 @@ export function runCaseSteps(engine, c, deepEqual) {
             return calls;
         }
         if (Object.hasOwn(value, "$sequence")) {
+            if (!Array.isArray(value.$sequence) || value.$sequence.some((entry) =>
+                !entry || typeof entry !== "object" || Array.isArray(entry)
+                || (Object.hasOwn(entry, "steps") && !Array.isArray(entry.steps))
+                || (Object.hasOwn(entry, "result") && Object.hasOwn(entry, "error")))) {
+                throw new StepDefinitionError("Invalid $sequence callback definition.");
+            }
             let index = 0;
             return (...args) => {
                 const entry = value.$sequence[index++];
                 if (!entry) {
-                    throw new StepDefinitionError("回调调用次数超出用例定义");
+                    throw new StepDefinitionError("Callback sequence exhausted.");
                 }
                 const callbackScope = {...scope, args};
                 runSteps(entry.steps ?? [], callbackScope);
@@ -179,23 +187,26 @@ export function runCaseSteps(engine, c, deepEqual) {
             };
         }
         if (directives.length) {
-            throw new StepDefinitionError(`未知步骤指令：${directives[0]}`);
+            throw new StepDefinitionError(`Unknown step directive: ${directives[0]}`);
         }
         return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolve(item, scope)]));
     }
 
     function runSteps(steps, scope) {
         for (const step of steps) {
+            if (!step || typeof step !== "object" || Array.isArray(step)) {
+                throw new StepDefinitionError("Expected a step object.");
+            }
             if (Object.hasOwn(step, "let")) {
                 if (!validVariable(step.let) || !Object.hasOwn(step, "value")
                     || Object.hasOwn(step, "actual") || Object.hasOwn(step, "expected")) {
-                    throw new StepDefinitionError(`步骤变量名称或定义无效：${step.let}`);
+                    throw new StepDefinitionError(`Invalid step variable or definition: ${step.let}`);
                 }
                 scope[step.let] = resolve(step.value, scope);
                 continue;
             }
             if (!Object.hasOwn(step, "actual") || !Object.hasOwn(step, "expected")) {
-                throw new StepDefinitionError("断言必须同时提供 actual 和 expected");
+                throw new StepDefinitionError("Assertions require both actual and expected.");
             }
             const expected = resolve(step.expected, scope);
             let actual;
@@ -231,7 +242,7 @@ export function runCaseSteps(engine, c, deepEqual) {
                         pass = actual <= expected;
                         break;
                     default:
-                        throw new StepDefinitionError(`未知断言类型：${step.compare}`);
+                        throw new StepDefinitionError(`Unknown comparison: ${step.compare}`);
                 }
             }
             checks.push({label: step.label, compare: step.compare ?? "equal", pass, expected, actual});
@@ -252,7 +263,7 @@ export function runCaseSteps(engine, c, deepEqual) {
         }
         runSteps(c.steps, bindings);
         if (checks.length === 0) {
-            throw new Error("步骤用例必须包含断言");
+            throw new Error("Steps must include an assertion.");
         }
         return {pass: checks.every((check) => check.pass), checks};
     } catch (error) {
@@ -267,7 +278,7 @@ export function runCaseSteps(engine, c, deepEqual) {
             }
         }
         if (failures.length) {
-            throw new AggregateError(failures, "恢复步骤用例现场失败");
+            throw new AggregateError(failures, "Could not restore the step environment.");
         }
     }
 }
