@@ -47,6 +47,14 @@
         }
     }
 
+    function setWorkspaceTarget(busy) {
+        // 保留正在运行的任务和日志，空闲时仍走站内导航。
+        const link = document.querySelector("[data-workspace]");
+        link.target = busy ? "_blank" : "_self";
+        link.textContent = busy ? "Workspace ↗" : "Workspace";
+        link.ariaLabel = busy ? "Workspace (opens in a new tab)" : "Workspace";
+    }
+
     const STATUS_TIMEOUT_MS = 5_000;
     const TOOL_TIMEOUT_MS = 120_000;
 
@@ -95,5 +103,5 @@
         return true;
     }
 
-    window.WhalgebraUI = {ready, setStatus, requestJson, createSpan, readSetting, saveSetting};
+    window.WhalgebraUI = {ready, setStatus, setWorkspaceTarget, requestJson, createSpan, readSetting, saveSetting};
 })();

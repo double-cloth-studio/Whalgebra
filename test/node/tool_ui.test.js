@@ -320,16 +320,33 @@ function createToolPage(fetch, confirm, {localStorage, svg = false, force = fals
             }
         }
     });
-    const nodes = {"[data-tool-form]": form, "[data-tool-log]": log, "[data-tool-status]": status};
+    const workspace = {};
+    const nodes = {"[data-tool-form]": form, "[data-tool-log]": log, "[data-tool-status]": status,
+        "[data-workspace]": workspace};
     page.document = {querySelector: (name) => nodes[name], body, get activeElement() {
         return activeElement;
     }};
     page.WhalgebraUI.createLogConsole = () => ({addLog: (tag, text, level) => records.push({tag, text, level})});
     vm.runInContext(toolScript, page);
-    return {form, status, submitButton, retryButton, input: inputs[0], inputs, records};
+    return {form, status, submitButton, retryButton, input: inputs[0], inputs, records, workspace};
 }
 
 const conflict = (code) => Response.json({ok: false, code, error: "目录冲突"}, {status: 409});
+
+test("Workspace only opens a new tab while a tool request is in progress", async () => {
+    for (const svg of [true, false]) {
+        const {form, workspace} = createToolPage(async (_, {body}) =>
+            body ? conflict("OUTPUT_BUSY") : Response.json({ok: true}), null, {svg});
+        await setImmediate();
+        assert.notEqual(workspace.target, "_blank");
+        const pending = form.submit();
+        assert.equal(workspace.target, "_blank");
+        assert.match(workspace.ariaLabel, /new tab/u);
+        await pending;
+        assert.equal(workspace.target, "_self");
+        assert.equal(workspace.textContent, "Workspace");
+    }
+});
 
 test("Invalid tool summaries never report success, repeat writes or lose the submit focus", async () => {
     for (const [svg, result, logs] of [[false, {}, []], [true, {totalFiles: 1, successCount: 2}, []],
@@ -503,7 +520,9 @@ test("Cancelling before the first frame releases the console controls and restor
         requestAnimationFrame(fn) { frames.add(fn); return fn; },
         cancelAnimationFrame(fn) { frames.delete(fn); }
     };
+    vm.runInNewContext(sharedScript, {window, document});
     const WhalgebraUI = {
+        ...window.WhalgebraUI,
         ready: (fn) => fn(), setStatus() {},
         createLogConsole: () => ({addLog() {}, addDivider() {}})
     };
@@ -522,12 +541,14 @@ test("Cancelling before the first frame releases the console controls and restor
     all.focus();
     const pending = all.click();
     assert.equal(document.activeElement, cancel);
+    assert.equal(element("[data-workspace]").target, "_blank");
     assert.equal(frames.size, 1);
     cancel.click();
     assert.equal(frames.size, 0);
     await pending;
     assert.equal(all.disabled, false);
     assert.equal(cancel.hidden, true);
+    assert.equal(element("[data-workspace]").target, "_self");
     assert.equal(document.activeElement, all);
 });
 

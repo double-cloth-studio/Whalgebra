@@ -101,6 +101,7 @@ WhalgebraUI.ready(() => {
         inputs.forEach((input) => input.disabled = true);
         submitButton.disabled = true;
         submitButton.setAttribute("aria-busy", "true");
+        WhalgebraUI.setWorkspaceTarget(true);
         WhalgebraUI.setStatus(status, "loading", "Running task…");
         renderLogLines([], "Running task…");
 
@@ -134,6 +135,7 @@ WhalgebraUI.ready(() => {
             inputs.forEach((input) => input.disabled = false);
             submitButton.disabled = false;
             submitButton.removeAttribute("aria-busy");
+            WhalgebraUI.setWorkspaceTarget(false);
             if (previousFocus && document.activeElement === document.body && form.contains(previousFocus)) {
                 previousFocus.focus({preventScroll: true});
             }

@@ -10,11 +10,12 @@ import {PROJECT_ROOT, temporaryDirectory} from "./helpers/temp_directory.js";
 
 function assertPortalLinkTargets(html) {
     for (const [link] of html.matchAll(/<a\b[^>]*>/gu)) {
-        if (/\bhref="#|\bdata-download=/u.test(link)) {
-            assert.doesNotMatch(link, /\btarget=/u);
-        } else {
+        if (/\bhref="https:\/\/github\.com\//u.test(link)) {
             assert.match(link, /\btarget="_blank"/u);
             assert.match(link, /\brel="[^"]*\bnoopener\b/u);
+            assert.match(link, /\brel="[^"]*\bnoreferrer\b/u);
+        } else {
+            assert.doesNotMatch(link, /\btarget=/u, link);
         }
     }
 }
@@ -188,6 +189,12 @@ test("工作台、测试页和工具页的本地资源及表单端点可用", as
             const response = await fetch(new URL(endpoint, base), {method: "OPTIONS"});
             assert.equal(response.status, 204, endpoint);
             assert.equal(response.headers.get("allow"), "POST, OPTIONS");
+        }
+        if (entry) {
+            const workspace = html.match(/<a\b[^>]*\bdata-workspace\b[^>]*>/u)?.[0];
+            assert.match(workspace, /\bhref="\.\.\/\.\.\/index\.html"/u);
+            assert.match(workspace, /\brel="noopener"/u);
+            assert.doesNotMatch(workspace, /\btarget=/u);
         }
     }
 });

@@ -61,6 +61,7 @@ WhalgebraUI.ready(() => {
             button.disabled = disabled;
         });
         document.body.classList.toggle("is-test-running", Boolean(activeRun));
+        WhalgebraUI.setWorkspaceTarget(Boolean(activeRun));
         runStatus.hidden = !activeRun;
         cancelButton.hidden = !activeRun;
         cancelButton.disabled = !activeRun || activeRun.controller.signal.aborted;
