@@ -120,7 +120,8 @@ async function pagesFixture(t) {
         "assets/ui/fonts/SourceCodePro-Bold.ttf", "dist/whalgebra.apk"]) {
         await writeFile(path.join(root, name), "fixture");
     }
-    await writeFile(path.join(root, "src/index.html"), '<script src="./js/app.js"></script>');
+    await writeFile(path.join(root, "src/index.html"), `<!-- <script src="./js/draft.js"></script> -->
+        <script data-src="./js/draft.js" src = './js/app.js'></script>`);
     const {buildPages} = await import(pathToFileURL(path.join(root, "tools/cli/build_pages.js")));
     const {withStagedDirectories} = await import(pathToFileURL(path.join(root, "tools/shared/filesystem.js")));
     return {root, buildPages, withStagedDirectories};
@@ -153,6 +154,8 @@ test("Pages includes only referenced app resources and preserves a site on redir
     await writeFile(path.join(root, "src/index.html"), '<script src="./js/..%2Fother/app.js"></script>');
     await assert.rejects(buildPages({outputDir, force: true}), {code: "INVALID_PAGE_RESOURCE"});
     await writeFile(path.join(root, "src/index.html"), " ");
+    await assert.rejects(buildPages({outputDir, force: true}), {code: "INVALID_PAGE_RESOURCE"});
+    await writeFile(path.join(root, "src/index.html"), '<script src="./js/%zz.js"></script>');
     await assert.rejects(buildPages({outputDir, force: true}), {code: "INVALID_PAGE_RESOURCE"});
     await writeFile(path.join(root, "src/index.html"), Buffer.from([0xff]));
     await assert.rejects(buildPages({outputDir, force: true}), {code: "INVALID_INPUT_FILE"});

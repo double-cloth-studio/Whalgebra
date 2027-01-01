@@ -16,6 +16,7 @@ on:
       - "tools/cli/build_pages.js"
       - "tools/server/releases.js"
       - "tools/shared/filesystem.js"
+      - "tools/shared/html.js"
       - "tools/shared/tool_config.js"
       - "package.json"
       - ".github/workflows/deploy.yml"

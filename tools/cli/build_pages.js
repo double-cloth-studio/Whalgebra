@@ -3,6 +3,7 @@ import path from "node:path";
 import {readReleases} from "../server/releases.js";
 import {isEntryPoint, isPortableFilename, PROJECT_ROOT, readUtf8File, withStagedDirectories} from "../shared/filesystem.js";
 import {PAGES_CONFIG, PORTAL_ASSETS} from "../shared/tool_config.js";
+import {htmlTagPattern, parseAttributes} from "../shared/html.js";
 
 const readOnlyDirectories = ["src", "assets", "dist"].map((name) => path.join(PROJECT_ROOT, name));
 
@@ -39,15 +40,28 @@ function renderPortal(template, {web, installers}) {
 // 拆分器写出相对的 js/ 和 css/ 引用。只发布入口实际使用的文件，不递归复制工作目录。
 function appFiles(html) {
     const files = new Set();
-    for (const [, ref] of html.matchAll(/\b(?:src|href)=["'](?!data:)([^"']+)["']/giu)) {
-        const file = decodeURIComponent(ref).replace(/^\.\//u, "");
-        const [directory, name] = file.split("/");
-        if (!/^(?:js\/[^/]+\.js|css\/[^/]+\.css)$/u.test(file) || name.startsWith(".") || !isPortableFilename(name)) {
-            throw invalidResource(ref);
-        }
-        files.add(`src/${directory}/${name}`);
+    for (const [, closing, name, attributes] of html.matchAll(htmlTagPattern())) {
+        const tag = name?.toLowerCase();
+        if (closing || (tag !== "script" && tag !== "link")) continue;
+        const ref = parseAttributes(attributes).get(tag === "script" ? "src" : "href")?.value;
+        if (ref && !/^data:/iu.test(ref)) files.add(appResource(ref));
     }
+    if (!files.size) throw invalidResource("src/index.html");
     return files;
+}
+
+function appResource(ref) {
+    let file;
+    try {
+        file = decodeURIComponent(ref).replace(/^\.\//u, "");
+    } catch {
+        throw invalidResource(ref);
+    }
+    const [, name] = file.split("/");
+    if (!/^(?:js\/[^/]+\.js|css\/[^/]+\.css)$/u.test(file) || name.startsWith(".") || !isPortableFilename(name)) {
+        throw invalidResource(ref);
+    }
+    return `src/${file}`;
 }
 
 export async function buildPages({outputDir = PAGES_CONFIG.outputDir, force = false} = {}) {
@@ -55,7 +69,6 @@ export async function buildPages({outputDir = PAGES_CONFIG.outputDir, force = fa
         const template = await readUtf8File(await sourceFile("index.html"));
         const app = await readUtf8File(await sourceFile("src/index.html"));
         if (!template.includes("data-download=")) throw invalidResource("index.html");
-        if (!app.trim()) throw invalidResource("src/index.html");
         const releases = await readReleases(PROJECT_ROOT, {releaseOnly: true});
         const html = renderPortal(template, releases);
         const downloads = Object.values(releases.installers).map(({name}) => `dist/${name}`);

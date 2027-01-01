@@ -6,7 +6,7 @@
 tools/
 ├── cli/       # 命令行工具，可导入其导出函数
 ├── server/    # 静态服务、发布信息与受限工具 API
-├── shared/    # 共享默认配置、路径校验、暂存发布与回滚
+├── shared/    # 默认配置、入口标签解析、路径校验、暂存发布与回滚
 └── web/       # 浏览器工具页面
 ```
 
@@ -124,6 +124,8 @@ npm start -- --release --dir tmp/pages
 ```
 
 [生成脚本](./cli/build_pages.js)在专用暂存目录组装静态主页、样式、图标、字体和网页版。网页版只复制 `src/index.html`、`src/.nojekyll` 和入口引用的 `js/*.js`、`css/*.css`。构建拒绝重定向的资源和越界引用（`INVALID_PAGE_RESOURCE`）。输出目录不得与 `src/`、`assets/`、`dist/` 或它们的实际路径重叠（`UNSAFE_OUTPUT`）。
+
+构建器和逆向构建共用[标签与属性解析](./shared/html.js)。入口的 `script src` 和 `link href` 支持不同引号、属性顺序和等号两侧的空白。注释、`data-src` 和内嵌的 `data:` 地址不参与文件复制。
 
 每个平台按[版本与下载](#版本与下载)选取一个安装包，保留原文件名并将版本和相对下载地址写入主页。只检出 Git LFS 指针时，可先运行 `git lfs pull --include="dist/*.exe,dist/*.apk"` 获取实体文件。
 

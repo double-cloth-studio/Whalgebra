@@ -6,6 +6,7 @@ import process from "node:process";
 import readline from "node:readline/promises";
 import {assertSafeOutputPaths, isEntryPoint, isPortableFilename, nativeNewlines, PROJECT_ROOT, readUtf8File, withStagedDirectories} from "../shared/filesystem.js";
 import {REVERSE_CONFIG as GLOBAL_CONFIG} from "../shared/tool_config.js";
+import {htmlTagPattern, parseAttributes} from "../shared/html.js";
 
 export {GLOBAL_CONFIG, PROJECT_ROOT};
 
@@ -42,18 +43,6 @@ export function dedent(content) {
     return lines.map((line) => line.startsWith(prefix) ? line.slice(prefix.length) : line).join("\n");
 }
 
-function parseAttributes(source) {
-    const attributes = new Map();
-    const pattern = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/gu;
-    for (const [raw, name, doubleQuoted, singleQuoted, unquoted] of source.matchAll(pattern)) {
-        const key = name.toLowerCase();
-        if (!attributes.has(key)) {
-            attributes.set(key, {raw, value: doubleQuoted ?? singleQuoted ?? unquoted ?? ""});
-        }
-    }
-    return attributes;
-}
-
 async function writeAsset(directory, filename, content, nextSuffix) {
     const extension = path.extname(filename);
     const name = path.basename(filename, extension);
@@ -78,8 +67,8 @@ const RAW_TEXT_TAGS = new Set(["script", "style", "textarea", "title", "iframe",
 const SCRIPT_TYPES = new Set(["", "text/javascript", "application/javascript", "module"]);
 
 async function extractInlineAssets(html, stagedPath, noDedent, logger) {
-    // 跳过完整注释和带引号的属性。原文元素内部的类标签文本不可作为新的开始标签。
-    const tag = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][\w.:-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/giu;
+    // 原文元素内部的类标签文本不可作为新的开始标签。
+    const tag = htmlTagPattern();
     let result = "";
     let cursor = 0;
     let templateDepth = 0;
