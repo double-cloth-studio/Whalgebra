@@ -60,8 +60,9 @@ function overlaps(first, second) {
 
 export function assertSafeOutputPaths(outputPaths, {
     inputPath,
+    readOnlyDirectories = [],
     disallowOverlapping = false,
-    message = "输出目录不能包含输入文件、当前工作目录、项目根目录或项目的 tmp 根目录。"
+    message = "Output must not replace protected paths or overlap read-only inputs."
 } = {}) {
     if (outputPaths.some((value) => typeof value !== "string" || !value.trim())) {
         throw Object.assign(new Error("输出目录必须是非空路径。"), {code: "INVALID_ARGUMENT"});
@@ -73,7 +74,9 @@ export function assertSafeOutputPaths(outputPaths, {
         if (inputPath) {
             protectedPaths.push(resolve(inputPath));
         }
+        const sources = readOnlyDirectories.map((value) => resolve(value));
         const unsafe = outputs.some((output) => output === path.parse(output).root
+            || sources.some((source) => overlaps(output, source))
             || protectedPaths.some((target) => isSameOrAncestor(output, target)));
         const overlap = disallowOverlapping && outputs.some((output, index) =>
             outputs.slice(index + 1).some((other) => overlaps(output, other)));
@@ -143,22 +146,25 @@ function publishDirectories(stages) {
 // 从生成到清理都占用目标，避免另一次构建替换暂存目录的父目录或正在读取的输入。
 const activeBuilds = new Set();
 
-function conflictsWith(active, next) {
-    return active.outputs.some((output) => next.outputs.some((other) => overlaps(output, other))
-            || next.inputs.some((input) => isSameOrAncestor(output, input)))
-        || next.outputs.some((output) => active.inputs.some((input) => isSameOrAncestor(output, input)));
+function conflictsWithInputs(outputs, build) {
+    return outputs.some((output) => build.readOnlyDirectories.some((source) => overlaps(output, source))
+        || build.inputs.some((input) => isSameOrAncestor(output, input)));
 }
 
-export async function withStagedDirectories(outputPaths, {force = false, logger = console.log, inputPath}, build) {
+export async function withStagedDirectories(outputPaths, {
+    force = false, logger = console.log, inputPath, readOnlyDirectories = []
+}, build) {
     // 参数预检之后可能已经等待过文件读取，再次核对链接目标再创建暂存目录。
-    const targets = assertSafeOutputPaths(outputPaths, {inputPath, disallowOverlapping: true});
+    const targets = assertSafeOutputPaths(outputPaths, {inputPath, readOnlyDirectories, disallowOverlapping: true});
     const destinations = targets.map((requested) => ({requested, target: resolvePhysicalPath(requested)}));
     const current = {
         outputs: [...targets, ...destinations.map(({target}) => target)],
+        readOnlyDirectories: [...readOnlyDirectories, ...readOnlyDirectories.map(resolvePhysicalPath)],
         inputs: inputPath ? [inputPath, resolvePhysicalPath(inputPath)] : []
     };
     for (const active of activeBuilds) {
-        if (conflictsWith(active, current)) {
+        if (active.outputs.some((output) => current.outputs.some((other) => overlaps(output, other)))
+            || conflictsWithInputs(active.outputs, current) || conflictsWithInputs(current.outputs, active)) {
             throw Object.assign(new Error("目录正在被其他构建使用，请待其完成后重试。"), {code: "OUTPUT_BUSY"});
         }
     }

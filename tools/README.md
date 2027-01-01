@@ -123,7 +123,9 @@ npm run build:pages
 npm start -- --release --dir tmp/pages
 ```
 
-[生成脚本](./cli/build_pages.js)在专用暂存目录组装静态主页、样式、图标、字体和网页版。它按[版本与下载](#版本与下载)的规则，从 `dist/` 为每个平台选取一个安装包，保留原文件名并将版本和相对下载地址写入主页。只检出 Git LFS 指针时，可先运行 `git lfs pull --include="dist/*.exe,dist/*.apk"` 获取实体文件。
+[生成脚本](./cli/build_pages.js)在专用暂存目录组装静态主页、样式、图标、字体和网页版。网页版只复制 `src/index.html`、`src/.nojekyll` 和入口引用的 `js/*.js`、`css/*.css`。构建拒绝重定向的资源和越界引用（`INVALID_PAGE_RESOURCE`）。输出目录不得与 `src/`、`assets/`、`dist/` 或它们的实际路径重叠（`UNSAFE_OUTPUT`）。
+
+每个平台按[版本与下载](#版本与下载)选取一个安装包，保留原文件名并将版本和相对下载地址写入主页。只检出 Git LFS 指针时，可先运行 `git lfs pull --include="dist/*.exe,dist/*.apk"` 获取实体文件。
 
 生成完成后发布到 `tmp/pages/`，安装包位于 `tmp/pages/dist/`。已有目录默认保留并返回 `OUTPUT_EXISTS`。确认目录仅含旧产物后，可用 `npm run build:pages -- --force` 整体替换。本地构建允许缺少平台文件，[Pages 工作流](../docs/toolchain_and_testing.md#部署范围)要求两个平台的安装包都可用才会上传。
 

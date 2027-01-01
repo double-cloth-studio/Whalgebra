@@ -39,4 +39,10 @@ jobs:
         run: npm test
 
       - name: 检查计算器目录未被测试改写
-        run: git diff --exit-code -- src dist
+        shell: bash
+        run: |
+          changes=$(git status --porcelain --untracked-files=all -- src dist)
+          if [[ -n "$changes" ]]; then
+            echo "$changes"
+            exit 1
+          fi

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import {access, readdir, readFile, stat} from "node:fs/promises";
+import {access, cp, mkdir, readdir, readFile, rename, stat, symlink, writeFile} from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
+import {pathToFileURL} from "node:url";
 import {buildPages} from "../../tools/cli/build_pages.js";
 import {readReleases} from "../../tools/server/releases.js";
 import {createServer} from "../../tools/server/run_server.js";
@@ -102,6 +103,56 @@ test("Pages serves the release portal and calculator under the repository prefix
     for (const name of ["assets/ui/scripts/portal.js", "api/releases", "test/web/", "tools/", "dist/Whalgebra.html"]) {
         assert.equal((await fetch(base + name)).status, 404, name);
     }
+});
+
+// 在独立项目中验证冲突，任何实现下都不会将仓库目录用作输出。
+async function pagesFixture(t) {
+    const root = await temporaryDirectory(t);
+    for (const name of ["tools", "package.json", "index.html"]) {
+        await cp(path.join(PROJECT_ROOT, name), path.join(root, name), {recursive: true});
+    }
+    for (const directory of ["src/js", "src/css", "assets/images/icons", "assets/ui/styles", "assets/ui/fonts", "dist"]) {
+        await mkdir(path.join(root, directory), {recursive: true});
+    }
+    for (const name of ["src/.nojekyll", "src/js/app.js", "src/js/draft.js", "src/.env", "assets/images/icons/logo.png",
+        "assets/ui/styles/portal.css", "assets/ui/styles/shared.css", "assets/ui/fonts/LXGWWenKaiMono-Regular.ttf",
+        "assets/ui/fonts/LXGWWenKaiMono-Medium.ttf", "assets/ui/fonts/SourceCodePro-Regular.ttf",
+        "assets/ui/fonts/SourceCodePro-Bold.ttf", "dist/whalgebra.apk"]) {
+        await writeFile(path.join(root, name), "fixture");
+    }
+    await writeFile(path.join(root, "src/index.html"), '<script src="./js/app.js"></script>');
+    const {buildPages} = await import(pathToFileURL(path.join(root, "tools/cli/build_pages.js")));
+    const {withStagedDirectories} = await import(pathToFileURL(path.join(root, "tools/shared/filesystem.js")));
+    return {root, buildPages, withStagedDirectories};
+}
+
+test("Pages protects all input directories and their physical aliases", async (t) => {
+    const {root, buildPages, withStagedDirectories} = await pagesFixture(t);
+    await symlink(path.join(root, "assets"), path.join(root, "alias"), "junction");
+    for (const directory of ["dist", "assets/ui", "alias/images", "src/js", "src/site"]) {
+        await assert.rejects(buildPages({outputDir: path.join(root, directory), force: true}), {code: "UNSAFE_OUTPUT"});
+    }
+    assert.equal(await readFile(path.join(root, "dist/whalgebra.apk"), "utf8"), "fixture");
+    await withStagedDirectories([path.join(root, "src/js/build")], {}, async () => {
+        await assert.rejects(buildPages({outputDir: path.join(root, "site")}), {code: "OUTPUT_BUSY"});
+    });
+});
+
+test("Pages includes only referenced app resources and preserves a site on redirected input", async (t) => {
+    const {root, buildPages} = await pagesFixture(t);
+    const outputDir = path.join(root, "site");
+    await buildPages({outputDir});
+    assert.deepEqual(await readdir(path.join(outputDir, "src/js")), ["app.js"]);
+    assert.ok(!(await readdir(path.join(outputDir, "src"))).includes(".env"));
+    const html = await readFile(path.join(outputDir, "index.html"), "utf8");
+    assert.match(html, /download="whalgebra.apk"/u);
+    assert.match(html, /data-download="windows" aria-disabled="true"/u);
+    await rename(path.join(root, "src/js"), path.join(root, "other"));
+    await symlink(path.join(root, "other"), path.join(root, "src/js"), "junction");
+    await assert.rejects(buildPages({outputDir, force: true}), {code: "INVALID_PAGE_RESOURCE"});
+    await writeFile(path.join(root, "src/index.html"), '<script src="./js/..%2Fother/app.js"></script>');
+    await assert.rejects(buildPages({outputDir, force: true}), {code: "INVALID_PAGE_RESOURCE"});
+    assert.equal(await readFile(path.join(outputDir, "index.html"), "utf8"), html);
 });
 
 test("工作台、测试页和工具页的本地资源及表单端点可用", async (t) => {

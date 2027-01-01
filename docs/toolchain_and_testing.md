@@ -64,7 +64,7 @@ Node 使用同步计算替身和独立的 Worker 脚本环境。浏览器中的�
 
 | 工作流 | 触发条件 | 产物与检查 |
 | --- | --- | --- |
-| [CI](../.github/workflows/ci.yml) | 推送到 `main`、拉取请求、手动触发 | Ubuntu 和 Windows 上的 Node.js 20、26 均运行 `npm test` 及 `git diff --exit-code -- src dist`。Linux 另有外围脚本语法检查 |
+| [CI](../.github/workflows/ci.yml) | 推送到 `main`、拉取请求、手动触发 | Ubuntu 和 Windows 上的 Node.js 20、26 均运行 `npm test`。CI 与 Pages 构建均检查 `src/`、`dist/` 的暂存、工作区和未跟踪文件。Linux 另有外围脚本语法检查 |
 | [GitHub Pages](../.github/workflows/deploy.yml) | `main` 上的主页、所需资源、`src/**`、`dist/*.exe`、`dist/*.apk`、构建脚本、配置或部署工作流变化，或手动触发 | 检出 Git LFS 实体文件，用 Node.js 26 运行全量测试和站点构建。确认 EXE 和 APK 均已打包且 `src/`、`dist/` 无改动后，仅上传 `tmp/pages/` |
 
 [Windows 与 Android 安装包](../dist/)使用 Git LFS 跟踪。站点构建只复制现有文件，仓库不包含平台安装包构建命令。
