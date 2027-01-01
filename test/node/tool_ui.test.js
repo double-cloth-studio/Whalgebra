@@ -597,6 +597,9 @@ function createTreePage(script) {
         tag, childNodes: [], classList: {toggle() { return true; }},
         setAttribute(name, value) { this[name] = value; },
         hasChildNodes() { return this.childNodes.length > 0; },
+        get childElementCount() { return this.childNodes.length; },
+        append(...nodes) { for (const node of nodes) this.appendChild(node); },
+        replaceChildren() { this.childNodes.length = 0; },
         appendChild(node) { this.childNodes.push(node); node.parentNode = this; },
         remove() { this.parentNode.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1); },
         addEventListener(type, handler) { this[type] = handler; },
@@ -606,6 +609,100 @@ function createTreePage(script) {
     vm.runInContext(script, page);
     return page;
 }
+
+function createStreamingConsole(onProgress) {
+    const frames = [];
+    const page = createTreePage(logScript);
+    page.requestAnimationFrame = fn => frames.push(fn);
+    const button = page.document.createElement("button");
+    const output = page.document.createElement("div");
+    output.scrollHeight = 45;
+    const logger = page.WhalgebraUI.createLogConsole(output, {autoScrollButton: button, onProgress});
+    return {page, logger, frames, button, output};
+}
+
+test("Progress counts case outcomes per run independently of clearing visible rows", async () => {
+    const counts = [];
+    const {page, logger, frames} = createStreamingConsole((...values) => counts.push(values));
+    vm.runInContext(await readScript("json_tree"), page);
+    const add = (result) => logger.queueLog("LOG", [`%c[${result}]%c Case`, "", "", {}]);
+    add("Failed");
+    add("Passed");
+    logger.queueLog("INFO", "Title");
+    assert.deepEqual(counts, []);
+    frames.shift()();
+    logger.clearLog();
+    add("Passed");
+    logger.addDivider();
+    add("Passed");
+    frames.shift()();
+    assert.deepEqual(counts, [[1, 1], [2, 1], [1, 0]]);
+});
+
+test("Streamed rows are grouped in order, including the last rows before a status message", () => {
+    const {logger, frames, button, output} = createStreamingConsole();
+    for (let i = 0; i < 101; i++) logger.queueLog("LOG", "Row " + i);
+    assert.equal(frames.length, 1);
+    button.click();
+    frames.shift()();
+    assert.equal(output.scrollTop, undefined);
+    assert.ok(output.childElementCount > 1 && output.childElementCount < 10);
+    const messages = () => output.childNodes.flatMap(group =>
+        group.childNodes.map(row => row.childNodes[1].childNodes[0].textContent));
+    assert.deepEqual(messages(), Array.from({length: 101}, (_, i) => "Row " + i));
+    logger.queueLog("LOG", "Final row");
+    assert.equal(messages().length, 101);
+    logger.addLog("SYS", "Test cancelled.", "warn");
+    const last = output.childNodes.pop();
+    assert.equal(last.childNodes[1].childNodes[0].textContent, "Test cancelled.");
+    assert.equal(messages().at(-1), "Final row");
+    button.click();
+    frames.shift()();
+    assert.equal(output.scrollTop, output.scrollHeight);
+    assert.equal(messages().length, 102);
+});
+
+test("Clearing the console also discards pending rows and detaches the old group", () => {
+    const {logger, frames, output} = createStreamingConsole();
+    logger.queueLog("LOG", "Old");
+    frames.shift()();
+    logger.queueLog("LOG", "Pending");
+    logger.clearLog();
+    logger.queueLog("LOG", "New");
+    frames.shift()();
+    assert.equal(output.childElementCount, 2);
+    const [cleared, group] = output.childNodes;
+    assert.equal(cleared.childNodes[1].childNodes[0].textContent, "Console cleared.");
+    assert.equal(group.childElementCount, 1);
+    assert.equal(group.childNodes[0].childNodes[1].childNodes[0].textContent, "New");
+});
+
+test("A failed case keeps its title as text and creates its details only on demand", async () => {
+    const {page, logger, frames, output} = createStreamingConsole();
+    vm.runInContext(await readScript("json_tree"), page);
+    let reads = 0;
+    const data = {get Actual() { reads++; return "<svg>"; }};
+    logger.queueLog("LOG", ["%c[Failed]%c Case 7: <img> %c", "color: red", "", data]);
+    frames.shift()();
+    const row = output.childNodes[0].childNodes[0];
+    const [meta, content] = row.childNodes;
+    assert.match(row.className, /log-row-error/u);
+    assert.equal(meta.childNodes.at(-1).textContent, "[Failed]");
+    const [title, toggle] = content.childNodes;
+    assert.equal(title.textContent, "Case 7: <img> %c");
+    assert.equal(toggle["aria-expanded"], "false");
+    assert.equal(content.childElementCount, 2);
+    assert.equal(reads, 0);
+    toggle.click();
+    assert.equal(toggle["aria-expanded"], "true");
+    const fields = content.childNodes[2];
+    assert.equal(fields.childNodes[0].childNodes.at(-1).textContent, '"<svg>"');
+    toggle.click();
+    assert.equal(fields.hidden, true);
+    toggle.click();
+    assert.equal(fields.hidden, false);
+    assert.equal(reads, 1);
+});
 
 test("Collapsed JSON does not access values and expansion reads one page at a time", async () => {
     const page = createTreePage(await readScript("json_tree"));

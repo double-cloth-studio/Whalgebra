@@ -70,39 +70,10 @@
 
         if (count) {
             const children = document.createElement("div");
-            const branch = {data, parent, depth: (parent?.depth ?? 0) + 1};
-            children.className = branch.depth > 8 ? "jv-children jv-compact" : "jv-children";
-
-            function showPage(start) {
-                const end = Math.min(start + PAGE_SIZE, count);
-                let first;
-                for (let i = start; i < end; i++) {
-                    const entryKey = isArray ? null : keys[i];
-                    const child = readChild(data, entryKey ?? i, entryKey, branch);
-                    children.appendChild(child);
-                    first ??= child;
-                }
-                if (end < count) {
-                    const more = document.createElement("button");
-                    more.type = "button";
-                    more.className = "jv-more";
-                    more.textContent = `Show ${Math.min(PAGE_SIZE, count - end)} more (${count - end} left)`;
-                    more.addEventListener("click", () => {
-                        more.remove();
-                        showPage(end);
-                    });
-                    children.appendChild(more);
-                }
-                if (start > 0) {
-                    const next = first.querySelector("button") ?? first;
-                    if (next === first) first.tabIndex = -1;
-                    next.focus();
-                }
-            }
-
+            children.className = "jv-children";
             header.addEventListener("click", () => {
                 if (!children.hasChildNodes()) {
-                    showPage(0);
+                    renderFields(children, data, keys, parent);
                 }
                 const expanded = container.classList.toggle("expanded");
                 container.classList.toggle("collapsed", !expanded);
@@ -118,6 +89,42 @@
         return container;
     }
 
+    // 用例详情与嵌套节点共用分页、循环检测和键盘焦点处理。
+    function renderFields(children, data, keys = Array.isArray(data) ? null : Object.keys(data), parent = null) {
+        const count = keys ? keys.length : data.length;
+        const branch = {data, parent, depth: (parent?.depth ?? 0) + 1};
+        children.className = branch.depth > 8 ? "jv-children jv-compact" : "jv-children";
+
+        function showPage(start) {
+            const end = Math.min(start + PAGE_SIZE, count);
+            let first;
+            for (let i = start; i < end; i++) {
+                const entryKey = keys ? keys[i] : null;
+                const child = readChild(data, entryKey ?? i, entryKey, branch);
+                children.appendChild(child);
+                first ??= child;
+            }
+            if (end < count) {
+                const more = document.createElement("button");
+                more.type = "button";
+                more.className = "jv-more";
+                more.textContent = `Show ${Math.min(PAGE_SIZE, count - end)} more (${count - end} left)`;
+                more.addEventListener("click", () => {
+                    more.remove();
+                    showPage(end);
+                });
+                children.appendChild(more);
+            }
+            if (start > 0) {
+                const next = first.querySelector("button") ?? first;
+                if (next === first) first.tabIndex = -1;
+                next.focus();
+            }
+        }
+
+        showPage(0);
+    }
+
     function readChild(data, index, key, branch) {
         // 日志也可能包含带访问器的对象。保留出错字段和后续可读字段。
         let value;
@@ -129,5 +136,5 @@
         return createJsonTree(value, key, branch);
     }
 
-    window.WhalgebraUI.JsonTree = Object.freeze({create: createJsonTree});
+    window.WhalgebraUI.JsonTree = Object.freeze({create: createJsonTree, renderFields});
 })();

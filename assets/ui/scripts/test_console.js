@@ -14,12 +14,12 @@ WhalgebraUI.ready(() => {
     const autoScrollButton = document.querySelector('[data-action="auto-scroll"]');
     const runStatus = document.querySelector("[data-run-status]");
     const runStatusText = document.querySelector("[data-run-status-text]");
-    const logger = WhalgebraUI.createLogConsole(output, {autoScrollButton});
+    const logger = WhalgebraUI.createLogConsole(output, {autoScrollButton, onProgress: showProgress});
     const testLogger = Object.freeze({
-        log: (...args) => logger.addLog("LOG", args),
-        info: (...args) => logger.addLog("INFO", args, "success"),
-        warn: (...args) => logger.addLog("WARN", args, "warn"),
-        error: (...args) => logger.addLog("ERR", args, "error")
+        log: (...args) => logger.queueLog("LOG", args),
+        info: (...args) => logger.queueLog("INFO", args, "success"),
+        warn: (...args) => logger.queueLog("WARN", args, "warn"),
+        error: (...args) => logger.queueLog("ERR", args, "error")
     });
     const HISTORY_LIMIT = 4_000;
     const runButtons = [allButton];
@@ -27,6 +27,12 @@ WhalgebraUI.ready(() => {
     let isEngineConnected = false;
     let suitesReady = false;
     let activeRun = null;
+
+    function showProgress(passed, failed) {
+        if (activeRun && !activeRun.controller.signal.aborted) {
+            runStatusText.textContent = `${passed} passed · ${failed} failed`;
+        }
+    }
 
     function waitForPaint(signal) {
         // 标签页移入后台后可能暂停绘制，取消操作仍须释放运行状态。
@@ -45,7 +51,7 @@ WhalgebraUI.ready(() => {
 
     function startRunLog(title) {
         // 每次运行完整保留。只在下一轮开始时回收更早的记录，避免反复执行后长期持有大对象。
-        if (output.childElementCount > HISTORY_LIMIT && lastRunStart?.parentNode === output) {
+        if (lastRunStart?.parentNode === output && output.querySelectorAll(".log-row, .console-divider").length > HISTORY_LIMIT) {
             while (output.firstChild !== lastRunStart) {
                 output.firstChild.remove();
             }
@@ -107,7 +113,7 @@ WhalgebraUI.ready(() => {
         }
 
         const mode = Number(button.dataset.testMode);
-        const title = button.textContent.trim();
+        const title = mode === 0 ? "All tests" : button.textContent.trim();
         const restoreFocus = document.activeElement === button;
         const controller = new AbortController();
         activeRun = {controller, title};
