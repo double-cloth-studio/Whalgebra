@@ -220,6 +220,23 @@ test("工作台、测试页和工具页的本地资源及表单端点可用", as
     }
 });
 
+test("Tool forms associate path guidance and replacement warnings with the affected controls", async () => {
+    for (const file of ["reverse_build", "svg_compressor"]) {
+        const html = await readFile(path.join(PROJECT_ROOT, "tools/web", file + ".html"), "utf8");
+        const control = name => html.match(new RegExp(`<input\\b[^>]*\\bname="${name}"[^>]*>`, "u"))?.[0];
+        const targets = file === "reverse_build" ? ["outputDir", "force"] : ["outputDir", "tempDir"];
+        for (const name of targets) {
+            assert.match(control(name), /aria-describedby="[^"]*\boverwrite-hint\b/u);
+        }
+        assert.match(control("outputDir"), /aria-describedby="[^"]*\bpath-hint\b/u);
+        if (file === "svg_compressor") {
+            assert.match(control("inputDir"), /aria-describedby="path-hint"/u);
+        }
+        assert.match(html, /id="path-hint"[^>]*>[^<]*<code>/u);
+        assert.match(html, /id="overwrite-hint"[^>]*>[^<]*replace/iu);
+    }
+});
+
 function documentReferences(source) {
     const markdown = source.replace(/```[\s\S]*?```/gu, "");
     const headings = new Set(Array.from(markdown.matchAll(/^#+ (.+)$/gmu), ([, title]) =>

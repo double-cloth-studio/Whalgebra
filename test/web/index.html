@@ -17,9 +17,7 @@
 <div aria-hidden="true" class="ambient-background"></div>
 
 <header class="test-header glass-panel">
-    <div class="test-heading">
-        <h1 class="test-title">Whalgebra Test console</h1>
-    </div>
+    <h1 class="test-title">Whalgebra <span>Test console</span></h1>
     <div class="test-header-actions">
         <div class="status-pill" data-engine-status data-state="loading" role="status">
             <span aria-hidden="true" class="status-dot"></span>
@@ -31,8 +29,7 @@
 
 <main class="test-layout">
     <aside aria-label="Test controls" class="control-panel glass-panel">
-        <section class="control-group">
-            <h2 class="section-title">Actions</h2>
+        <div class="control-group test-actions">
             <button aria-label="Run all tests" class="button button--primary test-button" data-test-mode="0"
                     disabled title="Run all suites except benchmarks" type="button">
                 Run all tests
@@ -42,10 +39,7 @@
                     disabled hidden title="Stop the current test" type="button">
                 Cancel test
             </button>
-            <button aria-label="Clear console" class="button button--secondary test-button" data-action="clear"
-                    title="Clear the log on this page" type="button">Clear console
-            </button>
-        </section>
+        </div>
         <section class="control-group" data-suite-buttons>
             <h2 class="section-title">Test suites</h2>
             <button class="button button--secondary test-button" data-action="retry" hidden type="button">
@@ -61,10 +55,12 @@
                 <span aria-hidden="true" class="run-spinner"></span>
                 <span data-run-status-text>Ready</span>
             </div>
-            <button aria-label="Auto-scroll" aria-pressed="true" class="button button--small console-button"
-                    data-action="auto-scroll"
-                    type="button">Auto-scroll: On
-            </button>
+            <div class="console-actions">
+                <button aria-label="Auto-scroll" aria-pressed="true" class="button button--small console-button"
+                        data-action="auto-scroll" type="button">Auto-scroll: On</button>
+                <button aria-label="Clear console" class="button button--small console-button" data-action="clear"
+                        title="Clear the log on this page" type="button">Clear</button>
+            </div>
         </header>
         <div aria-label="Test log" class="console-output" id="output" role="log" tabindex="0"></div>
     </section>

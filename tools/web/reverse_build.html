@@ -17,9 +17,7 @@
 <div aria-hidden="true" class="ambient-background"></div>
 
 <header class="test-header glass-panel">
-    <div class="test-heading">
-        <h1 class="test-title">Whalgebra Reverse build</h1>
-    </div>
+    <h1 class="test-title">Whalgebra <span>Reverse build</span></h1>
     <div class="test-header-actions">
         <div class="status-pill" data-state="loading" data-tool-status role="status">
             <span aria-hidden="true" class="status-dot"></span>
@@ -34,8 +32,6 @@
         <form class="tool-form" data-confirm-overwrite data-endpoint="/api/tools/reverse-build" data-tool-form>
             <section class="control-group">
                 <h2 class="section-title">Paths</h2>
-                <p class="field-hint" id="output-hint">Use <code>src</code> or a folder inside <code>src</code> or <code>tmp</code>.
-                    Overwriting replaces the entire output directory.</p>
                 <div class="field">
                     <label for="reverse-input">Input HTML file</label>
                     <input id="reverse-input" name="inputFile" pattern=".*\S.*" required type="text"
@@ -43,24 +39,27 @@
                 </div>
                 <div class="field">
                     <label for="reverse-output">Output directory</label>
-                    <input aria-describedby="output-hint" id="reverse-output" name="outputDir" pattern=".*\S.*" required
+                    <input aria-describedby="path-hint overwrite-hint" id="reverse-output" name="outputDir" pattern=".*\S.*" required
                            type="text" value="src">
+                    <p class="field-hint" id="path-hint">Allowed paths <code>src</code> · <code>src/…</code> · <code>tmp/…</code></p>
                 </div>
             </section>
             <section class="control-group">
                 <h2 class="section-title">Build options</h2>
                 <div class="form-options">
                     <label class="check-option"><input name="noDedent" type="checkbox">Keep indentation</label>
-                    <label class="check-option"><input checked name="force" type="checkbox">Overwrite without asking</label>
+                    <label class="check-option">
+                        <input aria-describedby="overwrite-hint" checked name="force" type="checkbox">Overwrite without asking
+                    </label>
                 </div>
             </section>
-            <section class="control-group">
-                <h2 class="section-title">Actions</h2>
+            <div class="form-actions">
+                <p class="overwrite-hint" id="overwrite-hint">Overwriting replaces the entire output directory.</p>
                 <button class="button button--primary test-button" disabled type="submit">Run reverse build</button>
                 <button class="button button--secondary test-button" data-action="retry" hidden type="button">
                     Reconnect
                 </button>
-            </section>
+            </div>
         </form>
     </aside>
 

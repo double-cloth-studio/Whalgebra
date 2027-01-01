@@ -17,9 +17,7 @@
 <div aria-hidden="true" class="ambient-background"></div>
 
 <header class="test-header glass-panel">
-    <div class="test-heading">
-        <h1 class="test-title">Whalgebra SVG compressor</h1>
-    </div>
+    <h1 class="test-title">Whalgebra <span>SVG compressor</span></h1>
     <div class="test-header-actions">
         <div class="status-pill" data-state="loading" data-tool-status role="status">
             <span aria-hidden="true" class="status-dot"></span>
@@ -34,30 +32,30 @@
         <form class="tool-form" data-endpoint="/api/tools/svg-compressor" data-tool-form>
             <section class="control-group">
                 <h2 class="section-title">Paths</h2>
-                <p class="field-hint" id="output-hint">Use separate folders inside <code>tmp</code>. A successful run replaces both output directories.
-                </p>
                 <div class="field">
                     <label for="svg-input">Input directory</label>
-                    <input id="svg-input" name="inputDir" pattern=".*\S.*" required type="text" value="tmp/input">
+                    <input aria-describedby="path-hint" id="svg-input" name="inputDir" pattern=".*\S.*" required
+                           type="text" value="tmp/input">
+                    <p class="field-hint" id="path-hint">Use separate folders under <code>tmp</code>.</p>
                 </div>
                 <div class="field">
                     <label for="svg-output">CSS output directory</label>
-                    <input aria-describedby="output-hint" id="svg-output" name="outputDir" pattern=".*\S.*" required
+                    <input aria-describedby="path-hint overwrite-hint" id="svg-output" name="outputDir" pattern=".*\S.*" required
                            type="text" value="tmp/output-css">
                 </div>
                 <div class="field">
                     <label for="svg-temp">Optimized SVG directory</label>
-                    <input aria-describedby="output-hint" id="svg-temp" name="tempDir" pattern=".*\S.*" required
+                    <input aria-describedby="path-hint overwrite-hint" id="svg-temp" name="tempDir" pattern=".*\S.*" required
                            type="text" value="tmp/output-svg">
                 </div>
             </section>
-            <section class="control-group">
-                <h2 class="section-title">Actions</h2>
+            <div class="form-actions">
+                <p class="overwrite-hint" id="overwrite-hint">A successful run replaces both output directories.</p>
                 <button class="button button--primary test-button" disabled type="submit">Generate CSS</button>
                 <button class="button button--secondary test-button" data-action="retry" hidden type="button">
                     Reconnect
                 </button>
-            </section>
+            </div>
         </form>
     </aside>
 

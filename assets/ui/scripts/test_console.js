@@ -156,7 +156,8 @@ WhalgebraUI.ready(() => {
                 button.type = "button";
                 button.className = "button button--secondary test-button";
                 button.dataset.testMode = suite.id;
-                button.textContent = `${suite.id}. ${suite.title}`;
+                button.appendChild(WhalgebraUI.createSpan(`${suite.id}. `, "suite-number"));
+                button.appendChild(WhalgebraUI.createSpan(suite.title));
                 button.title = suite.file ? `${suite.description} (${suite.file})` : suite.description;
                 button.addEventListener("click", () => runTest(button));
                 runButtons.push(button);
