@@ -44,7 +44,7 @@ Whalgebra 使用原生 HTML、CSS 和 JavaScript。浏览器负责计算。开�
 
 | 命令或入口 | 覆盖内容 |
 | --- | --- |
-| `node --test test/node/project_files.test.js` | 文档相对链接、标题锚点、外围页面资源、表单端点和 Pages 子路径下的发布入口 |
+| `node --test test/node/project_files.test.js` | 文档相对链接、标题锚点、截图引用、外围页面资源、表单端点、Pages 目录保护与子路径入口 |
 | `node --test test/node/server.test.js test/node/tool_ui.test.js` | 主页切换、下载与版本缺失、访问范围、工具请求和界面状态 |
 | `npm test` | 全部 Node 专项、清单中的计算用例和发行版一致性 |
 | [浏览器回归](../test/README.md#独立浏览器回归) | 真实 Worker、任务取消、字段导航、虚拟列表 |
@@ -60,7 +60,7 @@ Node 使用同步计算替身和独立的 Worker 脚本环境。浏览器中的�
 
 用 [`npm run build:pages`](../tools/README.md#生成-pages-站点) 在本地生成相同的静态文件。生成器从根目录的 `index.html` 中移除 `<!--#local-->` 与 `<!--/local-->` 之间的工作台内容，按 `src/index.html` 的版本标记填写网页版版本。保留相对链接，让整个目录可以挂载在 `/Whalgebra/` 下。
 
-站点包含发布主页、所需的样式、字体、图标、`src/` 和每个平台最新可用的安装包。构建时按[发布信息](../tools/README.md#版本与下载)选取安装包并填写版本，排除单文件版与其他发行文件。主页不加载本地脚本，不请求 `/api/releases` 或工具 API。即使访问 `#development` 也没有模式切换、测试页或开发工具。
+站点只包含发布主页及其静态资源、网页版入口及其引用的文件和各平台可用的安装包。[生成规则](../tools/README.md#生成-pages-站点)限定复制范围。主页不加载本地脚本，不请求 `/api/releases` 或工具 API。访问 `#development` 也没有模式切换、测试页或开发工具。
 
 | 工作流 | 触发条件 | 产物与检查 |
 | --- | --- | --- |

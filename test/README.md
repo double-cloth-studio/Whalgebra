@@ -43,7 +43,7 @@ Windows 下的目录边界与回滚测试依赖临时目录中的目录联接（
 - `reverse_build.test.js` 和 `svg_compressor.test.js` 直接运行 CLI 并检查路径、冲突、发布、失败回滚及生成内容。
 - `server.test.js` 覆盖本机与局域网、安装包选择、Git LFS 指针、下载类型、同源与路径限制、字体验证缓存、工具并发和 SVG 预览。
 - `distribution.test.js` 在系统临时目录重新生成部署文件并逐一比对。`project_files.test.js` 验证外围页面引用、表单 API 与文档相对链接和标题锚点。
-- `tool_ui.test.js` 使用轻量 DOM 替身检查主页地址切换、版本独立显示、发布信息缺失、请求超时、失败重连、重复提交、覆盖确认、设置保存与恢复和批量日志滚动。
+- `tool_ui.test.js` 使用轻量 DOM 替身检查主页切换与下载、表单响应和焦点、请求超时、失败重连、重复提交、覆盖确认、设置恢复、首帧前取消、JSON 分批展开与日志滚动。
 - [虚拟滚动专项](./node/virtual_scroll.test.js)在 vm 中运行发行版的 `PrintManager.printListRenderer`。用 20 px 固定行高和 100 px 视口检查 12,000,000 px 压缩阈值、200 万行数表的跳转与三列内容、窗口大小、负边距、近底部缓冲行裁剪和平滑滚动中断。帧时钟和 DOM 由 Node 模拟，真实样式对高度的影响见[浏览器巡检](#虚拟滚动压缩巡检)。
 - `test_runner.test.js` 覆盖清单读取失败后的重试、无效用例、配置恢复、同一计算核心的并发运行限制及步骤断言。
 - `worker_exec.test.js` 在独立的 vm 中运行发行版生成的 Worker 脚本，用微任务保证配置更新先于计算计时器执行。它与浏览器生命周期回归共用 [Worker 并发用例](./cases/test_worker_exec.json)，检查当前任务、后续任务和单次显式选项的计算精度、输出精度与复数显示模式。
@@ -74,9 +74,9 @@ Windows 下的目录边界与回滚测试依赖临时目录中的目录联接（
 
 | 状态或操作 | 行为 |
 | --- | --- |
-| 计算核心已连接 | 测试清单和计算核心均可用，测试按钮可操作 |
-| 运行全部测试集 | 按[清单](./cases/test_suites.json)执行第 1–8 组。第 9 组[性能基准](../docs/toolchain_and_testing.md#性能指标)和[独立浏览器回归](#独立浏览器回归)单独运行 |
-| 读取失败 | 清单与用例请求的超时为 15 秒。清单失败时提供重新加载按钮，成功的清单在页面内缓存 |
+| `Engine connected` | 测试清单和计算核心均可用，测试按钮可操作 |
+| `Run all tests` | 按[清单](./cases/test_suites.json)执行第 1–8 组。第 9 组[性能基准](../docs/toolchain_and_testing.md#性能指标)和[独立浏览器回归](#独立浏览器回归)单独运行 |
+| 读取失败 | 清单与用例请求的超时为 15 秒。清单失败时可用 `Reload test suites` 重载，成功的清单在页面内缓存 |
 | 取消 | 运行时焦点移到 `Cancel test`。等待首帧时也能取消。用例之间约每 8 ms 让出事件循环，Worker 取消和恢复完成后允许重新运行 |
 | 日志 | 自动滚动偏好保存在 `localStorage`，日志只在本页保留。新一轮开始时若已有超过 4,000 个日志节点，仅清理上一轮之前的记录 |
 | JSON 详情 | 用鼠标、`Enter` 或空格展开。每次最多显示 200 项，`Show more` 继续读取并聚焦首个新项。`[Circular]` 表示当前分支存在循环引用 |
@@ -172,7 +172,7 @@ test/
 }
 ```
 
-`description[0]` 用于日志定位，用例描述为非空英文字符串。配置也兼容 `config` 以及字段别名 `calcAcc`、`outputAcc`、`printMode`。**MathPlus 函数测试的单条 case 只读取嵌套配置**，其他计算分支支持单条顶层配置。
+`description[0]` 必须是非空字符串，控制台按原文显示。编写用例时使用英文说明。配置也兼容 `config` 以及字段别名 `calcAcc`、`outputAcc`、`printMode`。**MathPlus 函数测试的单条 case 只读取嵌套配置**，其他计算分支支持单条顶层配置。
 
 ## 表达式用例（1–3）
 

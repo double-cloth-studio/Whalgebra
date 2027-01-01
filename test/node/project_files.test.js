@@ -192,6 +192,27 @@ test("工作台、测试页和工具页的本地资源及表单端点可用", as
     }
 });
 
+function documentReferences(source) {
+    const markdown = source.replace(/```[\s\S]*?```/gu, "");
+    const headings = new Set(Array.from(markdown.matchAll(/^#+ (.+)$/gmu), ([, title]) =>
+        title.trim().toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, "").replaceAll(" ", "-")));
+    // 代码示例中的词元也可能形似链接。主页截图使用带宽度的 HTML 标签。
+    const prose = markdown.replace(/`[^`\n]*`/gu, "");
+    const links = new Set();
+    for (const [, link] of prose.matchAll(/\]\(((?:\.{1,2}\/|#)[^)]*)\)/gu)) links.add(link);
+    for (const [, image] of prose.matchAll(/<img\b[^>]*\bsrc=["'](\.{1,2}\/[^"']+)["']/giu)) links.add(image);
+    return {links, headings};
+}
+
+test("Documentation checks include HTML images and ignore links and headings in code", () => {
+    const {links, headings} = documentReferences([
+        "# A title", "<img src='./image.png' width='640'>", "[Top](#a-title)",
+        "`[inline](./fake)`", "```sh", "# Script comment", "[demo](./example)", "```"
+    ].join("\n"));
+    assert.deepEqual(links, new Set(["#a-title", "./image.png"]));
+    assert.deepEqual(headings, new Set(["a-title"]));
+});
+
 test("项目文档的相对链接和标题锚点有效", async () => {
     const files = ["README.md", "AGENTS.md", "tools/README.md", "test/README.md"];
     for (const name of await readdir(path.join(PROJECT_ROOT, "docs"))) {
@@ -199,23 +220,25 @@ test("项目文档的相对链接和标题锚点有效", async () => {
             files.push("docs/" + name);
         }
     }
+    const documents = new Map();
     for (const file of files) {
         const absolute = path.join(PROJECT_ROOT, file);
-        const source = await readFile(absolute, "utf8");
-        // 仅检查仓库文档使用的行内相对链接，跳过代码示例里的表达式。
-        const prose = source.replace(/```[\s\S]*?```|`[^`\n]*`/gu, "");
-        for (const [, link] of prose.matchAll(/\]\(((?:\.{1,2}\/|#)[^)]*)\)/gu)) {
-            const [relative, fragment] = decodeURIComponent(link).split("#");
+        documents.set(absolute, documentReferences(await readFile(absolute, "utf8")));
+    }
+    const checked = new Set();
+    for (const [absolute, {links}] of documents) {
+        for (const link of links) {
+            const [relative, fragment] = link.split("#").map(decodeURIComponent);
             const target = relative ? path.resolve(path.dirname(absolute), relative) : absolute;
-            const message = `${file} 中的链接无效：${link}`;
-            await access(target).catch((cause) => {
-                throw new Error(message, {cause});
-            });
-            if (fragment && target.endsWith(".md")) {
-                const markdown = await readFile(target, "utf8");
-                const ids = Array.from(markdown.matchAll(/^#+ (.+)$/gmu), ([, title]) =>
-                    title.trim().toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, "").replaceAll(" ", "-"));
-                assert.ok(ids.includes(fragment), message);
+            const message = `Broken link in ${path.relative(PROJECT_ROOT, absolute)}: ${link}`;
+            if (target.endsWith(".md")) {
+                assert.ok(documents.has(target), message);
+                if (fragment) assert.ok(documents.get(target).headings.has(fragment), message);
+            } else if (!checked.has(target)) {
+                await access(target).catch((cause) => {
+                    throw new Error(message, {cause});
+                });
+                checked.add(target);
             }
         }
     }

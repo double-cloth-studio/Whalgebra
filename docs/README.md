@@ -17,8 +17,9 @@
 | 本地运维、HTTP 接口与静态站点 | [常用命令](../README.md#常用命令) · [本地 HTTP 接口](../README.md#本地-http-接口) · [生成 Pages 站点](../tools/README.md#生成-pages-站点) · [部署范围](./toolchain_and_testing.md#部署范围) |
 | 启动时间、内存、传输量与计算基准 | [性能指标](./toolchain_and_testing.md#性能指标) |
 | 代码与提交规范 | [项目开发规范](../AGENTS.md) |
-| CLI 参数、路径限制与脚本集成 | [工具手册](../tools/README.md) · [在 Node 脚本中调用](../tools/README.md#在-node-脚本中调用) |
-| 失败日志、JSON 用例与真实 Worker | [测试手册](../test/README.md) · [独立浏览器回归](../test/README.md#独立浏览器回归) |
+| 工具参数、请求失败与目录恢复 | [工具 API 与错误码](../tools/README.md#web-工具-api) · [目录发布与并发](../tools/README.md#目录发布与并发) · [Node 脚本调用](../tools/README.md#在-node-脚本中调用) |
+| 测试控制台与真实 Worker | [运行与取消](../test/README.md#浏览器测试控制台) · [失败日志](../test/README.md#失败日志) · [独立浏览器回归](../test/README.md#独立浏览器回归) |
+| 编写与运行 JSON 用例 | [测试集清单](../test/README.md#测试集清单) · [配置与文件格式](../test/README.md#配置与文件格式) · [底层数值步骤](../test/README.md#底层数值步骤用例) |
 
 ## 选择计算入口
 
