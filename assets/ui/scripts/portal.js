@@ -54,19 +54,21 @@
             const installer = releases.installers?.[platform];
             const name = installer?.name;
             const suffix = platform === "windows" ? "-win-x64.exe" : ".apk";
-            if (typeof name !== "string" || !name.endsWith(suffix) || !/^whalgebra[-.\w]+$/u.test(name)) {
+            const match = typeof name === "string" && /^whalgebra(?:-(v\d+\.\d+\.\d+))?(-win-x64\.exe|\.apk)$/u.exec(name);
+            if (!match || match[2] !== suffix) {
                 continue;
             }
             link.href = "./dist/" + encodeURIComponent(name);
             link.download = name;
             link.removeAttribute("aria-disabled");
-            versions[platform] = installer.version;
+            // 下载地址由文件名决定，元数据与文件名不一致时不显示可能有误的版本。
+            versions[platform] = installer.version === match[1] ? installer.version : null;
         }
         for (const label of document.querySelectorAll("[data-version]")) {
             const key = label.dataset.version;
             if (Object.hasOwn(versions, key)) {
                 const version = versions[key];
-                label.textContent = typeof version === "string" && version ? version + " · " : "";
+                label.textContent = typeof version === "string" && /^v\d+\.\d+\.\d+$/u.test(version) ? version + " · " : "";
             }
         }
     }

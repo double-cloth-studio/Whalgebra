@@ -208,7 +208,8 @@ test("Unavailable release data keeps the web app and disables downloads without 
 });
 
 test("Malformed installer metadata cannot enable downloads or hide the unavailable label", async () => {
-    for (const name of [null, {}, "../other.apk", "whalgebra.apk", ""]) {
+    for (const name of [null, {}, "../other.apk", "whalgebra.apk", "", "whalgebra-debug-win-x64.exe",
+        "whalgebra-v2.0-win-x64.exe", "whalgebra.exe-win-x64.exe"]) {
         const {versions, downloads} = createPortal({
             fetch: async () => Response.json({ok: true, installers: {
                 windows: {name, version: "v2.0.0"}, android: {name: "whalgebra.apk", version: null}
@@ -219,6 +220,18 @@ test("Malformed installer metadata cannot enable downloads or hide the unavailab
         assert.equal(versions[2].textContent, "Unavailable · ");
         assert.equal(downloads[1].href, "./dist/whalgebra.apk");
     }
+});
+
+test("An unconfirmed version leaves the platform label blank without blocking a valid filename", async () => {
+    const {downloads, versions} = createPortal({
+        fetch: async () => Response.json({ok: true, standalone: "unknown", web: "v2.0.0-preview", installers: {
+            windows: {name: "whalgebra-v2.1.0-win-x64.exe", version: "v2.0.0"},
+            android: {name: "whalgebra.apk", version: "v2.0.0"}
+        }})
+    });
+    await setImmediate();
+    assert.deepEqual(downloads.map(link => link.href), ["./dist/whalgebra-v2.1.0-win-x64.exe", "./dist/whalgebra.apk"]);
+    assert.deepEqual(versions.map(label => label.textContent), ["", "", "", ""]);
 });
 
 test("A failed status probe can recover on return to development without duplicate requests", async () => {
