@@ -1,5 +1,6 @@
+import {isUtf8} from "node:buffer";
 import {lstatSync, realpathSync, renameSync} from "node:fs";
-import {mkdir, mkdtemp, rm} from "node:fs/promises";
+import {mkdir, mkdtemp, readFile, rm} from "node:fs/promises";
 import {EOL} from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -14,6 +15,15 @@ export function isEntryPoint(meta) {
 
 export function nativeNewlines(content) {
     return content.replace(/\r\n?|\n/gu, EOL);
+}
+
+export async function readUtf8File(file) {
+    // 拒绝解码时会产生替换字符的字节序列，保留原文件的 BOM 和换行。
+    const bytes = await readFile(file);
+    if (!isUtf8(bytes)) {
+        throw Object.assign(new Error(`Invalid UTF-8 input: ${file}`), {code: "INVALID_INPUT_FILE"});
+    }
+    return bytes.toString("utf8");
 }
 
 export function isPortableFilename(name) {
@@ -47,7 +57,7 @@ export function resolveProjectPath(value, fallback) {
     const fallbackPath = path.relative(PROJECT_ROOT, fallback);
     const resolvedPath = path.resolve(PROJECT_ROOT, value || fallbackPath);
     if (!isSameOrAncestor(PROJECT_ROOT, resolvedPath)) {
-        const error = new Error("工具路径必须位于项目目录内。");
+        const error = new Error("Tool paths must stay inside the project.");
         error.code = "PATH_OUTSIDE_PROJECT";
         throw error;
     }
@@ -65,7 +75,7 @@ export function assertSafeOutputPaths(outputPaths, {
     message = "Output must not replace protected paths or overlap read-only inputs."
 } = {}) {
     if (outputPaths.some((value) => typeof value !== "string" || !value.trim())) {
-        throw Object.assign(new Error("输出目录必须是非空路径。"), {code: "INVALID_ARGUMENT"});
+        throw Object.assign(new Error("Output directories must be non-empty paths."), {code: "INVALID_ARGUMENT"});
     }
     const resolvedOutputs = outputPaths.map((outputPath) => path.resolve(outputPath));
     for (const resolve of [path.resolve, resolvePhysicalPath]) {
@@ -93,7 +103,7 @@ export function assertSafeOutputPaths(outputPaths, {
 function inspectDirectory(target) {
     const entry = lstatSync(target, {bigint: true, throwIfNoEntry: false});
     if (entry && !entry.isDirectory()) {
-        const error = new Error(`输出路径不是普通目录: ${target}`);
+        const error = new Error(`Expected a regular output directory: ${target}`);
         error.code = "INVALID_OUTPUT_DIRECTORY";
         throw error;
     }
@@ -107,11 +117,11 @@ function publishDirectories(stages) {
             const {requested, target, original} = stage;
             const current = inspectDirectory(requested);
             if (path.relative(target, resolvePhysicalPath(requested)) !== "") {
-                throw Object.assign(new Error("构建期间输出目录的实际位置发生变化。"), {code: "UNSAFE_OUTPUT"});
+                throw Object.assign(new Error("The physical output path changed during the build."), {code: "UNSAFE_OUTPUT"});
             }
             // force 只授权覆盖构建开始时的目录。其他进程新建或换入的目录须保留。
             if (current?.dev !== original?.dev || current?.ino !== original?.ino || current?.mtimeNs !== original?.mtimeNs) {
-                throw Object.assign(new Error("构建期间输出目录发生变化，请检查后重试。"), {code: "OUTPUT_BUSY"});
+                throw Object.assign(new Error("The output changed during the build. Inspect it before trying again."), {code: "OUTPUT_BUSY"});
             }
             if (current) {
                 renameSync(target, stage.backup);
@@ -137,7 +147,7 @@ function publishDirectories(stages) {
         }
         if (errors.length > 1) {
             const paths = stages.filter((stage) => stage.keepWorkspace).map((stage) => stage.workspace);
-            throw new AggregateError(errors, `发布失败且无法完整恢复。请检查备份目录: ${paths.join("、")}`);
+            throw new AggregateError(errors, `Publishing and recovery failed. Inspect the backups in ${paths.join(", ")}`);
         }
         throw publishError;
     }
@@ -165,14 +175,14 @@ export async function withStagedDirectories(outputPaths, {
     for (const active of activeBuilds) {
         if (active.outputs.some((output) => current.outputs.some((other) => overlaps(output, other)))
             || conflictsWithInputs(active.outputs, current) || conflictsWithInputs(current.outputs, active)) {
-            throw Object.assign(new Error("目录正在被其他构建使用，请待其完成后重试。"), {code: "OUTPUT_BUSY"});
+            throw Object.assign(new Error("Another build is using this directory."), {code: "OUTPUT_BUSY"});
         }
     }
     // 忙碌优先于覆盖确认，避免将其他任务正在替换的目录作为可覆盖目标。
     for (const destination of destinations) {
         destination.original = inspectDirectory(destination.requested);
         if (destination.original && force !== true) {
-            const error = new Error(`目标文件夹已存在: ${destination.requested}`);
+            const error = new Error(`Output directory already exists: ${destination.requested}`);
             error.code = "OUTPUT_EXISTS";
             throw error;
         }
@@ -206,7 +216,7 @@ export async function withStagedDirectories(outputPaths, {
                     continue;
                 }
                 await rm(stage.workspace, {recursive: true, force: true}).catch((error) => {
-                    logger(`无法清理构建临时目录 ${stage.workspace}: ${error.message}`);
+                    logger(`[WARN] Could not remove build directory ${stage.workspace}: ${error.message}`);
                 });
             }
         } finally {

@@ -212,6 +212,21 @@ test("拆分时区分属性、注释与原文元素，保留显式缩进和可�
     assert.equal((await readFile(path.join(outputDir, "js", "a#b.js"), "utf8")).replaceAll("\r\n", "\n"), script);
 });
 
+test("Blank, truncated UTF-8 and LFS placeholder inputs cannot replace a working build", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const inputFile = path.join(directory, "input.html");
+    const outputDir = path.join(directory, "out");
+    await mkdir(outputDir);
+    const previous = path.join(outputDir, "index.html");
+    await writeFile(previous, "keep");
+    for (const source of ["", " \t\r\n", Buffer.from([60, 0xe2, 0x82]), "version https://git-lfs.github.com/spec/v1\n"]) {
+        await writeFile(inputFile, source);
+        await assert.rejects(reverseBuild({inputFile, outputDir, force: true, logger() {}}), {code: "INVALID_INPUT_FILE"});
+        assert.equal(await readFile(previous, "utf8"), "keep");
+        assert.deepEqual((await readdir(directory)).sort(), ["input.html", "out"]);
+    }
+});
+
 test("逆向构建识别以双点开头的普通子目录，并保护现有的普通文件", async (t) => {
     const directory = await temporaryDirectory(t);
     const nested = path.join(directory, "..data");

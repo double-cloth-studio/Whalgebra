@@ -1,7 +1,7 @@
-import {copyFile, mkdir, readFile, realpath, stat, writeFile} from "node:fs/promises";
+import {copyFile, mkdir, realpath, stat, writeFile} from "node:fs/promises";
 import path from "node:path";
 import {readReleases} from "../server/releases.js";
-import {isEntryPoint, isPortableFilename, PROJECT_ROOT, withStagedDirectories} from "../shared/filesystem.js";
+import {isEntryPoint, isPortableFilename, PROJECT_ROOT, readUtf8File, withStagedDirectories} from "../shared/filesystem.js";
 import {PAGES_CONFIG, PORTAL_ASSETS} from "../shared/tool_config.js";
 
 const readOnlyDirectories = ["src", "assets", "dist"].map((name) => path.join(PROJECT_ROOT, name));
@@ -52,8 +52,10 @@ function appFiles(html) {
 
 export async function buildPages({outputDir = PAGES_CONFIG.outputDir, force = false} = {}) {
     await withStagedDirectories([outputDir], {force, readOnlyDirectories}, async ([stage]) => {
-        const template = await readFile(await sourceFile("index.html"), "utf8");
-        const app = await readFile(await sourceFile("src/index.html"), "utf8");
+        const template = await readUtf8File(await sourceFile("index.html"));
+        const app = await readUtf8File(await sourceFile("src/index.html"));
+        if (!template.includes("data-download=")) throw invalidResource("index.html");
+        if (!app.trim()) throw invalidResource("src/index.html");
         const releases = await readReleases(PROJECT_ROOT, {releaseOnly: true});
         const html = renderPortal(template, releases);
         const downloads = Object.values(releases.installers).map(({name}) => `dist/${name}`);

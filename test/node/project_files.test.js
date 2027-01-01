@@ -152,6 +152,10 @@ test("Pages includes only referenced app resources and preserves a site on redir
     await assert.rejects(buildPages({outputDir, force: true}), {code: "INVALID_PAGE_RESOURCE"});
     await writeFile(path.join(root, "src/index.html"), '<script src="./js/..%2Fother/app.js"></script>');
     await assert.rejects(buildPages({outputDir, force: true}), {code: "INVALID_PAGE_RESOURCE"});
+    await writeFile(path.join(root, "src/index.html"), " ");
+    await assert.rejects(buildPages({outputDir, force: true}), {code: "INVALID_PAGE_RESOURCE"});
+    await writeFile(path.join(root, "src/index.html"), Buffer.from([0xff]));
+    await assert.rejects(buildPages({outputDir, force: true}), {code: "INVALID_INPUT_FILE"});
     assert.equal(await readFile(path.join(outputDir, "index.html"), "utf8"), html);
 });
 

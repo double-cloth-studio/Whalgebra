@@ -131,6 +131,8 @@ npm start -- --release --dir tmp/pages
 
 ## 逆向构建
 
+输入须为非空的 UTF-8 文本。空白文件、Git LFS 指针和损坏的 UTF-8 会触发 `INVALID_INPUT_FILE`，不会替换已有目录。
+
 从 `dist/Whalgebra.html` 提取非空的内联 CSS 和 JavaScript，保留代码注释并改写引用，默认输出到 `src/`。带 `src` 属性的脚本（含 `src=""`）、数据脚本和非 CSS 的 `style` 标签保留原样。工具优先按可用的标签 `id` 命名，否则使用内容摘要，重名时追加序号。
 
 ```powershell
@@ -159,7 +161,7 @@ npm run compress-svg
 npm run compress-svg -- --input tmp/input --output tmp/output-css --temp tmp/output-svg
 ```
 
-工具使用内置 [SVGO 4.1.0](https://github.com/svg/svgo/releases/tag/v4.1.0)，只处理输入目录直属的 `.svg` 普通文件。每个成功文件的 Base64 规则按顺序写入暂存 CSS。仅处理可信素材。压缩不会完整移除 SVG 的主动内容，详见[上游安全说明](https://github.com/svg/svgo/security/advisories/GHSA-w27v-7q3p-w38r)。
+工具使用内置 [SVGO 4.1.0](https://github.com/svg/svgo/releases/tag/v4.1.0)，只处理输入目录直属的 `.svg` 普通文件。损坏的 UTF-8 计为单个文件失败。成功文件的 Base64 规则按顺序分批写入暂存 CSS。仅处理可信素材。压缩不会完整移除 SVG 的主动内容，详见[上游安全说明](https://github.com/svg/svgo/security/advisories/GHSA-w27v-7q3p-w38r)。
 
 | 参数 | 默认值 | 用途 |
 | --- | --- | --- |

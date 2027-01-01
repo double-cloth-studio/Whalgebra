@@ -18,7 +18,7 @@ test("SVG CLI 使用自定义路径，不允许替换当前工作目录", async 
     ], {cwd, encoding: "utf8", timeout: 10_000});
     const unsafe = run(".");
     assert.equal(unsafe.status, 1);
-    assert.match(unsafe.stderr, /当前工作目录/u);
+    assert.match(unsafe.stderr, /current working directory/u);
     const valid = run("../css");
     assert.equal(valid.status, 0, valid.error?.message ?? valid.stderr);
     assert.match(await readFile(path.join(directory, "css", "icons.css"), "utf8"), /\._test_/u);
@@ -133,8 +133,33 @@ test("混合输入只统计成功项，并为同名 CSS 选择器分配稳定后
     assert.ok(svg.includes(`id="${referenced}"`));
     const css = await readFile(result.outputFile, "utf8");
     assert.deepEqual([...css.matchAll(/^(\.[\w-]+) \{/gmu)].map((match) => match[1]), ["._a_b_", "._a_b_2_"]);
-    await assert.rejects(compressSvg({...options, outputCssName: "../escape.css"}), /单个文件名/u);
+    await assert.rejects(compressSvg({...options, outputCssName: "../escape.css"}), /a single filename/u);
     assert.equal(await readFile(result.outputFile, "utf8"), css);
+});
+
+test("SVG processing rejects invalid UTF-8 and preserves selector order across CSS batches", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const inputDir = path.join(directory, "icons");
+    const outputDir = path.join(directory, "css");
+    const tempDir = path.join(directory, "svg");
+    await mkdir(inputDir);
+    const options = {inputDir, outputDir, tempDir, logger() {}};
+    await writeFile(path.join(inputDir, "broken.svg"), Buffer.concat([
+        Buffer.from("<svg><text>"), Buffer.from([0xff]), Buffer.from("</text></svg>")
+    ]));
+    await assert.rejects(compressSvg(options), {code: "NO_VALID_SVG"});
+    const files = ["a b.svg", "a b_2.svg", "a+b.svg", "a-b.svg", "a_b.svg"];
+    for (const name of files) {
+        await writeFile(path.join(inputDir, name), `<svg><text>${name}${"X".repeat(12000)}</text></svg>`);
+    }
+    const result = await compressSvg(options);
+    assert.equal(result.successCount, files.length);
+    const css = await readFile(result.outputFile, "utf8");
+    const rules = [...css.matchAll(/\._([\w-]+)_ \{[^}]*base64,([^)]+)/gu)];
+    assert.deepEqual(rules.map((match) => match[1]), ["a_b", "a_b_2", "a_b_3", "a-b", "a_b_4"]);
+    for (const [index, name] of files.entries()) {
+        assert.equal(Buffer.from(rules[index][2], "base64").toString(), await readFile(path.join(tempDir, name), "utf8"));
+    }
 });
 
 test("SVG 工具检查路径别名所指向的实际输入与输出目录", async (t) => {

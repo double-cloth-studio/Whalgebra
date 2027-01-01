@@ -1,10 +1,10 @@
 import {createHash} from "node:crypto";
 import {existsSync} from "node:fs";
-import {mkdir, readFile, stat, writeFile} from "node:fs/promises";
+import {mkdir, stat, writeFile} from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import readline from "node:readline/promises";
-import {assertSafeOutputPaths, isEntryPoint, isPortableFilename, nativeNewlines, PROJECT_ROOT, withStagedDirectories} from "../shared/filesystem.js";
+import {assertSafeOutputPaths, isEntryPoint, isPortableFilename, nativeNewlines, PROJECT_ROOT, readUtf8File, withStagedDirectories} from "../shared/filesystem.js";
 import {REVERSE_CONFIG as GLOBAL_CONFIG} from "../shared/tool_config.js";
 
 export {GLOBAL_CONFIG, PROJECT_ROOT};
@@ -15,6 +15,11 @@ export function calculateHash(content) {
 
 export function dedent(content) {
     const normalized = content.replace(/\r\n?/gu, "\n");
+    // 首个非空行顶格时不可能有公共缩进，避免为大段脚本分配整份行数组。
+    const first = normalized.search(/\S/u);
+    if (first <= 0 || normalized[first - 1] === "\n") {
+        return normalized;
+    }
     const lines = normalized.split("\n");
     let prefix;
     for (const line of lines) {
@@ -33,9 +38,6 @@ export function dedent(content) {
         if (!prefix) {
             return normalized;
         }
-    }
-    if (!prefix) {
-        return normalized;
     }
     return lines.map((line) => line.startsWith(prefix) ? line.slice(prefix.length) : line).join("\n");
 }
@@ -139,7 +141,7 @@ async function extractInlineAssets(html, stagedPath, noDedent, logger) {
             result += `<script${cleanAttributes}${separator} src="${relativePath}"></script>`;
             counts.jsCount += 1;
         }
-        logger(`  [${extension.slice(1).toUpperCase()}] 已提取 ${directory}/${savedName}`);
+        logger(`  [${extension.slice(1).toUpperCase()}] Extracted ${directory}/${savedName}`);
     }
     return {html: result + html.slice(cursor), ...counts};
 }
@@ -152,10 +154,10 @@ export async function reverseBuild({
                                        logger = console.log
                                    } = {}) {
     if (typeof force !== "boolean" || typeof noDedent !== "boolean") {
-        throw Object.assign(new Error("force 和 noDedent 必须是布尔值。"), {code: "INVALID_ARGUMENT"});
+        throw Object.assign(new Error("force and noDedent must be booleans."), {code: "INVALID_ARGUMENT"});
     }
     if (typeof inputFile !== "string" || !inputFile.trim()) {
-        throw Object.assign(new Error("输入文件必须是非空路径。"), {code: "INVALID_ARGUMENT"});
+        throw Object.assign(new Error("Input file must be a non-empty path."), {code: "INVALID_ARGUMENT"});
     }
     const inputPath = path.resolve(inputFile);
 
@@ -166,12 +168,12 @@ export async function reverseBuild({
         throw error;
     });
     if (!inputStat) {
-        const error = new Error(`找不到输入文件: ${inputPath}`);
+        const error = new Error(`Input file not found: ${inputPath}`);
         error.code = "INPUT_NOT_FOUND";
         throw error;
     }
     if (!inputStat.isFile()) {
-        const error = new Error(`输入路径不是普通文件: ${inputPath}`);
+        const error = new Error(`Expected a regular input file: ${inputPath}`);
         error.code = "INVALID_INPUT_FILE";
         throw error;
     }
@@ -182,7 +184,10 @@ export async function reverseBuild({
 
     const outputHtmlPath = path.join(outputPath, "index.html");
     const {cssCount, jsCount} = await withStagedDirectories([outputPath], {force, logger, inputPath}, async ([stagedPath]) => {
-        const source = await readFile(inputPath, GLOBAL_CONFIG.ENCODING);
+        const source = await readUtf8File(inputPath);
+        if (!/\S/u.test(source) || source.trimStart().startsWith("version https://git-lfs.github.com/spec/")) {
+            throw Object.assign(new Error(`Expected a non-empty HTML file: ${inputPath}`), {code: "INVALID_INPUT_FILE"});
+        }
         await mkdir(path.join(stagedPath, GLOBAL_CONFIG.CSS_DIR_NAME));
         await mkdir(path.join(stagedPath, GLOBAL_CONFIG.JS_DIR_NAME));
         const result = await extractInlineAssets(source, stagedPath, noDedent, logger);
@@ -207,19 +212,18 @@ export async function reverseBuild({
 }
 
 function printHelp() {
-    console.log(`将 HTML 文件中的内联 CSS (<style>) 和 JS (<script>) 提取为独立文件。
-自动更新 HTML 中的引用链接，并生成输出文件夹。
+    console.log(`Extract inline CSS and JavaScript from an HTML file and update its references.
 
-用法:
-  node tools/cli/reverse_build.js [input_file] [选项]
+Usage:
+  node tools/cli/reverse_build.js [input_file] [options]
 
-选项:
-  -o, --out <PATH>  指定输出文件夹
-  --no-dedent       禁用智能去缩进
-  -f, --force       构建成功后替换目标文件夹，跳过确认提示
-  -h, --help        显示帮助
+Options:
+  -o, --out <PATH>  Select an output directory
+  --no-dedent       Preserve indentation and surrounding whitespace
+  -f, --force       Replace the output after a successful build without prompting
+  -h, --help        Show help
 
-默认配置:
+Defaults:
   Input File: dist/Whalgebra.html
   Output Dir: src`);
 }
@@ -239,16 +243,16 @@ function parseArguments(argv) {
         } else if (argument === "-o" || argument === "--out") {
             index += 1;
             if (!argv[index]?.trim() || argv[index].startsWith("-")) {
-                throw new Error(`${argument} 缺少路径参数。`);
+                throw new Error(`Missing path for ${argument}.`);
             }
             result.outputDir = path.resolve(argv[index]);
         } else if (argument.startsWith("-")) {
-            throw new Error(`未知参数: ${argument}`);
+            throw new Error(`Unknown argument: ${argument}`);
         } else if (!hasInput) {
             result.inputFile = path.resolve(argument);
             hasInput = true;
         } else {
-            throw new Error(`多余参数: ${argument}`);
+            throw new Error(`Unexpected argument: ${argument}`);
         }
     }
     return result;
@@ -264,9 +268,9 @@ async function runCli() {
     if (existsSync(options.outputDir) && !options.force) {
         const prompt = readline.createInterface({input: process.stdin, output: process.stdout});
         try {
-            const answer = await prompt.question(`\n[Warning] 目标文件夹已存在: ${options.outputDir}\n是否在构建成功后替换该目录? [y/N]: `);
+            const answer = await prompt.question(`\n[Warning] Output directory already exists: ${options.outputDir}\nReplace the entire directory after a successful build? [y/N]: `);
             if (answer.trim().toLowerCase() !== "y") {
-                console.log("操作已取消。");
+                console.log("Build cancelled.");
                 return;
             }
             options.force = true;
