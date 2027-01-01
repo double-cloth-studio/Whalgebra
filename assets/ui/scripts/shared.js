@@ -63,23 +63,36 @@
                 throw signal.reason;
             }
             if (signal.aborted || !response || cause?.name !== "SyntaxError") {
-                const message = signal.aborted ? "工具服务响应超时。" : "无法连接工具服务或读取响应。";
+                const message = signal.aborted ? "The tool request timed out." : "Could not connect to the service or read its response.";
                 const error = new Error(message, {cause});
                 error.code = signal.aborted ? "TIMEOUT" : "NETWORK_ERROR";
                 throw error;
             }
         }
-        const hasToolResult = body?.result && typeof body.result === "object" && !Array.isArray(body.result)
-            && Array.isArray(body.logs);
-        if (!response.ok || body?.ok !== true || (isTool && !hasToolResult)) {
-            const fallback = response.ok ? "工具 API 返回了无效响应。" : `请求失败：HTTP ${response.status}`;
+        if (!response.ok || body?.ok !== true || (isTool && !validToolResult(url, body))) {
+            const fallback = response.ok ? "Invalid response from the tools API." : `Request failed with HTTP ${response.status}`;
             const error = new Error(typeof body?.error === "string" ? body.error : fallback);
             error.status = response.status;
             error.code = body?.ok === false ? body.code : "INVALID_RESPONSE";
-            error.logs = Array.isArray(body?.logs) ? body.logs : [];
+            error.logs = Array.isArray(body?.logs) ? body.logs.filter((line) => typeof line === "string") : [];
             throw error;
         }
         return body;
+    }
+
+    function validToolResult(url, {result, logs}) {
+        if (!result || typeof result !== "object" || Array.isArray(result)
+            || !Array.isArray(logs) || !logs.every((line) => typeof line === "string")) {
+            return false;
+        }
+        const count = (value) => Number.isSafeInteger(value) && value >= 0;
+        if (url === "/api/tools/reverse-build") {
+            return count(result.cssCount) && count(result.jsCount);
+        }
+        if (url === "/api/tools/svg-compressor") {
+            return count(result.totalFiles) && count(result.successCount) && result.successCount <= result.totalFiles;
+        }
+        return true;
     }
 
     window.WhalgebraUI = {ready, setStatus, requestJson, createSpan, readSetting, saveSetting};

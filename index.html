@@ -72,10 +72,10 @@
             <p class="brand-kicker" data-panel="development" hidden>Local Algebra Engine</p>
             <!--/local-->
             <p class="brand-kicker" data-panel="release">High-precision calculator</p>
-            <h1 class="page-title" id="portal-title">WHALGEBRA<!--#local--><span data-panel="development" hidden lang="zh-CN"><br/>控制面板</span><!--/local--></h1>
+            <h1 class="page-title" id="portal-title">WHALGEBRA<!--#local--><span data-panel="development" hidden><br/>Workspace</span><!--/local--></h1>
             <!--#local-->
-            <p class="page-subtitle" data-panel="development" hidden lang="zh-CN">
-                页面集成了当前发行版、测试控制台与资源处理工具，为离线计算、本地验证和发布提供统一的工作入口</p>
+            <p class="page-subtitle" data-panel="development" hidden>
+                Open the offline calculator, run tests or prepare files for release.</p>
             <div class="portal-cta-row" data-panel="development" hidden>
                 <span class="portal-caption">Vanilla JS · Offline Ready · Precision Control</span>
             </div>
@@ -110,22 +110,22 @@
     </section>
 
     <!--#local-->
-    <section aria-labelledby="tools-title" class="portal-tools" data-panel="development" hidden lang="zh-CN">
+    <section aria-labelledby="tools-title" class="portal-tools" data-panel="development" hidden>
         <div class="portal-section-head">
             <p class="brand-kicker">Workspace tools</p>
-            <h2 id="tools-title">项目入口</h2>
+            <h2 id="tools-title">Quick access</h2>
         </div>
         <aside class="notice portal-notice only-file">
-            <strong>启动本地服务后即可使用测试与开发工具</strong>
-            请在项目根目录运行 <code>npm start</code>，再打开终端显示的地址。
+            <strong>Start the local server to use tests and build tools.</strong>
+            Run <code>npm start</code> in the project root and open the address shown in the terminal.
         </aside>
-        <nav aria-label="项目入口" class="portal-actions">
+        <nav aria-labelledby="tools-title" class="portal-actions">
             <a class="portal-action portal-action--primary" href="./dist/Whalgebra.html" rel="noopener" target="_blank">
                 <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path d="M13 3 4 14h7v7l9-11h-7V3Z" stroke-linecap="round" stroke-linejoin="round"
                           stroke-width="2.2"></path>
                 </svg>
-                <span><strong>当前发行版</strong><small>打开 dist/Whalgebra.html</small></span>
+                <span><strong>Standalone</strong><small>Open dist/Whalgebra.html</small></span>
             </a>
 
             <a class="portal-action" data-server-only href="./test/web/index.html" rel="noopener" target="_blank">
@@ -133,7 +133,7 @@
                     <path d="m10 20 4-16m4 4 4 4-4 4M6 16l-4-4 4-4" stroke-linecap="round" stroke-linejoin="round"
                           stroke-width="2"></path>
                 </svg>
-                <span><strong>测试控制台</strong><small>运行计算核心测试</small></span>
+                <span><strong>Test console</strong><small>Run engine tests</small></span>
             </a>
 
             <a class="portal-action" data-server-only="tool" href="./tools/web/reverse_build.html"
@@ -142,7 +142,7 @@
                     <path d="M4 7h16M7 4v6m10-6v6M5 12h14v8H5z" stroke-linecap="round" stroke-linejoin="round"
                           stroke-width="2"></path>
                 </svg>
-                <span><strong>逆向构建</strong><small>拆分单文件应用</small></span>
+                <span><strong>Reverse build</strong><small>Split the HTML file</small></span>
             </a>
 
             <a class="portal-action" data-server-only="tool" href="./tools/web/svg_compressor.html"
@@ -151,7 +151,7 @@
                     <path d="m4 17 4-4 4 4 8-8m-6 0h6v6" stroke-linecap="round" stroke-linejoin="round"
                           stroke-width="2"></path>
                 </svg>
-                <span><strong>SVG 压缩</strong><small>优化资源并生成 CSS</small></span>
+                <span><strong>SVG compressor</strong><small>Optimize icons for CSS</small></span>
             </a>
         </nav>
     </section>

@@ -198,6 +198,10 @@ body.environment-file .portal-shell {
     max-width: 12ch;
 }
 
+.page-title [data-panel="development"] {
+    color: var(--color-primary);
+}
+
 .portal-copy .page-subtitle {
     font-size: clamp(1rem, 1.6vw, 1.12rem);
     max-width: 54ch;

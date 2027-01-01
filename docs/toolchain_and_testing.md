@@ -29,7 +29,7 @@ Whalgebra 使用原生 HTML、CSS 和 JavaScript。浏览器负责计算。开�
 
 ### 单文件与拆分源码
 
-[逆向构建](../tools/README.md#逆向构建)的输入为 `dist/Whalgebra.html`，输出包含 `index.html`、`.nojekyll`、`css/` 和 `js/`。默认目标 `src/` 在覆盖时会**整体替换**。CLI 默认要求确认，Web 表单默认勾选直接覆盖。使用专用输出目录的命令为 `npm run reverse-build -- --out tmp/reverse-preview`，本机预览地址为 `/tmp/reverse-preview/`。
+[逆向构建](../tools/README.md#逆向构建)的输入为 `dist/Whalgebra.html`，输出包含 `index.html`、`.nojekyll`、`css/` 和 `js/`。默认目标 `src/` 在覆盖时会**整体替换**。CLI 默认要求确认，Web 表单默认勾选 `Overwrite without asking`。使用专用输出目录的命令为 `npm run reverse-build -- --out tmp/reverse-preview`，本机预览地址为 `/tmp/reverse-preview/`。
 
 `npm run test:dist` 的输出位于系统临时目录。它核对文件清单、入口引用及逐文件 SHA-256，不写入交付目录。
 

@@ -17,18 +17,21 @@
             document.body.classList.add("environment-file");
             disableLinks("[data-server-only]");
             setStatus(status, "warning", "Local file preview");
-            return;
+            return true;
         }
+        setStatus(status, "loading", "Checking local service…");
         try {
             await requestJson("/api/tools/status");
             setStatus(status, "ready", "Local tools connected");
+            return true;
         } catch (error) {
             if (error.code === "TOOLS_DISABLED_IN_LAN") {
                 disableLinks("[data-server-only=tool]");
                 setStatus(status, "warning", "LAN preview · Build tools disabled");
-                return;
+                return true;
             }
             setStatus(status, "warning", "Tool API unavailable");
+            return false;
         }
     }
 
@@ -45,20 +48,25 @@
     }
 
     function updateReleases(releases) {
+        const versions = {standalone: releases.standalone, web: releases.web};
         for (const link of document.querySelectorAll("[data-download]")) {
-            const installer = releases.installers?.[link.dataset.download];
-            if (installer?.name) {
-                link.href = "./dist/" + encodeURIComponent(installer.name);
-                link.download = installer.name;
-                link.removeAttribute("aria-disabled");
+            const platform = link.dataset.download;
+            const installer = releases.installers?.[platform];
+            const name = installer?.name;
+            const suffix = platform === "windows" ? "-win-x64.exe" : ".apk";
+            if (typeof name !== "string" || !name.endsWith(suffix) || !/^whalgebra[-.\w]+$/u.test(name)) {
+                continue;
             }
+            link.href = "./dist/" + encodeURIComponent(name);
+            link.download = name;
+            link.removeAttribute("aria-disabled");
+            versions[platform] = installer.version;
         }
         for (const label of document.querySelectorAll("[data-version]")) {
             const key = label.dataset.version;
-            const installer = releases.installers?.[key];
-            const version = installer ? installer.version : releases[key];
-            if (installer?.name || typeof version === "string") {
-                label.textContent = version ? version + " · " : "";
+            if (Object.hasOwn(versions, key)) {
+                const version = versions[key];
+                label.textContent = typeof version === "string" && version ? version + " · " : "";
             }
         }
     }
@@ -88,10 +96,10 @@
             document.title = release ? "Release | Whalgebra" : "Development | Whalgebra";
             brand.href = document.querySelector(`[data-panel="${mode}"] .portal-action--primary`).href;
 
-            // 仅首次进入开发模式时探测服务，发布入口不依赖工具 API。
+            // 只在进入开发模式时探测。连接失败后允许再次进入时重查，避免并发探测。
             if (!release && !serviceChecked) {
                 serviceChecked = true;
-                updateServiceStatus();
+                updateServiceStatus().then((checked) => serviceChecked = checked);
             }
         }
 

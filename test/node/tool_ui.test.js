@@ -30,7 +30,7 @@ function readApiResponse(response, options) {
 test("工具页面仅将明确的 API 成功响应视为已连接", async () => {
     assert.deepEqual(await readApiResponse(Response.json({ok: true})), {ok: true});
     for (const body of ["<html></html>", "null", "{}", '{"ok":"true"}']) {
-        await assert.rejects(readApiResponse(new Response(body)), /无效响应/u);
+        await assert.rejects(readApiResponse(new Response(body)), /Invalid response from the tools API/u);
     }
 });
 
@@ -47,7 +47,7 @@ test("工具页面保留覆盖冲突的错误码及日志，普通 HTTP 错误�
 test("工具执行必须收到结果对象和日志，不能把探活响应当作执行成功", async () => {
     const options = {method: "POST"};
     for (const body of [{ok: true}, {ok: true, result: {}, logs: null}, {ok: true, result: [], logs: []}]) {
-        await assert.rejects(readApiResponse(Response.json(body), options), /无效响应/u);
+        await assert.rejects(readApiResponse(Response.json(body), options), /Invalid response from the tools API/u);
     }
     const body = {ok: true, result: {totalFiles: 0, successCount: 0}, logs: []};
     assert.deepEqual(await readApiResponse(Response.json(body), options), body);
@@ -207,6 +207,38 @@ test("Unavailable release data keeps the web app and disables downloads without 
     }
 });
 
+test("Malformed installer metadata cannot enable downloads or hide the unavailable label", async () => {
+    for (const name of [null, {}, "../other.apk", "whalgebra.apk", ""]) {
+        const {versions, downloads} = createPortal({
+            fetch: async () => Response.json({ok: true, installers: {
+                windows: {name, version: "v2.0.0"}, android: {name: "whalgebra.apk", version: null}
+            }})
+        });
+        await setImmediate();
+        assert.equal(downloads[0].href, undefined);
+        assert.equal(versions[2].textContent, "Unavailable · ");
+        assert.equal(downloads[1].href, "./dist/whalgebra.apk");
+    }
+});
+
+test("A failed status probe can recover on return to development without duplicate requests", async () => {
+    let probes = 0;
+    const {page, status} = createPortal({fetch: async (url) => {
+        if (url === "/api/releases") return Response.json({ok: true, development: true});
+        if (++probes === 1) throw new TypeError("Disconnected");
+        return Response.json({ok: true});
+    }});
+    await setImmediate();
+    assert.equal(status.dataset.state, "warning");
+    for (const hash of ["#release", "#development", "#release", "#development"]) {
+        page.location.hash = hash;
+        page.hashchange();
+    }
+    await setImmediate();
+    assert.equal(probes, 2);
+    assert.equal(status.dataset.state, "ready");
+});
+
 function createStorage() {
     const data = new Map();
     return {
@@ -216,7 +248,20 @@ function createStorage() {
 }
 
 function createToolPage(fetch, confirm, {localStorage, svg = false, force = false} = {}) {
+    const body = {};
+    let activeElement = body;
     const submitButton = {
+        get disabled() {
+            return this.locked;
+        },
+        set disabled(locked) {
+            this.locked = locked;
+            if (locked && activeElement === this) activeElement = body;
+        },
+        focus() {
+            activeElement = this;
+            this.focused = true;
+        },
         setAttribute() {
         }, removeAttribute() {
         }
@@ -245,13 +290,14 @@ function createToolPage(fetch, confirm, {localStorage, svg = false, force = fals
     const form = {
         dataset: {endpoint: svg ? "/api/tools/svg-compressor" : "/api/tools/reverse-build"},
         hasAttribute: (name) => !svg && name === "data-confirm-overwrite",
+        contains: (node) => node === submitButton || inputs.includes(node),
         querySelector: (name) => name.includes("submit") ? submitButton : retryButton,
         querySelectorAll: (name) => name.includes("checkbox") ? inputs.filter(item => item.type === "checkbox") : inputs,
         addEventListener(_, fn) {
-            this.submit = () => fn({
-                preventDefault() {
-                }
-            });
+            this.submit = () => {
+                if (!submitButton.disabled) activeElement = submitButton;
+                return fn({preventDefault() {}});
+            };
         }
     };
     const page = createPage({
@@ -262,13 +308,34 @@ function createToolPage(fetch, confirm, {localStorage, svg = false, force = fals
         }
     });
     const nodes = {"[data-tool-form]": form, "[data-tool-log]": log, "[data-tool-status]": status};
-    page.document = {querySelector: (name) => nodes[name]};
+    page.document = {querySelector: (name) => nodes[name], body, get activeElement() {
+        return activeElement;
+    }};
     page.WhalgebraUI.createLogConsole = () => ({addLog: (tag, text, level) => records.push({tag, text, level})});
     vm.runInContext(toolScript, page);
     return {form, status, submitButton, retryButton, input: inputs[0], inputs, records};
 }
 
 const conflict = (code) => Response.json({ok: false, code, error: "目录冲突"}, {status: 409});
+
+test("Invalid tool summaries never report success, repeat writes or lose the submit focus", async () => {
+    for (const [svg, result, logs] of [[false, {}, []], [true, {totalFiles: 1, successCount: 2}, []],
+        [true, {totalFiles: 1, successCount: 1}, [{}]], [false, {jsCount: 1, cssCount: -1}, []]]) {
+        let posts = 0;
+        const {form, status, submitButton, records} = createToolPage(async (_, {body}) => {
+            if (!body) return Response.json({ok: true});
+            posts++;
+            return Response.json({ok: true, result, logs});
+        }, () => assert.fail("Unexpected confirmation"), {svg});
+        await setImmediate();
+        await form.submit();
+        assert.equal(posts, 1);
+        assert.equal(status.dataset.state, "error");
+        assert.equal(submitButton.disabled, false);
+        assert.equal(submitButton.focused, true);
+        assert.match(records.at(-1).text, /check the output/i);
+    }
+});
 
 test("Tool pages restore edits separately and keep one-time overwrite confirmation temporary", async () => {
     const html = await readFile(new URL("../../tools/web/reverse_build.html", import.meta.url), "utf8");
@@ -387,7 +454,7 @@ test("网络中断时提示核对产物，用户手动重试后日志级别不�
     await form.submit();
     assert.equal(status.dataset.state, "error");
     assert.equal(attempts, 1);
-    assert.match(records[0].text, /核对输出目录/u);
+    assert.match(records[0].text, /Check the output directory before retrying/u);
     await form.submit();
     assert.equal(status.dataset.state, "success");
     assert.deepEqual(records.map(({level}) => level), ["info", "info", "success"]);

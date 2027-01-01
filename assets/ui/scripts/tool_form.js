@@ -37,7 +37,7 @@ WhalgebraUI.ready(() => {
         if (/^(?:\[(?:error|err|!!)\]|\d+\s+FAIL\b)/iu.test(line)) {
             return {tag: "ERR", level: "error"};
         }
-        if (/^(?:\[WARN\]|无法清理)/iu.test(line)) {
+        if (/^\[WARN\]/iu.test(line)) {
             return {tag: "WARN", level: "warn"};
         }
         if (/^(?:\d+\s+DONE\b|Success!|== BUILD SUCCESSFUL)/iu.test(line)) {
@@ -51,14 +51,13 @@ WhalgebraUI.ready(() => {
 
     function renderLogLines(lines, fallback) {
         log.replaceChildren();
-        const visibleLines = lines.filter((line) => line !== null && line !== undefined);
-        if (visibleLines.length === 0) {
+        if (lines.length === 0) {
             logger.addLog("SYS", fallback, "sys");
             return;
         }
 
-        visibleLines.forEach((line) => {
-            const text = String(line).trim();
+        lines.forEach((line) => {
+            const text = line.trim();
             if (text === "" || /^[-=]{8,}$/u.test(text)) {
                 logger.addDivider();
                 return;
@@ -84,7 +83,7 @@ WhalgebraUI.ready(() => {
                 || error.status !== 409 || error.code !== "OUTPUT_EXISTS") {
                 throw error;
             }
-            if (!window.confirm(`${error.message}\n\n是否整体替换该目录并继续？`)) {
+            if (!window.confirm(`${error.message}\n\nReplace the entire directory and continue?`)) {
                 return null;
             }
             return execute({...payload, force: true});
@@ -98,58 +97,67 @@ WhalgebraUI.ready(() => {
         }
         const payload = createPayload();
         const inputs = form.querySelectorAll("input:enabled");
+        const previousFocus = document.activeElement;
         inputs.forEach((input) => input.disabled = true);
         submitButton.disabled = true;
         submitButton.setAttribute("aria-busy", "true");
-        WhalgebraUI.setStatus(status, "loading", "正在执行工具任务……");
-        renderLogLines([], "正在执行工具任务……");
+        WhalgebraUI.setStatus(status, "loading", "Running task…");
+        renderLogLines([], "Running task…");
 
         try {
             const response = await executeWithConfirmation(payload);
             if (!response) {
-                renderLogLines([], "已取消覆盖。");
-                WhalgebraUI.setStatus(status, "ready", "已取消覆盖");
+                renderLogLines([], "Overwrite cancelled.");
+                WhalgebraUI.setStatus(status, "ready", "Overwrite cancelled");
                 return;
             }
-            renderLogLines(response.logs, "执行完成。");
+            renderLogLines(response.logs, "Task complete.");
             const {totalFiles, successCount} = response.result;
             if (totalFiles === 0) {
-                WhalgebraUI.setStatus(status, "warning", "输入目录中没有 SVG 文件");
+                WhalgebraUI.setStatus(status, "warning", "No SVG files found");
             } else if (successCount < totalFiles) {
-                WhalgebraUI.setStatus(status, "warning", `已处理 ${successCount}/${totalFiles} 个 SVG 文件，请检查日志`);
+                WhalgebraUI.setStatus(status, "warning", `Processed ${successCount}/${totalFiles} files. Check the log.`);
             } else {
-                WhalgebraUI.setStatus(status, "success", "任务执行完成");
+                WhalgebraUI.setStatus(status, "success", "Task complete");
             }
         } catch (error) {
             if (error.code === "INPUT_CREATED") {
-                renderLogLines([`[WARN] ${error.message}`, "放入 SVG 文件后请再次运行。"]);
-                WhalgebraUI.setStatus(status, "warning", "输入目录已创建，等待添加 SVG 文件");
+                renderLogLines([`[WARN] ${error.message}`, "Add SVG files and run the task again."]);
+                WhalgebraUI.setStatus(status, "warning", "Input directory created. Add SVG files.");
                 return;
             }
             const uncertain = ["TIMEOUT", "NETWORK_ERROR", "INVALID_RESPONSE"].includes(error.code);
-            const hint = uncertain ? "服务端任务可能仍在执行，请先核对输出目录再决定是否重试。" : "";
+            const hint = uncertain ? "The task may still be running. Check the output directory before retrying." : "";
             renderLogLines([...(error.logs ?? []), `[ERROR] ${error.message} ${hint}`]);
-            WhalgebraUI.setStatus(status, "error", uncertain ? "执行结果未确认，请检查日志" : "任务执行失败，请检查日志");
+            WhalgebraUI.setStatus(status, "error", uncertain ? "Result unconfirmed. Check the log." : "Task failed. Check the log.");
         } finally {
             inputs.forEach((input) => input.disabled = false);
             submitButton.disabled = false;
             submitButton.removeAttribute("aria-busy");
+            if (previousFocus && document.activeElement === document.body && form.contains(previousFocus)) {
+                previousFocus.focus({preventScroll: true});
+            }
         }
     }
 
     async function checkServer() {
+        const retrying = document.activeElement === retryButton;
         retryButton.hidden = true;
         submitButton.disabled = true;
-        WhalgebraUI.setStatus(status, "loading", "正在检查服务……");
+        WhalgebraUI.setStatus(status, "loading", "Checking service…");
         try {
             await WhalgebraUI.requestJson("/api/tools/status");
-            WhalgebraUI.setStatus(status, "ready", "工具服务已连接");
-            renderLogLines([], "等待执行。");
+            WhalgebraUI.setStatus(status, "ready", "Tools connected");
+            renderLogLines([], "Ready.");
             submitButton.disabled = false;
         } catch (error) {
-            WhalgebraUI.setStatus(status, "error", "工具服务不可用");
-            renderLogLines([`[ERROR] ${error.message}`, "请在项目根目录运行 npm start，再从终端显示的本机地址打开工具页。"]);
+            WhalgebraUI.setStatus(status, "error", "Tools unavailable");
+            renderLogLines([`[ERROR] ${error.message}`, "Run npm start in the project root and reopen this page at the local address shown in the terminal."]);
             retryButton.hidden = false;
+        } finally {
+            if (retrying && document.activeElement === document.body) {
+                (submitButton.disabled ? retryButton : submitButton).focus();
+            }
         }
     }
 

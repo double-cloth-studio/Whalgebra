@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1" name="viewport">
-    <meta content="将 Whalgebra 单文件应用拆分为模块化源码" name="description">
-    <title>逆向构建 | Whalgebra</title>
+    <meta content="Extract CSS and JavaScript from the standalone Whalgebra file" name="description">
+    <title>Reverse build | Whalgebra</title>
     <link href="../../assets/images/icons/logo.png" rel="icon">
     <link href="../../assets/ui/styles/shared.css" rel="stylesheet">
     <link href="../../assets/ui/styles/test-console.css" rel="stylesheet">
@@ -18,57 +18,57 @@
 
 <header class="test-header glass-panel">
     <div class="test-heading">
-        <h1 class="test-title">Whalgebra 逆向构建</h1>
+        <h1 class="test-title">Whalgebra Reverse build</h1>
     </div>
     <div class="test-header-actions">
         <div class="status-pill" data-state="loading" data-tool-status role="status">
             <span aria-hidden="true" class="status-dot"></span>
-            <span data-status-text>正在检查服务……</span>
+            <span data-status-text>Checking service…</span>
         </div>
-        <a class="button button--secondary button--small" href="../../index.html">返回工作台</a>
+        <a class="button button--secondary button--small" href="../../index.html">Workspace</a>
     </div>
 </header>
 
 <main class="test-layout tool-layout">
-    <aside aria-label="逆向构建操作" class="control-panel glass-panel">
+    <aside aria-label="Reverse build settings" class="control-panel glass-panel">
         <form class="tool-form" data-confirm-overwrite data-endpoint="/api/tools/reverse-build" data-tool-form>
             <section class="control-group">
-                <h2 class="section-title">路径设置</h2>
-                <p class="field-hint" id="output-hint">输出可选 <code>src</code>、其子目录或 <code>tmp</code>
-                    下的子目录。覆盖会整体替换所选目录。</p>
+                <h2 class="section-title">Paths</h2>
+                <p class="field-hint" id="output-hint">Use <code>src</code> or a folder inside <code>src</code> or <code>tmp</code>.
+                    Overwriting replaces the entire output directory.</p>
                 <div class="field">
-                    <label for="reverse-input">输入 HTML</label>
+                    <label for="reverse-input">Input HTML file</label>
                     <input id="reverse-input" name="inputFile" pattern=".*\S.*" required type="text"
                            value="dist/Whalgebra.html">
                 </div>
                 <div class="field">
-                    <label for="reverse-output">输出目录</label>
+                    <label for="reverse-output">Output directory</label>
                     <input aria-describedby="output-hint" id="reverse-output" name="outputDir" pattern=".*\S.*" required
                            type="text" value="src">
                 </div>
             </section>
             <section class="control-group">
-                <h2 class="section-title">构建选项</h2>
+                <h2 class="section-title">Build options</h2>
                 <div class="form-options">
-                    <label class="check-option"><input name="noDedent" type="checkbox">保留原始缩进</label>
-                    <label class="check-option"><input checked name="force" type="checkbox">直接覆盖已有目录</label>
+                    <label class="check-option"><input name="noDedent" type="checkbox">Keep indentation</label>
+                    <label class="check-option"><input checked name="force" type="checkbox">Overwrite without asking</label>
                 </div>
             </section>
             <section class="control-group">
-                <h2 class="section-title">全局操作</h2>
-                <button class="button button--primary test-button" disabled type="submit">执行逆向构建</button>
+                <h2 class="section-title">Actions</h2>
+                <button class="button button--primary test-button" disabled type="submit">Run reverse build</button>
                 <button class="button button--secondary test-button" data-action="retry" hidden type="button">
-                    重新连接工具服务
+                    Reconnect
                 </button>
             </section>
         </form>
     </aside>
 
-    <section aria-label="逆向构建日志" class="console-panel">
+    <section aria-label="Reverse build log" class="console-panel">
         <header class="console-header">
             <span class="console-title">BUILD OUTPUT</span>
         </header>
-        <div aria-label="工具日志" class="console-output" data-tool-log role="log" tabindex="0"></div>
+        <div aria-label="Tool log" class="console-output" data-tool-log role="log" tabindex="0"></div>
     </section>
 </main>
 </body>

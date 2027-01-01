@@ -6,10 +6,6 @@
     grid-template-columns: 290px minmax(0, 1fr);
 }
 
-.tool-form {
-    display: block;
-}
-
 .tool-form .control-group + .control-group {
     margin-top: 18px;
 }
