@@ -12,9 +12,10 @@
 
     function getTimeString() {
         const now = new Date();
-        const time = [now.getHours(), now.getMinutes(), now.getSeconds()]
-            .map((value) => String(value).padStart(2, "0")).join(":");
-        return `${time}.${String(now.getMilliseconds()).padStart(3, "0")}`;
+        const hours = String(now.getHours()).padStart(2, "0");
+        const minutes = String(now.getMinutes()).padStart(2, "0");
+        const seconds = String(now.getSeconds()).padStart(2, "0");
+        return `${hours}:${minutes}:${seconds}.${String(now.getMilliseconds()).padStart(3, "0")}`;
     }
 
     function createLogConsole(output, {autoScrollButton = null} = {}) {
@@ -37,6 +38,10 @@
         }
 
         function appendConsoleArguments(container, values) {
+            if (typeof values === "string") {
+                container.appendChild(createSpan(values));
+                return;
+            }
             const args = Array.isArray(values) ? values : [values];
             let startIndex = 0;
 
@@ -48,16 +53,17 @@
                 startIndex = 3;
             }
 
-            args.slice(startIndex).forEach((value, index) => {
-                if (container.childNodes.length > 0 || index > 0) {
+            for (let index = startIndex; index < args.length; index++) {
+                const value = args[index];
+                if (index > 0) {
                     container.appendChild(document.createTextNode(" "));
                 }
                 if (typeof value === "object" && value !== null && WhalgebraUI.JsonTree) {
                     container.appendChild(WhalgebraUI.JsonTree.create(value));
-                    return;
+                } else {
+                    container.appendChild(createSpan(String(value)));
                 }
-                container.appendChild(createSpan(String(value)));
-            });
+            }
         }
 
         function addLog(tag, args, level = "info") {
@@ -87,13 +93,13 @@
 
         function clearLog() {
             output.replaceChildren();
-            addLog("SYS", "控制台已清空", "sys");
+            addLog("SYS", "Console cleared.", "sys");
         }
 
         function syncAutoScrollButton() {
             if (autoScrollButton) {
                 autoScrollButton.setAttribute("aria-pressed", String(isAutoScroll));
-                autoScrollButton.textContent = `自动滚动：${isAutoScroll ? "开" : "关"}`;
+                autoScrollButton.textContent = `Auto-scroll: ${isAutoScroll ? "On" : "Off"}`;
             }
         }
 

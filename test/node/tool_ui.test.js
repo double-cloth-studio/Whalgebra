@@ -461,6 +461,63 @@ test("网络中断时提示核对产物，用户手动重试后日志级别不�
     assert.equal(records[1].text, "Output to: tmp/[WARN]");
 });
 
+test("Cancelling before the first frame releases the console controls and restores focus", async (t) => {
+    const body = {classList: {toggle() {}}};
+    const elements = new Map();
+    function element(selector) {
+        if (!elements.has(selector)) {
+            elements.set(selector, {
+                dataset: {}, appendChild() {},
+                addEventListener(name, listener) { this[name] = listener; },
+                focus() { document.activeElement = this; },
+                set disabled(value) {
+                    this.locked = value;
+                    if (value && document.activeElement === this) document.activeElement = body;
+                },
+                get disabled() { return this.locked; }
+            });
+        }
+        return elements.get(selector);
+    }
+    const document = {body, querySelector: element, getElementById: element, createElement: () => element("suite")};
+    const all = element('[data-test-mode="0"]');
+    const cancel = element('[data-action="cancel"]');
+    all.textContent = "Run all tests";
+    all.dataset.testMode = "0";
+    element("logicEngine").contentWindow = {MathPlus: {}, CalcConfig: {}, WorkerTools: {}};
+    const frames = new Set();
+    const window = {
+        requestAnimationFrame(fn) { frames.add(fn); return fn; },
+        cancelAnimationFrame(fn) { frames.delete(fn); }
+    };
+    const WhalgebraUI = {
+        ready: (fn) => fn(), setStatus() {},
+        createLogConsole: () => ({addLog() {}, addDivider() {}})
+    };
+    // 在独立的 Node 测试进程中加载真实控制台入口，不派发任何动画帧。
+    for (const [key, value] of Object.entries({document, window, WhalgebraUI, WhalgebraTestSuites: undefined})) {
+        const original = Object.getOwnPropertyDescriptor(globalThis, key);
+        t.after(() => original ? Object.defineProperty(globalThis, key, original) : delete globalThis[key]);
+        globalThis[key] = value;
+    }
+    t.mock.method(globalThis, "fetch", async () => Response.json([
+        {id: 3, title: "Errors", file: "errors.json", includeInAll: true}
+    ]));
+    await import("../../assets/ui/scripts/test_console.js");
+    await setImmediate();
+    assert.equal(all.disabled, false);
+    all.focus();
+    const pending = all.click();
+    assert.equal(document.activeElement, cancel);
+    assert.equal(frames.size, 1);
+    cancel.click();
+    assert.equal(frames.size, 0);
+    await pending;
+    assert.equal(all.disabled, false);
+    assert.equal(cancel.hidden, true);
+    assert.equal(document.activeElement, all);
+});
+
 test("Auto-scroll persists across console instances and does not affect tool logs", () => {
     const localStorage = createStorage();
     const frames = [];
@@ -498,6 +555,66 @@ test("Auto-scroll persists across console instances and does not affect tool log
     assert.equal(frames.length, 1);
     restored.click();
     assert.equal(open()["aria-pressed"], "true");
+});
+
+function createTreePage(script) {
+    const page = createPage({});
+    page.document.createElement = (tag) => ({
+        tag, childNodes: [], classList: {toggle() { return true; }},
+        setAttribute(name, value) { this[name] = value; },
+        hasChildNodes() { return this.childNodes.length > 0; },
+        appendChild(node) { this.childNodes.push(node); node.parentNode = this; },
+        remove() { this.parentNode.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1); },
+        addEventListener(type, handler) { this[type] = handler; },
+        querySelector(selector) { return this.childNodes.find((node) => node.tag === selector); },
+        focus() { page.document.activeElement = this; }
+    });
+    vm.runInContext(script, page);
+    return page;
+}
+
+test("Collapsed JSON does not access values and expansion reads one page at a time", async () => {
+    const page = createTreePage(await readScript("json_tree"));
+    let reads = 0;
+    const data = {};
+    for (let i = 0; i < 450; i++) {
+        Object.defineProperty(data, i, {enumerable: true, get() { reads++; return i; }});
+    }
+    const [header, children] = page.WhalgebraUI.JsonTree.create(data).childNodes;
+    assert.equal(reads, 0);
+    header.click();
+    assert.equal(reads, 200);
+    assert.equal(header["aria-expanded"], "true");
+    children.childNodes.at(-1).click();
+    assert.equal(reads, 400);
+    assert.equal(page.document.activeElement, children.childNodes[200]);
+    children.childNodes.at(-1).click();
+    assert.equal(children.childNodes.length, 450);
+    assert.equal(children.childNodes.at(-1).childNodes.at(-1).textContent, "449");
+    header.click();
+    header.click();
+    assert.equal(reads, 450);
+});
+
+test("JSON trees distinguish cycles from shared references and keep markup as text", async () => {
+    const page = createTreePage(await readScript("json_tree"));
+    const item = {
+        get unavailable() { throw new Error("Unavailable"); },
+        message: "<img onerror=alert(1)>"
+    };
+    const values = [item, item];
+    values.push(values);
+    const [header, children] = page.WhalgebraUI.JsonTree.create(values).childNodes;
+    header.click();
+    const [first, second, cycle] = children.childNodes;
+    for (const node of [first, second]) {
+        node.childNodes[0].click();
+        const [unavailable, message] = node.childNodes[1].childNodes;
+        assert.equal(unavailable.childNodes.at(-1).textContent, "[Read failed: Unavailable]");
+        const leaf = message.childNodes.at(-1);
+        assert.equal(leaf.textContent, JSON.stringify(item.message));
+    }
+    assert.equal(cycle.childNodes.at(-1).textContent, "[Circular]");
 });
 
 test("批量日志每帧最多读取一次滚动高度，暂停时不会被已排队的更新拉回末尾", () => {

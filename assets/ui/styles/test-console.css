@@ -308,16 +308,29 @@
 
 .jv-header {
     display: inline-block;
+    max-width: 100%;
+    text-align: left;
+    overflow-wrap: anywhere;
 }
 
-button.jv-header {
+button.jv-header,
+.jv-more {
     padding: 0;
     cursor: pointer;
     border: 0;
     background: none;
 }
 
-button.jv-header:focus-visible {
+.jv-more {
+    font: inherit;
+    padding: 4px 0;
+    color: var(--json-key);
+    text-decoration: underline;
+}
+
+.json-tree:focus-visible,
+button.jv-header:focus-visible,
+.jv-more:focus-visible {
     outline: 2px solid var(--json-key);
     outline-offset: 2px;
 }
@@ -394,6 +407,12 @@ button.jv-header:focus-visible {
     margin-left: 14px;
     padding-left: 5px;
     border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.jv-children.jv-compact {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
 }
 
 .jv-footer {

@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1" name="viewport">
-    <meta content="Whalgebra 计算核心测试控制台" name="description">
-    <title>测试控制台 | Whalgebra</title>
+    <meta content="Run Whalgebra calculation tests in a browser Worker" name="description">
+    <title>Test console | Whalgebra</title>
     <link href="../../assets/images/icons/logo.png" rel="icon">
     <link href="../../assets/ui/styles/shared.css" rel="stylesheet">
     <link href="../../assets/ui/styles/test-console.css" rel="stylesheet">
@@ -18,58 +18,58 @@
 
 <header class="test-header glass-panel">
     <div class="test-heading">
-        <h1 class="test-title">Whalgebra 测试控制台</h1>
+        <h1 class="test-title">Whalgebra Test console</h1>
     </div>
     <div class="test-header-actions">
         <div class="status-pill" data-engine-status data-state="loading" role="status">
             <span aria-hidden="true" class="status-dot"></span>
-            <span data-status-text>正在等待计算核心……</span>
+            <span data-status-text>Waiting for the engine…</span>
         </div>
-        <a class="button button--secondary button--small" href="../../index.html">返回工作台</a>
+        <a class="button button--secondary button--small" href="../../index.html">Workspace</a>
     </div>
 </header>
 
 <main class="test-layout">
-    <aside aria-label="测试操作" class="control-panel glass-panel">
+    <aside aria-label="Test controls" class="control-panel glass-panel">
         <section class="control-group">
-            <h2 class="section-title">全局操作</h2>
-            <button aria-label="运行全部测试集" class="button button--primary test-button" data-test-mode="0"
-                    disabled title="按推荐顺序运行除性能基准测试外的全部测试集" type="button">
-                运行全部测试集
+            <h2 class="section-title">Actions</h2>
+            <button aria-label="Run all tests" class="button button--primary test-button" data-test-mode="0"
+                    disabled title="Run all suites except benchmarks" type="button">
+                Run all tests
             </button>
-            <button aria-label="取消当前测试" class="button button--secondary test-button test-button--danger"
+            <button aria-label="Cancel test" class="button button--secondary test-button test-button--danger"
                     data-action="cancel"
-                    disabled hidden title="中止当前正在执行的测试任务" type="button">
-                取消当前测试
+                    disabled hidden title="Stop the current test" type="button">
+                Cancel test
             </button>
-            <button aria-label="清空控制台" class="button button--secondary test-button" data-action="clear"
-                    title="清空当前页面的测试日志" type="button">清空控制台
+            <button aria-label="Clear console" class="button button--secondary test-button" data-action="clear"
+                    title="Clear the log on this page" type="button">Clear console
             </button>
         </section>
         <section class="control-group" data-suite-buttons>
-            <h2 class="section-title">单元测试用例</h2>
+            <h2 class="section-title">Test suites</h2>
             <button class="button button--secondary test-button" data-action="retry" hidden type="button">
-                重新加载测试清单
+                Reload test suites
             </button>
         </section>
     </aside>
 
-    <section aria-label="测试日志" class="console-panel">
+    <section aria-label="Test log" class="console-panel">
         <header class="console-header">
             <span class="console-title">DEBUG CONSOLE</span>
             <div aria-hidden="true" class="run-status" data-run-status hidden>
                 <span aria-hidden="true" class="run-spinner"></span>
-                <span data-run-status-text>等待测试任务</span>
+                <span data-run-status-text>Ready</span>
             </div>
-            <button aria-label="自动滚动" aria-pressed="true" class="button button--small console-button"
+            <button aria-label="Auto-scroll" aria-pressed="true" class="button button--small console-button"
                     data-action="auto-scroll"
-                    type="button">自动滚动：开
+                    type="button">Auto-scroll: On
             </button>
         </header>
-        <div aria-label="测试日志" class="console-output" id="output" role="log" tabindex="0"></div>
+        <div aria-label="Test log" class="console-output" id="output" role="log" tabindex="0"></div>
     </section>
 </main>
 
-<iframe class="logic-engine" id="logicEngine" src="../../dist/Whalgebra.html" title="Whalgebra 计算核心"></iframe>
+<iframe class="logic-engine" id="logicEngine" src="../../dist/Whalgebra.html" title="Whalgebra calculation engine"></iframe>
 </body>
 </html>
