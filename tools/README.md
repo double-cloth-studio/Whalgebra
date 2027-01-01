@@ -67,7 +67,7 @@ npm start -- --lan
 | `installers.windows` | `dist/whalgebra-vX.Y.Z-win-x64.exe` 或 `dist/whalgebra-win-x64.exe` | Windows x64 下载 |
 | `installers.android` | `dist/whalgebra-vX.Y.Z.apk` 或 `dist/whalgebra.apk` | Android 下载 |
 
-[发布信息模块](./server/releases.js)只读取文件开头的 4 KiB。`X.Y.Z` 为三段十进制数字。各平台取可用的最高版本，带版本的文件优先。安装包对象含 `name` 和 `version`，下载地址为 `/dist/<name>`。无版本文件可下载，页面只显示平台和格式。
+[发布信息模块](./server/releases.js)只读取文件开头的 4 KiB。`X.Y.Z` 为三段十进制数字。每次查询按平台并行检查，优先读取最高版本的文件头，不可用时依次回退，最后检查无版本文件。安装包对象含 `name` 和 `version`，下载地址为 `/dist/<name>`。无版本文件可下载，页面只显示平台和格式。
 
 缺失、空文件、Git LFS 指针和符号链接均不作为可用安装包。对应平台缺少文件时，`installers` 省略该项。浏览器无法获取发布信息或某平台没有本地安装包时，对应的下载按钮禁用并显示 `Unavailable`。HTTP 页面缺少有效的开发模式标志时仅显示发布页。
 
@@ -86,7 +86,7 @@ npm start -- --lan
 
 工具页通过 `GET /api/tools/status` 探测服务，成功响应为 `{"ok":true}`。双模式本机服务中，已知工具 API 的 `OPTIONS` 请求返回 204，可从 `Allow` 响应头读取支持的方法。
 
-工具 POST 请求使用 `Content-Type: application/json`，正文为 JSON 对象，最多 1 MiB（1,048,576 字节）。携带 `Origin` 时须与服务同源。CLI 请求可以省略 `Origin`。只接受下表列出的字段，未知字段会报错，请求不会执行。省略可选字段时采用工具默认值。路径须为不含控制字符的非空字符串，布尔选项只接受 JSON 的 `true` 和 `false`。正文须为有效 UTF-8。
+工具 POST 请求使用 `Content-Type: application/json`，正文为 JSON 对象，最多 1 MiB（1,048,576 字节）。携带 `Origin` 时须与服务同源。CLI 请求可以省略 `Origin`。只接受下表列出的字段，未知字段会报错，请求不会执行。省略可选字段时采用工具默认值。路径须为不含控制字符的非空字符串，布尔选项只接受 JSON 的 `true` 和 `false`。正文须为有效 UTF-8。声明长度超限时直接返回 413，分块上传也按实际字节数执行相同上限。
 
 | 操作 | 请求字段 | 允许的路径 |
 | --- | --- | --- |

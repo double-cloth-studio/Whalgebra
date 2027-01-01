@@ -20,7 +20,17 @@ function measureStartup() {
         return JSON.parse(output);
     });
     const median = (column) => runs.map((row) => row[column]).sort((a, b) => a - b)[Math.floor(runs.length / 2)];
-    console.log(process.version, "启动耗时中位数 (ms)", median(0).toFixed(2), "启动堆内存中位数 (B)", median(1));
+    console.log(process.version, "Median startup (ms)", median(0).toFixed(2), "Median heap (B)", median(1));
+}
+
+async function bodySize(response) {
+    let size = 0;
+    if (response.body) {
+        for await (const chunk of response.body) {
+            size += chunk.byteLength;
+        }
+    }
+    return size;
 }
 
 async function measureFontTransfers() {
@@ -30,16 +40,17 @@ async function measureFontTransfers() {
         for (const font of ["LXGWWenKaiMono-Regular.ttf", "LXGWWenKaiMono-Medium.ttf"]) {
             const url = `http://127.0.0.1:${port}/assets/ui/fonts/${font}`;
             const first = await fetch(url);
-            if (first.status !== 200) {
-                throw new Error(font + " 加载失败");
-            }
-            const size = (await first.arrayBuffer()).byteLength;
+            const size = await bodySize(first);
             const etag = first.headers.get("etag");
-            const second = await fetch(url, {headers: etag ? {"If-None-Match": etag} : {}});
-            if (![200, 304].includes(second.status)) {
-                throw new Error(font + " 复查失败");
+            if (first.status !== 200 || !size || !etag) {
+                throw new Error(`Invalid initial font response for ${font} (HTTP ${first.status}).`);
             }
-            console.log(font, "初始字节数", size, "再次请求", second.status, "正文字节数", (await second.arrayBuffer()).byteLength);
+            const second = await fetch(url, {headers: {"If-None-Match": etag}});
+            const repeated = await bodySize(second);
+            console.log(font, "Initial", first.status, "bytes", size, "Repeat", second.status, "bytes", repeated);
+            if (second.status !== 304 || repeated !== 0 || second.headers.get("etag") !== etag) {
+                throw new Error(`Font revalidation failed for ${font}.`);
+            }
         }
     } finally {
         server.close();

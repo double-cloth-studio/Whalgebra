@@ -2,19 +2,8 @@ import {copyFile, mkdir, readFile, realpath, stat, writeFile} from "node:fs/prom
 import path from "node:path";
 import {readReleases} from "../server/releases.js";
 import {isEntryPoint, isPortableFilename, PROJECT_ROOT, withStagedDirectories} from "../shared/filesystem.js";
-import {PAGES_CONFIG} from "../shared/tool_config.js";
+import {PAGES_CONFIG, PORTAL_ASSETS} from "../shared/tool_config.js";
 
-// 固定资源不包含工作台脚本。安装包单独按发布信息选择，避免复制整个 dist 目录。
-const publicFiles = [
-    "assets/images/icons/logo.png",
-    "assets/ui/styles/shared.css",
-    "assets/ui/styles/portal.css",
-    "assets/ui/fonts/SourceCodePro-Regular.ttf",
-    "assets/ui/fonts/SourceCodePro-Bold.ttf",
-    "assets/ui/fonts/LXGWWenKaiMono-Regular.ttf",
-    "assets/ui/fonts/LXGWWenKaiMono-Medium.ttf",
-    "src/.nojekyll"
-];
 const readOnlyDirectories = ["src", "assets", "dist"].map((name) => path.join(PROJECT_ROOT, name));
 
 function invalidResource(file) {
@@ -68,7 +57,7 @@ export async function buildPages({outputDir = PAGES_CONFIG.outputDir, force = fa
         const releases = await readReleases(PROJECT_ROOT, {releaseOnly: true});
         const html = renderPortal(template, releases);
         const downloads = Object.values(releases.installers).map(({name}) => `dist/${name}`);
-        const files = [...publicFiles, ...appFiles(app), ...downloads];
+        const files = [...PORTAL_ASSETS, "src/.nojekyll", ...appFiles(app), ...downloads];
         for (const directory of new Set(files.map((file) => path.dirname(file)))) {
             await mkdir(path.join(stage, directory), {recursive: true});
         }

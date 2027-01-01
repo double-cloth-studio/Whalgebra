@@ -1,14 +1,13 @@
 import path from "node:path";
 import {isSameOrAncestor, PROJECT_ROOT, resolvePhysicalPath, resolveProjectPath} from "../shared/filesystem.js";
+import {PORTAL_ASSETS} from "../shared/tool_config.js";
 import {matchInstaller} from "./releases.js";
 
 const PROJECT = resolvePhysicalPath(PROJECT_ROOT);
 const LAN_DIRECTORIES = ["assets", "src", "test/web", "test/browser", "test/cases", "tools/web"];
 const LAN_FILES = new Set(["", "index.html", "dist/Whalgebra.html"]);
 const RELEASE_FILES = new Set([
-    "", "index.html", "assets/images/icons/logo.png",
-    "assets/ui/scripts/shared.js", "assets/ui/scripts/portal.js",
-    "assets/ui/styles/shared.css", "assets/ui/styles/portal.css"
+    "", "index.html", ...PORTAL_ASSETS, "assets/ui/scripts/shared.js", "assets/ui/scripts/portal.js"
 ]);
 
 export function isProjectRoot(root) {
@@ -52,7 +51,7 @@ export function canServe(root, target, lanPreview, releaseOnly = false) {
     const relative = segments.join("/");
     if (releaseOnly) {
         return RELEASE_FILES.has(relative) || !!matchInstaller(relative)
-            || relative === "src" || relative.startsWith("src/") || relative.startsWith("assets/ui/fonts/");
+            || relative === "src" || relative.startsWith("src/");
     }
     if (!lanPreview || !isProjectRoot(root)) {
         return true;
@@ -63,7 +62,7 @@ export function canServe(root, target, lanPreview, releaseOnly = false) {
 
 export function resolveWebToolPath(value, fallback, directories, message) {
     if (value !== undefined && (typeof value !== "string" || !value.trim() || /[\x00-\x1f]/u.test(value))) {
-        throw Object.assign(new Error("路径字段必须是非空字符串且不能包含控制字符。"), {code: "INVALID_ARGUMENT"});
+        throw Object.assign(new Error("Paths must be non-empty strings without control characters."), {code: "INVALID_ARGUMENT"});
     }
     const resolved = resolveProjectPath(value, fallback);
     const relative = path.relative(PROJECT_ROOT, resolved);

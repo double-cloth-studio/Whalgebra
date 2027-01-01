@@ -63,7 +63,7 @@ export function createRequestHandler(directory, logger = console.log, {lanPrevie
                 } else if (error instanceof URIError || error.code === "ERR_INVALID_URL" || error.code === "ERR_INVALID_ARG_VALUE") {
                     sendText(response, 400, "400 - Bad request");
                 } else {
-                    logger(error.message);
+                    logger(`Request failed (${error.code || "INTERNAL_ERROR"}).`);
                     sendText(response, 500, "500 - Read error");
                 }
             } else {
@@ -86,7 +86,7 @@ function listen(server, port, host) {
 
 function validatePort(port) {
     if (!Number.isInteger(port) || port < 0 || port > 65535) {
-        throw new Error("端口必须是 0 到 65535 之间的整数。");
+        throw new Error("Port must be an integer from 0 to 65535.");
     }
 }
 
@@ -94,7 +94,7 @@ export async function createServer(targetDirectory, startPort, bindAll, logger =
     validatePort(startPort);
     const rootDirectory = await realpath(targetDirectory);
     if (!(await stat(rootDirectory)).isDirectory()) {
-        throw new Error(`静态服务目录不是目录：${targetDirectory}`);
+        throw new Error(`Not a directory: ${targetDirectory}`);
     }
     const host = bindAll ? "0.0.0.0" : "127.0.0.1";
     const lastPort = startPort === 0 ? 0 : Math.min(65535, startPort + SERVER_CONFIG.MAX_PORT_RETRIES - 1);
@@ -115,7 +115,7 @@ export async function createServer(targetDirectory, startPort, bindAll, logger =
             }
         }
     }
-    throw new Error(`无法在 ${startPort} - ${lastPort} 范围内找到可用端口。`);
+    throw new Error(`No available port between ${startPort} and ${lastPort}.`);
 }
 
 export function getLocalIp() {
@@ -140,28 +140,27 @@ function openBrowser(url) {
         return;
     }
     const child = spawn(command[0], command[1], {detached: true, stdio: "ignore", windowsHide: true});
-    child.once("error", () => console.warn(`未能自动打开浏览器，请手动访问 ${url}`));
+    child.once("error", () => console.warn(`Could not start a browser. Open ${url}`));
     child.unref();
 }
 
 function printHelp() {
-    console.log(`Node.js 静态文件服务器
-支持：静态预览、字体验证缓存、开发工具 API。
+    console.log(`Whalgebra static server and local tools API
 
-用法:
-  node tools/server/run_server.js [选项]
+Usage:
+  node tools/server/run_server.js [options]
 
-选项:
-  --dir <PATH>   指定服务目录（默认：项目根目录）
-  --port <PORT>  指定起始端口（默认：8000）
+Options:
+  --dir <PATH>   Serve files from PATH (default: project root)
+  --port <PORT>  Start at PORT (default: ${SERVER_CONFIG.DEFAULT_PORT}, 0 for an assigned port)
   --release      Serve only the release page, web app and downloads
-  --lan          监听 0.0.0.0，仅提供静态预览，禁用工具 API
-  --local        仅监听 127.0.0.1（默认）
-  --open         启动后自动打开浏览器
-  --no-open      启动后不自动打开浏览器（默认）
-  --log          输出 HTTP 访问日志
-  --no-log       不输出 HTTP 访问日志（默认）
-  -h, --help     显示帮助`);
+  --lan          Listen on 0.0.0.0 and disable the tools API
+  --local        Listen on 127.0.0.1 only (default)
+  --open         Open the browser on startup
+  --no-open      Do not launch a browser (default)
+  --log          Log HTTP requests
+  --no-log       Disable request logging (default)
+  -h, --help     Show help`);
 }
 
 export function parseArguments(argv) {
@@ -194,7 +193,7 @@ export function parseArguments(argv) {
         } else if (argument === "--dir" || argument === "--port") {
             const value = argv[index + 1];
             if (!value?.trim() || value.startsWith("-")) {
-                throw new Error(`${argument} 缺少参数。`);
+                throw new Error(`Missing argument for ${argument}.`);
             }
             index += 1;
             if (argument === "--dir") {
@@ -203,7 +202,7 @@ export function parseArguments(argv) {
                 options.port = /^\d+$/u.test(value) ? Number(value) : NaN;
             }
         } else {
-            throw new Error(`未知参数: ${argument}`);
+            throw new Error(`Unknown argument: ${argument}`);
         }
     }
     validatePort(options.port);
@@ -222,29 +221,29 @@ async function runCli() {
     });
     const localhostUrl = `http://localhost:${port}`;
     console.log("=".repeat(60));
-    console.log("服务器已启动");
+    console.log("Server started.");
     if (options.releaseOnly) {
         console.log("Release mode only. Development tools are disabled.");
     }
-    console.log(`根目录: ${options.directory}`);
+    console.log(`Root: ${options.directory}`);
     console.log("-".repeat(60));
-    console.log(`本机访问: ${localhostUrl}`);
+    console.log(`Local: ${localhostUrl}`);
     if (options.lan) {
-        console.log(`局域网访问: http://${getLocalIp()}:${port}`);
+        console.log(`LAN: http://${getLocalIp()}:${port}`);
     } else {
-        console.log("局域网访问: 未开启（需要时使用 --lan）");
+        console.log("LAN: Disabled (use --lan to enable)");
     }
     console.log("-".repeat(60));
-    console.log("提示: 修改文件后刷新即生效。按 Ctrl+C 停止。");
+    console.log("Refresh to see changes. Press Ctrl+C to stop.");
     console.log("=".repeat(60));
 
     if (options.open) {
         setTimeout(() => openBrowser(localhostUrl), 500);
     }
     process.once("SIGINT", () => {
-        console.log("\n正在停止服务器...");
+        console.log("\nStopping server...");
         server.close(() => {
-            console.log("服务器已关闭。");
+            console.log("Server stopped.");
             process.exitCode = 0;
         });
     });
@@ -252,7 +251,7 @@ async function runCli() {
 
 if (isEntryPoint(import.meta)) {
     runCli().catch((error) => {
-        console.error(`发生错误: ${error.message}`);
+        console.error(`Error: ${error.message}`);
         process.exitCode = 1;
     });
 }

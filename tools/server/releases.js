@@ -46,30 +46,47 @@ async function htmlVersion(target) {
     return header?.match(/<!--\s*Whalgebra Version:\s*(v\d+\.\d+\.\d+)(?=\s|\||-->)/u)?.[1] ?? null;
 }
 
+async function latestInstaller(dist, candidates) {
+    // 先按版本排序，只在候选不可用时继续读文件头。无版本的文件排在末尾。
+    if (candidates.length > 1) {
+        const {compare} = new Intl.Collator("en", {numeric: true});
+        candidates.sort((a, b) => compare(b.version ?? "", a.version ?? ""));
+    }
+    for (const candidate of candidates) {
+        const header = await readHeader(path.join(dist, candidate.name));
+        if (header && !header.startsWith("version https://git-lfs.github.com/spec/")) {
+            return candidate;
+        }
+    }
+    return null;
+}
+
+async function readInstallers(dist) {
+    const files = await readLocal(dist, (directory) => readdir(directory, {withFileTypes: true}));
+    const candidates = {windows: [], android: []};
+    for (const file of files ?? []) {
+        const match = file.isFile() && matchInstaller("dist/" + file.name);
+        if (match) {
+            candidates[match.platform].push({name: file.name, version: match.version});
+        }
+    }
+    const [windows, android] = await Promise.all([
+        latestInstaller(dist, candidates.windows), latestInstaller(dist, candidates.android)
+    ]);
+    const installers = {};
+    if (windows) installers.windows = windows;
+    if (android) installers.android = android;
+    return installers;
+}
+
 export async function readReleases(root, {releaseOnly = false} = {}) {
     // 先展开根目录的 Windows 短路径等别名，根目录内的重定向仍由 readLocal 拒绝。
     const physicalRoot = await realpath(root);
     const dist = path.join(physicalRoot, "dist");
-    const [standalone, web, files] = await Promise.all([
+    const [standalone, web, installers] = await Promise.all([
         releaseOnly ? null : htmlVersion(path.join(dist, "Whalgebra.html")),
         htmlVersion(path.join(physicalRoot, "src/index.html")),
-        readLocal(dist, (directory) => readdir(directory, {withFileTypes: true}))
+        readInstallers(dist)
     ]);
-    const installers = {};
-    for (const file of files ?? []) {
-        const match = file.isFile() && matchInstaller("dist/" + file.name);
-        if (!match) {
-            continue;
-        }
-        const {platform, version} = match;
-        const current = installers[platform];
-        if (current && (version ?? "").localeCompare(current.version ?? "", "en", {numeric: true}) <= 0) {
-            continue;
-        }
-        const header = await readHeader(path.join(dist, file.name));
-        if (header && !header.startsWith("version https://git-lfs.github.com/spec/")) {
-            installers[platform] = {name: file.name, version};
-        }
-    }
     return {development: !releaseOnly, standalone, web, installers};
 }

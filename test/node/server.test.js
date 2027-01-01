@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import {once} from "node:events";
+import {appendFileSync} from "node:fs";
 import {mkdir, mkdtemp, readFile, rm, symlink, writeFile} from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
+import {PassThrough} from "node:stream";
 import test from "node:test";
 import {createRequestHandler, createServer, parseArguments} from "../../tools/server/run_server.js";
 import {canServe} from "../../tools/server/access_policy.js";
 import {readReleases} from "../../tools/server/releases.js";
+import {serveStatic} from "../../tools/server/static_files.js";
 import {withStagedDirectories} from "../../tools/shared/filesystem.js";
 import {PROJECT_ROOT, temporaryDirectory} from "./helpers/temp_directory.js";
 
@@ -118,6 +121,29 @@ test("Release discovery resolves the root alias but still rejects a redirected d
     });
 });
 
+test("Release candidates fall back independently and reflect replacements immediately", async (t) => {
+    const root = await temporaryDirectory(t);
+    const dist = path.join(root, "dist");
+    await mkdir(dist);
+    const apk = path.join(dist, "whalgebra-v10.0.0.apk");
+    const exe = path.join(dist, "whalgebra-v2.1.0-win-x64.exe");
+    await writeFile(path.join(dist, "whalgebra.apk"), "unversioned");
+    await writeFile(path.join(dist, "whalgebra-v9.8.7.apk"), "older");
+    await writeFile(apk, "");
+    await writeFile(exe, "version https://git-lfs.github.com/spec/v1\n");
+    const read = async () => (await readReleases(root, {releaseOnly: true})).installers;
+    assert.deepEqual(await read(), {android: {name: "whalgebra-v9.8.7.apk", version: "v9.8.7"}});
+    await writeFile(apk, "latest");
+    await writeFile(exe, "installer");
+    assert.deepEqual(await read(), {
+        android: {name: path.basename(apk), version: "v10.0.0"},
+        windows: {name: path.basename(exe), version: "v2.1.0"}
+    });
+    await rm(apk);
+    await rm(path.join(dist, "whalgebra-v9.8.7.apk"));
+    assert.deepEqual((await read()).android, {name: "whalgebra.apk", version: null});
+});
+
 test("Release discovery ignores redirected directories and unrelated files stay private on LAN", async (t) => {
     const root = await temporaryDirectory(t);
     const outside = await temporaryDirectory(t);
@@ -170,6 +196,56 @@ test("Release-only startup exposes the web app and downloads without development
             assert.equal((await postJson(url + "/api/tools/" + tool, {invalid: true})).status, 404);
         }
     }
+});
+
+test("Release font access is limited to portal resources on both sides of a junction", async (t) => {
+    const root = await temporaryDirectory(t);
+    const fonts = path.join(root, "assets/ui/fonts");
+    await mkdir(fonts, {recursive: true});
+    await writeFile(path.join(fonts, "draft.txt"), "private");
+    await writeFile(path.join(fonts, "SourceCodePro-Bold.ttf"), "font");
+    await symlink(fonts, path.join(root, "src"), "junction");
+    const {url} = await startServer(t, root, false, {releaseOnly: true});
+    assert.equal((await fetch(url + "/assets/ui/fonts/SourceCodePro-Bold.ttf")).status, 200);
+    for (const name of ["/assets/ui/fonts/draft.txt", "/src/draft.txt"]) {
+        assert.equal((await fetch(url + name)).status, 404);
+    }
+});
+
+test("A growing file never sends bytes beyond its declared length", async (t) => {
+    const root = await temporaryDirectory(t);
+    const file = path.join(root, "file.txt");
+    await writeFile(file, "first");
+    const response = new PassThrough();
+    let body = "";
+    response.on("data", (chunk) => body += chunk);
+    // 在响应长度确定后、读取内容前追加，避免依赖网络时序。
+    response.setHeader = (name, value) => {
+        if (name === "Content-Length") {
+            assert.equal(value, "5");
+            appendFileSync(file, "second");
+        }
+    };
+    await serveStatic({method: "GET"}, response, root, new URL("http://localhost/file.txt"), false);
+    assert.equal(body, "first");
+    assert.equal(await readFile(file, "utf8"), "firstsecond");
+});
+
+test("A cancelled download does not interrupt other requests or pin an old response", async (t) => {
+    const root = await temporaryDirectory(t);
+    const file = path.join(root, "download.apk");
+    await writeFile(file, Buffer.alloc(4 * 1024 * 1024, 7));
+    const {url} = await startServer(t, root);
+    const endpoint = url + "/download.apk";
+    const response = await fetch(endpoint);
+    assert.equal(response.headers.get("content-length"), "4194304");
+    const reader = response.body.getReader();
+    assert.ok((await reader.read()).value.length);
+    await reader.cancel();
+    await writeFile(file, "new");
+    assert.equal(await (await fetch(endpoint)).text(), "new");
+    await writeFile(file, "");
+    assert.equal((await (await fetch(endpoint)).arrayBuffer()).byteLength, 0);
 });
 
 test("局域网模式只开放工作台、计算器和预览资源，禁用工具 API", async (t) => {
@@ -291,14 +367,14 @@ test("服务器 CLI 参数解析默认关闭访问日志，并支持 --log 与 -
 
 test("端口须是完整十进制整数，服务根路径须为目录", async (t) => {
     for (const value of ["", "3.5", "20x", "1e2", "0x50", "65536"]) {
-        assert.throws(() => parseArguments(["--port", value]), /参数|端口/u);
+        assert.throws(() => parseArguments(["--port", value]), /Missing argument for --port|Port must be an integer from 0 to 65535/u);
     }
-    assert.throws(() => parseArguments(["--dir", "--log"]), /缺少参数/u);
+    assert.throws(() => parseArguments(["--dir", "--log"]), /Missing argument for --dir/u);
     assert.equal(parseArguments(["--port", "0"]).port, 0);
     assert.equal(parseArguments(["--port", "65535"]).port, 65535);
     const file = path.join(await temporaryDirectory(t), "file");
     await writeFile(file, "");
-    await assert.rejects(createServer(file, 0, false), /不是目录/u);
+    await assert.rejects(createServer(file, 0, false), /Not a directory/u);
 });
 
 test("工具接口分别报告路由、方法、请求大小和字段错误", async (t) => {
@@ -320,6 +396,32 @@ test("工具接口分别报告路由、方法、请求大小和字段错误", as
     const wrongMethod = await fetch(endpoint);
     assert.equal(wrongMethod.status, 405);
     assert.equal(wrongMethod.headers.get("allow"), "POST, OPTIONS");
+});
+
+test("Oversized declared bodies are rejected before upload and chunked limits count bytes", async (t) => {
+    const {url} = await startServer(t, await temporaryDirectory(t));
+    const endpoint = url + "/api/tools/svg-compressor";
+    const limit = 1024 * 1024;
+    const headers = {"Content-Type": "application/json", "Content-Length": limit + 1};
+    const request = http.request(endpoint, {method: "POST", headers});
+    try {
+        const received = once(request, "response", {signal: AbortSignal.timeout(3000)});
+        request.flushHeaders();
+        const [response] = await received;
+        assert.equal(response.statusCode, 413);
+        response.resume();
+    } finally {
+        request.destroy();
+    }
+    for (const bytes of [limit, limit + 1]) {
+        const chunked = http.request(endpoint, {method: "POST", headers: {"Content-Type": "application/json"}});
+        const received = once(chunked, "response");
+        chunked.write(" ".repeat(bytes - 4));
+        chunked.end("null");
+        const [response] = await received;
+        response.resume();
+        assert.equal(response.statusCode, bytes === limit ? 400 : 413);
+    }
 });
 
 test("Web 工具的目录检查包含实际父目录，拒绝链接到允许范围外的目标", async (t) => {

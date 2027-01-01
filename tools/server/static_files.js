@@ -75,6 +75,7 @@ async function sendFile(request, response, rootDirectory, {pathname, search}, la
             sendText(response, 404, "404 - File not found");
             return;
         }
+        // 入口仍须是普通文件，避免打开管道等特殊文件时阻塞。
         fileStat = await stat(filePath);
     }
 
@@ -101,10 +102,11 @@ async function sendFile(request, response, rootDirectory, {pathname, search}, la
         }
         response.setHeader("Content-Type", contentType);
         response.setHeader("Content-Length", info.size.toString());
-        if (request.method === "HEAD") {
+        if (request.method === "HEAD" || info.size === 0n) {
             response.end();
         } else {
-            await pipeline(file.createReadStream(), response);
+            // 发送期间文件可能追加内容，不能超出当前响应声明的长度。
+            await pipeline(file.createReadStream({end: Number(info.size) - 1}), response);
         }
     } finally {
         await file.close();
