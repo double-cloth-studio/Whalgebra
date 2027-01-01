@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
 import {access, cp, mkdir, readdir, readFile, rename, stat, symlink, writeFile} from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -127,6 +128,26 @@ async function pagesFixture(t) {
     const {withStagedDirectories} = await import(pathToFileURL(path.join(root, "tools/shared/filesystem.js")));
     return {root, buildPages, withStagedDirectories};
 }
+
+test("Pages accepts a project root alias while still rejecting redirected resources", async (t) => {
+    const {root} = await pagesFixture(t);
+    const alias = path.join(await temporaryDirectory(t), "project");
+    await symlink(root, alias, "junction");
+    // 保留模块路径中的目录别名，在没有 Windows 短文件名的平台上也能复现。
+    const run = () => spawnSync(process.execPath, [
+        "--preserve-symlinks", "--preserve-symlinks-main", path.join(alias, "tools/cli/build_pages.js"), "--force"
+    ], {cwd: root, encoding: "utf8", timeout: 10_000});
+    const built = run();
+    assert.equal(built.status, 0, built.error?.message ?? built.stderr);
+    const output = path.join(root, "tmp/pages/src/js/app.js");
+    assert.equal(await readFile(output, "utf8"), "fixture");
+    await rename(path.join(root, "src/js"), path.join(root, "other"));
+    await symlink(path.join(root, "other"), path.join(root, "src/js"), "junction");
+    const rejected = run();
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.stderr, /INVALID_PAGE_RESOURCE/u);
+    assert.equal(await readFile(output, "utf8"), "fixture");
+});
 
 test("Pages protects all input directories and their physical aliases", async (t) => {
     const {root, buildPages, withStagedDirectories} = await pagesFixture(t);

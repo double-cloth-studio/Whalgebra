@@ -1,18 +1,22 @@
 import {copyFile, mkdir, realpath, stat, writeFile} from "node:fs/promises";
 import path from "node:path";
 import {readReleases} from "../server/releases.js";
-import {isEntryPoint, isPortableFilename, PROJECT_ROOT, readUtf8File, withStagedDirectories} from "../shared/filesystem.js";
+import {
+    isEntryPoint, isPortableFilename, PROJECT_ROOT, readUtf8File, resolvePhysicalPath, withStagedDirectories
+} from "../shared/filesystem.js";
 import {PAGES_CONFIG, PORTAL_ASSETS} from "../shared/tool_config.js";
 import {htmlTagPattern, parseAttributes} from "../shared/html.js";
 
 const readOnlyDirectories = ["src", "assets", "dist"].map((name) => path.join(PROJECT_ROOT, name));
+// 只展开根目录的别名（包括 Windows 短路径），下级资源仍须逐个核对实际路径。
+const physicalRoot = resolvePhysicalPath(PROJECT_ROOT);
 
 function invalidResource(file) {
     return Object.assign(new Error(`Invalid Pages resource: ${file}`), {code: "INVALID_PAGE_RESOURCE"});
 }
 
 async function sourceFile(file) {
-    const source = path.join(PROJECT_ROOT, file);
+    const source = path.join(physicalRoot, file);
     if (path.relative(source, await realpath(source)) !== "" || !(await stat(source)).isFile()) {
         throw invalidResource(file);
     }
@@ -69,7 +73,7 @@ export async function buildPages({outputDir = PAGES_CONFIG.outputDir, force = fa
         const template = await readUtf8File(await sourceFile("index.html"));
         const app = await readUtf8File(await sourceFile("src/index.html"));
         if (!template.includes("data-download=")) throw invalidResource("index.html");
-        const releases = await readReleases(PROJECT_ROOT, {releaseOnly: true});
+        const releases = await readReleases(physicalRoot, {releaseOnly: true});
         const html = renderPortal(template, releases);
         const downloads = Object.values(releases.installers).map(({name}) => `dist/${name}`);
         const files = [...PORTAL_ASSETS, "src/.nojekyll", ...appFiles(app), ...downloads];

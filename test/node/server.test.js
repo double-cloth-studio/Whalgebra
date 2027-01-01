@@ -9,7 +9,6 @@ import test from "node:test";
 import {createRequestHandler, createServer, parseArguments} from "../../tools/server/run_server.js";
 import {canServe} from "../../tools/server/access_policy.js";
 import {readReleases} from "../../tools/server/releases.js";
-import {serveStatic} from "../../tools/server/static_files.js";
 import {withStagedDirectories} from "../../tools/shared/filesystem.js";
 import {PROJECT_ROOT, temporaryDirectory} from "./helpers/temp_directory.js";
 
@@ -214,6 +213,8 @@ test("Release font access is limited to portal resources on both sides of a junc
 
 test("A growing file never sends bytes beyond its declared length", async (t) => {
     const root = await temporaryDirectory(t);
+    const alias = path.join(await temporaryDirectory(t), "server");
+    await symlink(root, alias, "junction");
     const file = path.join(root, "file.txt");
     await writeFile(file, "first");
     const response = new PassThrough();
@@ -226,7 +227,9 @@ test("A growing file never sends bytes beyond its declared length", async (t) =>
             appendFileSync(file, "second");
         }
     };
-    await serveStatic({method: "GET"}, response, root, new URL("http://localhost/file.txt"), false);
+    // 通过服务入口解析根目录别名，静态文件处理器只接收实际路径。
+    const handle = createRequestHandler(alias, () => {});
+    await handle({method: "GET", url: "/file.txt", headers: {host: "localhost"}, socket: {localPort: 80}}, response);
     assert.equal(body, "first");
     assert.equal(await readFile(file, "utf8"), "firstsecond");
 });
